@@ -308,6 +308,7 @@ function doPost(e) {
     if (d.website) return json_({ ok: true });
     if (d.type === 'pray') return 기도부탁받기_(d);
     if (d.type === 'admin') return 관리자_(d);
+    if (d.type === 'peace') return 평화알림_(d);
 
     const 이름 = 자르기_(d.name, 40);
     const 연락 = 자르기_(d.contact, 80);
@@ -838,21 +839,26 @@ function setupPush() {
   SpreadsheetApp.getActiveSpreadsheet().toast('휴대폰 알림 준비가 끝났습니다.');
 }
 
+// 한 휴대폰이 신부님 알림과 평화 기도 알림을 함께 받을 수 있게, '평화기도'와 성당 알림은 따로 한 줄씩 둡니다
+const 평화_아이디 = '평화기도';
 function 구독저장_(id, token, 기기) {
   const sh = 구독탭_();
   const v = sh.getDataRange().getValues();
   const 지금 = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm');
+  const 평화 = id === 평화_아이디;
   for (let i = 1; i < v.length; i++) {
-    if (String(v[i][1]) === token) { sh.getRange(i + 1, 1, 1, 4).setValues([[id, token, 지금, 기기]]); return; }
+    if (String(v[i][1]) === token && (String(v[i][0]) === 평화_아이디) === 평화) { sh.getRange(i + 1, 1, 1, 4).setValues([[id, token, 지금, 기기]]); return; }
   }
   sh.appendRow([id, token, 지금, 기기]);
 }
-function 구독삭제_(token) {
+function 구독삭제_(token, 평화) {
   const sh = 구독탭_();
   const v = sh.getDataRange().getValues();
-  for (let i = v.length - 1; i >= 1; i--) if (String(v[i][1]) === token) sh.deleteRow(i + 1);
+  for (let i = v.length - 1; i >= 1; i--) {
+    if (String(v[i][1]) === token && (String(v[i][0]) === 평화_아이디) === !!평화) sh.deleteRow(i + 1);
+  }
 }
-function 푸시보내기_(성당id, 제목, 내용, 주소) {
+function 푸시보내기_(성당id, 제목, 내용, 주소, 꼬리표) {
   try {
     const sh = 구독탭_();
     const v = sh.getDataRange().getValues();
@@ -863,7 +869,7 @@ function 푸시보내기_(성당id, 제목, 내용, 주소) {
     const res = UrlFetchApp.fetchAll(대상.map((x) => ({
       url: 'https://fcm.googleapis.com/v1/projects/' + FCM_프로젝트 + '/messages:send',
       method: 'post', contentType: 'application/json', headers: { Authorization: auth }, muteHttpExceptions: true,
-      payload: JSON.stringify({ message: { token: x.t, data: { title: 제목, body: 내용, url: 주소 || '/admin/' },
+      payload: JSON.stringify({ message: { token: x.t, data: { title: 제목, body: 내용, url: 주소 || '/admin/', tag: 꼬리표 || 'chapel-admin' },
         webpush: { headers: { Urgency: 'high', TTL: '86400' } } } }),
     })));
     const 지울 = [];
@@ -880,6 +886,50 @@ function 푸시보내기_(성당id, 제목, 내용, 주소) {
     console.warn('푸시 실패: ' + err.message);
     return 0;
   }
+}
+
+/* ---------- 한반도 평화를 위한 밤 9시 주모경 (알림 신청한 분께만 매일 밤 9시 알림) ----------
+ * 주교회의 민족화해위원회 제2026-30호 · 기간 2026. 12. 8. ~ 2027. 12. 8.
+ * 처음 한 번 setupPeace 를 실행하면 매일 저녁 8시대에 '오늘 밤 9시 정각' 알림을 예약합니다.
+ */
+function 평화알림_(d) {
+  const token = String(d.token || '').trim();
+  if (!token || token.length > 400) return json_({ ok: false, error: '알림 정보가 올바르지 않습니다.' });
+  if (d.action === 'subscribe') {
+    const 성당 = String(d.chapel || '').replace(/[^a-z0-9-]/gi, '').slice(0, 30);
+    구독저장_(평화_아이디, token, 자르기_(d.device, 20) + (성당 ? ' · ' + 성당 : ''));
+    return json_({ ok: true, on: true });
+  }
+  if (d.action === 'unsubscribe') { 구독삭제_(token, true); return json_({ ok: true, on: false }); }
+  if (d.action === 'test') {
+    // 신청한 그 휴대폰 한 대에만 시험 알림
+    const r = UrlFetchApp.fetch('https://fcm.googleapis.com/v1/projects/' + FCM_프로젝트 + '/messages:send', {
+      method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true,
+      payload: JSON.stringify({ message: { token: token, data: { title: '🕊 평화를 위한 밤 9시 기도', body: '알림이 잘 옵니다. 매일 밤 9시에 이렇게 알려 드립니다.', url: '/peace/#pray', tag: 'peace' } } }),
+    });
+    return json_({ ok: r.getResponseCode() === 200 });
+  }
+  return json_({ ok: false, error: '알 수 없는 요청입니다.' });
+}
+
+function 평화알림보내기() {
+  const n = 푸시보내기_(평화_아이디, '🕊 밤 9시, 평화를 위한 기도', '주님의 기도·성모송·영광송을 바치고 한반도와 세계의 평화를 위해 함께 기도해요.', '/peace/#pray', 'peace');
+  console.log('평화 기도 알림 ' + n + '명에게 보냄');
+}
+// 매일 저녁 8시대에 실행: 오늘 밤 9시 정각에 한 번 보내도록 예약 (지난 예약은 정리)
+function 평화알림예약() {
+  ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === '평화알림보내기').forEach((t) => ScriptApp.deleteTrigger(t));
+  const 오늘 = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+  const 아홉시 = new Date(오늘 + 'T21:00:00+09:00');
+  if (아홉시.getTime() - Date.now() < 60 * 1000) return;
+  ScriptApp.newTrigger('평화알림보내기').timeBased().at(아홉시).create();
+}
+// 처음 한 번만 실행
+function setupPeace() {
+  ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === '평화알림예약').forEach((t) => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('평화알림예약').timeBased().everyDays(1).atHour(20).inTimezone('Asia/Seoul').create();
+  평화알림예약();
+  SpreadsheetApp.getActiveSpreadsheet().toast('밤 9시 평화 기도 알림을 준비했습니다.');
 }
 
 /* ---------- 신부님 전용: 내 성당 기도 부탁·상담 목록 ----------
