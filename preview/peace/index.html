@@ -14,6 +14,8 @@
   .bell .state { margin: 0; font-size: 14.5px; color: var(--muted); }
   .bell .state.on { color: var(--accent); font-weight: 700; }
   .bell .row2 { display: flex; gap: 8px; flex-wrap: wrap; }
+  .bell .row2[hidden] { display: none; }
+  #pray { scroll-margin-top: 150px; }
   .prayer { padding: 22px 20px 24px; }
   .step { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--gold); }
   .step span { width: 22px; height: 22px; border-radius: 50%; background: var(--gold-soft); color: var(--gold); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; letter-spacing: 0; }
@@ -50,7 +52,7 @@
     </div>
   </section>
 
-  <div class="size" aria-label="기도문 글자 크기">
+  <div class="size" id="pray" aria-label="기도문 글자 크기">
     <button type="button" data-d="-1" aria-label="글자 작게">가−</button>
     <button type="button" data-d="1" aria-label="글자 크게">가+</button>
   </div>
@@ -155,6 +157,8 @@ $('#bellOff').addEventListener('click', async () => {
   toast('알림을 껐습니다'); ui();
 });
 ui();
+// 밤 9시 알림을 눌러 들어오면 바로 기도문으로
+if (location.hash === '#pray') setTimeout(() => $('#pray').scrollIntoView({ block: 'start' }), 50);
 </script>
 </body>
 </html>
