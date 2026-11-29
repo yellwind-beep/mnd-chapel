@@ -184,6 +184,15 @@
   .nlist .skel { border-radius: 0; height: 46px; }
   .nlist .skel + .skel { border-top: 1px solid var(--line); }
 
+  /* 공지: 제목 줄 없이 카드 왼쪽에 '공지' 꼬리표 (세로 공간 절약) */
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .nbox { display: grid; grid-template-columns: auto minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+  .nbox .nlabel { display: flex; align-items: center; justify-content: center; padding: 0 10px; background: var(--accent); color: #fff; }
+  .nbox .nlabel b { writing-mode: vertical-rl; letter-spacing: .2em; font-size: 13px; font-weight: 700; }
+  .nbox .nlist, .nbox .nlist.nlist { margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .nbox .more { display: block; width: 100%; border: 0; border-top: 1px solid var(--line); background: none; padding: 7px 12px; font: 500 13px/1.2 var(--sans, inherit); color: var(--gold); text-align: right; cursor: pointer; }
+  .nbox .more[hidden] { display: none; }
+
   /* 오시는 길 · 상담 신청: 맨 아래 두 칸 */
   .acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .acts .act { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 11px 9px; }
@@ -612,10 +621,14 @@
 
     <div class="sp" aria-hidden="true"></div>
     <section class="block" id="notice">
-      <div class="sec-head"><h2>공지사항</h2><button class="more" id="moreBtn" type="button" hidden>더 보기 ›</button></div>
-      <div class="nlist">
-        <div id="pinList"></div>
-        <div class="notices" id="noticeList"><div class="skel"></div><div class="skel"></div></div>
+      <h2 class="sr-only">공지사항</h2>
+      <div class="nbox">
+        <div class="nlabel" aria-hidden="true"><b>공지</b></div>
+        <div class="nlist">
+          <div id="pinList"></div>
+          <div class="notices" id="noticeList"><div class="skel"></div><div class="skel"></div></div>
+          <button class="more" id="moreBtn" type="button" hidden>공지 더 보기 ›</button>
+        </div>
       </div>
     </section>
 
