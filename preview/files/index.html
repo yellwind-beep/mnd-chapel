@@ -10,6 +10,14 @@
 <link rel="stylesheet" href="/sub.css">
 <style>
   .intro { margin: 0; font-size: 14.5px; color: var(--muted); line-height: 1.7; }
+  .hello { background: var(--accent-soft); border-color: #d5e0d5; }
+  .hello .hi { margin: 0 0 6px; font-weight: 700; font-size: 16px; color: var(--accent); }
+  .hello .intro { color: var(--ink); }
+  .send { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+  .send button, .send a { display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; padding: 10px 6px; font: 700 13.5px/1.1 var(--sans); cursor: pointer; text-decoration: none; border: 0; }
+  .send .kakao { background: #fee500; color: #191600; }
+  .send .mail { background: var(--accent-soft); color: var(--accent); }
+  .pc-tip { font-size: 13px; color: var(--muted); margin: 8px 0 0; text-align: center; }
   .notes { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
   .notes li { display: flex; gap: 8px; }
   .notes li::before { content: "✓"; color: var(--accent); font-weight: 700; }
@@ -39,7 +47,10 @@
   <p>주일 미사 PPT · PDF 함께 쓰기</p>
 </header>
 <main>
-  <p class="intro">주일 미사 화면 자료를 함께 나눕니다. 필요한 본당은 받아서 그대로 쓰시거나, 본당에 맞게 고쳐 쓰시면 됩니다.</p>
+  <section class="card hello">
+    <p class="hi">군종병 여러분, 늘 수고 많습니다 🙏</p>
+    <p class="intro">이 자료는 주일 미사를 준비하는 <b>군종병 여러분을 위해</b> 군종교구가 함께 나누는 미사 화면 자료입니다. 받아서 그대로 쓰셔도 되고, 본당에 맞게 고쳐 쓰셔도 됩니다. 미사 준비에 작은 도움이 되기를 바랍니다.</p>
+  </section>
   <section class="card">
     <h2>쓰는 법</h2>
     <ul class="notes">
@@ -47,6 +58,8 @@
       <li><span><b>PDF</b>는 고치지 않고 바로 띄워 쓰는 용도입니다.</span></li>
       <li><span><b>반주 있음</b>은 반주 음원이 들어 있는 판, <b>반주 없음</b>은 화면만 있는 판입니다.</span></li>
       <li><span>보편지향기도는 <b>4가지가 모두</b> 들어 있으니 본당에 맞게 골라 쓰세요.</span></li>
+      <li><span>본당 컴퓨터에서 쓰려면 아래 <b>카톡으로 보내기</b>(나와의 채팅)나 <b>메일로 보내기</b>를 누른 뒤, 컴퓨터에서 받은 주소를 열면 됩니다.</span></li>
+      <li><span>컴퓨터에서 바로 <b>mndchapel.kr</b>에 들어와 ‘미사 자료’를 눌러도 됩니다.</span></li>
     </ul>
   </section>
 
@@ -76,6 +89,7 @@ function card(w, isNow) {
     ${isNow ? '<span class="tag">보편지향기도 4가지 포함</span>' : ''}
     <div class="kind"><span class="k">반주 있음<small>음원 포함</small></span>${btn(f['ppt-반주'], 'ppt')}${btn(f['pdf-반주'], 'pdf')}</div>
     <div class="kind"><span class="k">반주 없음<small>화면만</small></span>${btn(f['ppt-무반주'], 'ppt')}${btn(f['pdf-무반주'], 'pdf')}</div>
+    <div class="send"><button type="button" class="kakao" data-share="${esc(w.date)}">💬 카톡으로 보내기</button><button type="button" class="mail" data-mail="${esc(w.date)}">✉️ 메일로 보내기</button></div>
   </section>`;
 }
 const list = SAMPLE;
@@ -83,6 +97,26 @@ $('#now').innerHTML = list.length ? card(list[0], true) : '<p class="muted">아�
 $('#past').innerHTML = list.slice(1).map((w) => card(w, false)).join('');
 $('#pastH').hidden = list.length < 2;
 document.addEventListener('click', (ev) => { const a = ev.target.closest('.fbtn'); if (a && PREVIEW) { ev.preventDefault(); toast('미리보기 화면입니다. 실제 파일은 배포 후 받을 수 있습니다'); } });
+
+/* 본당 컴퓨터로 보내기: 받는 주소 목록을 카톡(공유) 또는 메일로 */
+function sendText(w) {
+  const f = w.files || {}, abs = (u) => u && u !== '#' ? new URL(u, location.href).href : '(준비 중)';
+  return `[군종교구 미사 자료] ${w.title} (${fmt(w.date)})\n\n`
+    + `■ 반주 있음\n- PPT: ${abs(f['ppt-반주'])}\n- PDF: ${abs(f['pdf-반주'])}\n\n`
+    + `■ 반주 없음\n- PPT: ${abs(f['ppt-무반주'])}\n- PDF: ${abs(f['pdf-무반주'])}\n\n`
+    + `※ 보편지향기도 4가지가 모두 들어 있습니다. 성가 번호는 PPT에서 본당에 맞게 고쳐 쓰세요.\n`
+    + `※ 전체 자료: ${location.origin}/files/`;
+}
+document.addEventListener('click', async (ev) => {
+  const k = ev.target.closest('[data-share]'), m = ev.target.closest('[data-mail]');
+  if (!k && !m) return;
+  const w = list.find((x) => x.date === (k || m).dataset[k ? 'share' : 'mail']); if (!w) return;
+  const text = sendText(w), title = `[군종교구 미사 자료] ${w.title}`;
+  if (m) { location.href = 'mailto:?subject=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(text); return; }
+  if (navigator.share) { try { await navigator.share({ title, text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  copyText(text, '자료 주소를');
+  toast('주소를 복사했습니다. 카톡 ‘나와의 채팅’에 붙여 넣으세요');
+});
 </script>
 </body>
 </html>
