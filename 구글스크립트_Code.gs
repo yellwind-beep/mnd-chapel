@@ -22,6 +22,7 @@ const 탭 = {
   상담: '상담신청',
   성당: '성당목록',
   기도: '기도부탁',
+  구독: '알림구독',
 };
 const 기도_머리글 = ['접수일시', '구분', '기도받을 분', '기도 지향', '부탁하신 분', '미사예물', '처리상태', '메모'];
 
@@ -238,6 +239,7 @@ function doPost(e) {
         성당.name + '에 새 상담 신청이 1건 접수되었습니다.\n아래 스프레드시트의 "상담신청" 탭에서 확인해 주세요.\n\n' + ss.getUrl()
       );
     }
+    푸시보내기_(성당.id, '💬 새 상담 신청이 왔습니다', 성당.name + ' · 눌러서 확인하세요', '/admin/?t=consult');
     return json_({ ok: true, id: 번호 });
   } catch (err) {
     return json_({ ok: false, error: '서버 오류: ' + err.message });
@@ -703,6 +705,67 @@ function 키값읽기_(sh) {
   return o;
 }
 
+/* ---------- 휴대폰 알림(푸시) ----------
+ * 신부님 전용 화면에서 '알림 받기'를 누른 휴대폰을 '알림구독' 탭(숨김)에 적어 두고,
+ * 그 성당에 기도 부탁·상담이 들어오면 Firebase(mndchapel-d3dea)로 알림을 보냅니다.
+ * 알림에는 이름·내용을 넣지 않고 "새 기도 부탁이 왔다"는 것만 보냅니다(잠금 화면 노출 방지).
+ */
+const FCM_프로젝트 = 'mndchapel-d3dea';
+function 구독탭_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(탭.구독);
+  if (!sh) {
+    sh = ss.insertSheet(탭.구독);
+    sh.appendRow(['성당아이디', '토큰', '등록일시', '기기']);
+    sh.setFrozenRows(1);
+    sh.hideSheet();
+  }
+  return sh;
+}
+function 구독저장_(id, token, 기기) {
+  const sh = 구독탭_();
+  const v = sh.getDataRange().getValues();
+  const 지금 = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm');
+  for (let i = 1; i < v.length; i++) {
+    if (String(v[i][1]) === token) { sh.getRange(i + 1, 1, 1, 4).setValues([[id, token, 지금, 기기]]); return; }
+  }
+  sh.appendRow([id, token, 지금, 기기]);
+}
+function 구독삭제_(token) {
+  const sh = 구독탭_();
+  const v = sh.getDataRange().getValues();
+  for (let i = v.length - 1; i >= 1; i--) if (String(v[i][1]) === token) sh.deleteRow(i + 1);
+}
+function 푸시보내기_(성당id, 제목, 내용, 주소) {
+  try {
+    const sh = 구독탭_();
+    const v = sh.getDataRange().getValues();
+    const 대상 = [];
+    for (let i = 1; i < v.length; i++) if (String(v[i][0]) === 성당id && v[i][1]) 대상.push({ t: String(v[i][1]), row: i + 1 });
+    if (!대상.length) return 0;
+    const auth = 'Bearer ' + ScriptApp.getOAuthToken();
+    const res = UrlFetchApp.fetchAll(대상.map((x) => ({
+      url: 'https://fcm.googleapis.com/v1/projects/' + FCM_프로젝트 + '/messages:send',
+      method: 'post', contentType: 'application/json', headers: { Authorization: auth }, muteHttpExceptions: true,
+      payload: JSON.stringify({ message: { token: x.t, data: { title: 제목, body: 내용, url: 주소 || '/admin/' },
+        webpush: { headers: { Urgency: 'high', TTL: '86400' } } } }),
+    })));
+    const 지울 = [];
+    let 보냄 = 0;
+    res.forEach((r, i) => {
+      const c = r.getResponseCode();
+      if (c === 200) 보냄++;
+      else if (c === 404 || /UNREGISTERED/.test(r.getContentText())) 지울.push(대상[i].row);
+      else console.warn('푸시 실패 ' + c + ': ' + r.getContentText().slice(0, 300));
+    });
+    지울.sort((a, b) => b - a).forEach((row) => sh.deleteRow(row));
+    return 보냄;
+  } catch (err) {
+    console.warn('푸시 실패: ' + err.message);
+    return 0;
+  }
+}
+
 /* ---------- 신부님 전용: 내 성당 기도 부탁·상담 목록 ----------
  * '성당목록' 탭의 '관리자비밀번호' 칸에 적은 번호로만 그 성당 것을 볼 수 있습니다.
  * 틀린 번호를 10분에 5번 넘게 넣으면 잠시 막습니다.
@@ -722,6 +785,12 @@ function 관리자_(d) {
   cache.remove(키);
   const ss = 성당시트_(main, 성당);
 
+  // 이 휴대폰으로 알림 받기 / 그만 받기 / 시험 알림
+  let 시험 = null;
+  if (d.action === 'subscribe' && d.token) 구독저장_(성당.id, 자르기_(d.token, 400), 자르기_(d.device, 80));
+  if (d.action === 'unsubscribe' && d.token) 구독삭제_(String(d.token));
+  if (d.action === 'testpush') 시험 = 푸시보내기_(성당.id, '🔔 알림 시험', 성당.name + ' · 이 휴대폰으로 알림이 잘 옵니다', '/admin/');
+
   // 기도 부탁 처리 표시 바꾸기
   if (d.action === 'mark') {
     const sh = 기도탭_(ss);
@@ -739,6 +808,7 @@ function 관리자_(d) {
   return json_({
     ok: true,
     name: 성당.name,
+    pushed: 시험,
     prays: 읽기(기도탭_(ss), 80),
     consults: 읽기(ss.getSheetByName(탭.상담), 40),
   });
@@ -779,6 +849,7 @@ function 기도부탁받기_(d) {
       '\n전체 목록: ' + ss.getUrl()
     );
   }
+  푸시보내기_(성당.id, (/떠난/.test(구분) ? '🕯️ 연미사' : '🙏 생미사') + ' 기도 부탁이 왔습니다', 성당.name + ' · 눌러서 확인하세요', '/admin/');
   return json_({ ok: true });
 }
 
