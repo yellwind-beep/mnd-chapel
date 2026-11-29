@@ -3,7 +3,7 @@
  * - 글꼴: 한 번 받으면 저장본 사용
  * - 공지·미사 시간(구글 스크립트)은 건드리지 않음 (홈페이지가 따로 저장해 둠)
  */
-const CACHE = 'chapel-v66';
+const CACHE = 'chapel-v67';
 const CORE = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/favicon.svg'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
 
@@ -23,6 +23,9 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+
+  // 미사 자료(PPT·PDF)는 저장하지 않고 바로 받기
+  if (url.origin === self.location.origin && /\.(pptx|pdf)$/i.test(url.pathname)) return;
 
   // 같은 사이트 파일: 인터넷 먼저, 실패하면 저장본
   if (url.origin === self.location.origin) {

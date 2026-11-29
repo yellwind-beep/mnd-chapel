@@ -56,7 +56,8 @@
     <ul class="notes">
       <li><span><b>PPT</b>는 성가 번호·가사를 본당에 맞게 고쳐 쓰는 용도입니다.</span></li>
       <li><span><b>PDF</b>는 고치지 않고 바로 띄워 쓰는 용도입니다.</span></li>
-      <li><span><b>반주 있음</b>은 반주 음원이 들어 있는 판, <b>반주 없음</b>은 화면만 있는 판입니다.</span></li>
+      <li><span><b>반주 있음</b>은 성가 번호와 미사곡 악보(신상옥 곡)가 들어 있는 판, <b>반주 없음</b>은 입당송·예물 준비 기도 등을 말로 바치는 기도문 판입니다.</span></li>
+      <li><span>보편지향기도는 1번과 3번이 들어 있습니다. 본당에 맞게 더하거나 바꿔 쓰세요.</span></li>
       <li><span>본당 컴퓨터에서 쓰려면 아래 <b>카톡으로 보내기</b>(나와의 채팅)나 <b>메일로 보내기</b>를 누른 뒤, 컴퓨터에서 받은 주소를 열면 됩니다.</span></li>
       <li><span>컴퓨터에서 바로 <b>mndchapel.kr</b>에 들어와 ‘미사 자료’를 눌러도 됩니다.</span></li>
     </ul>
@@ -64,6 +65,8 @@
 
   <p class="sec">이번 주</p>
   <div id="now"></div>
+  <p class="sec" id="soonH" hidden>미리 준비하기</p>
+  <div id="soon" style="display:grid;gap:12px"></div>
   <p class="sec" id="pastH" hidden>지난 자료</p>
   <div id="past" style="display:grid;gap:12px"></div>
 </main>
@@ -71,30 +74,33 @@
 <script>
 loadChapel((d) => { document.querySelectorAll('.cname').forEach((e) => { e.textContent = chapelName(d); }); });
 
-/* 미리보기용 예시 (실제로는 신부님이 구글 드라이브 폴더에 올린 파일이 자동으로 나옴) */
-const SAMPLE = [
-  { date: '2026-12-06', title: '대림 제2주일', files: { 'ppt-반주': '#', 'pdf-반주': '#', 'ppt-무반주': '#', 'pdf-무반주': '#' } },
-  { date: '2026-11-29', title: '대림 제1주일', files: { 'ppt-반주': '#', 'pdf-반주': '#', 'ppt-무반주': '#', 'pdf-무반주': '#' } },
-  { date: '2026-11-22', title: '그리스도 왕 대축일', files: { 'ppt-반주': '#', 'pdf-반주': '#', 'ppt-무반주': '#', 'pdf-무반주': '#' } },
-];
+/* 주일별 자료 목록: /files/list.json (날짜·제목·파일 주소) */
 const fmt = (d) => { const m = /\d{4}-(\d{2})-(\d{2})/.exec(d || ''); return m ? (+m[1]) + '월 ' + (+m[2]) + '일' : ''; };
-function btn(url, ext) {
-  return url ? `<a class="fbtn ${ext}" href="${esc(url)}" ${PREVIEW ? '' : 'target="_blank" rel="noopener"'}><span class="ext">${ext.toUpperCase()}</span>받기</a>`
+const KIND = { 'ppt-반주': ['ppt', '반주'], 'pdf-반주': ['pdf', '반주'], 'ppt-무반주': ['ppt', '반주없음'], 'pdf-무반주': ['pdf', '반주없음'] };
+function btn(w, key) {
+  const url = (w.files || {})[key], [ext, ver] = KIND[key];
+  const dl = (w.name || w.title) + ' ' + ver + '.' + ext;
+  return url ? `<a class="fbtn ${ext}" href="${esc(url)}" download="${esc(dl)}"><span class="ext">${ext.toUpperCase()}</span>받기</a>`
     : `<span class="fbtn ${ext} off"><span class="ext">${ext.toUpperCase()}</span>준비 중</span>`;
 }
-function card(w, isNow) {
-  const f = w.files || {};
+function card(w) {
   return `<section class="card wk"><div class="hd"><h3>${esc(w.title)}</h3><span class="dt">${esc(fmt(w.date))}</span></div>
-    <div class="kind"><span class="k">반주 있음<small>음원 포함</small></span>${btn(f['ppt-반주'], 'ppt')}${btn(f['pdf-반주'], 'pdf')}</div>
-    <div class="kind"><span class="k">반주 없음<small>화면만</small></span>${btn(f['ppt-무반주'], 'ppt')}${btn(f['pdf-무반주'], 'pdf')}</div>
+    <div class="kind"><span class="k">반주 있음<small>악보·성가</small></span>${btn(w, 'ppt-반주')}${btn(w, 'pdf-반주')}</div>
+    <div class="kind"><span class="k">반주 없음<small>기도문만</small></span>${btn(w, 'ppt-무반주')}${btn(w, 'pdf-무반주')}</div>
     <div class="send"><button type="button" class="kakao" data-share="${esc(w.date)}">💬 카톡으로 보내기</button><button type="button" class="mail" data-mail="${esc(w.date)}">✉️ 메일로 보내기</button></div>
   </section>`;
 }
-const list = PREVIEW ? SAMPLE : [];   // 실제 자료는 드라이브 폴더 연결 후 채워짐
-$('#now').innerHTML = list.length ? card(list[0], true) : '<section class="card"><p class="big" style="font-size:16px">첫 자료가 곧 올라옵니다 🙏</p><p class="muted">자료가 올라오면 이곳에 주일별로 나옵니다.</p></section>';
-$('#past').innerHTML = list.slice(1).map((w) => card(w, false)).join('');
-$('#pastH').hidden = list.length < 2;
-document.addEventListener('click', (ev) => { const a = ev.target.closest('.fbtn'); if (a && PREVIEW) { ev.preventDefault(); toast('미리보기 화면입니다. 실제 파일은 배포 후 받을 수 있습니다'); } });
+let list = [];
+const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);   // 한국 날짜
+fetch('/files/list.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => []).then((all) => {
+  list = (Array.isArray(all) ? all : []).filter((w) => w && w.date).sort((a, b) => a.date.localeCompare(b.date));
+  const next = list.filter((w) => w.date >= today), past = list.filter((w) => w.date < today).reverse();
+  $('#now').innerHTML = next.length ? card(next[0]) : '<section class="card"><p class="big" style="font-size:16px">다음 자료가 곧 올라옵니다 🙏</p><p class="muted">자료가 올라오면 이곳에 주일별로 나옵니다.</p></section>';
+  $('#soon').innerHTML = next.slice(1).map(card).join('');
+  $('#soonH').hidden = next.length < 2;
+  $('#past').innerHTML = past.slice(0, 6).map(card).join('');
+  $('#pastH').hidden = !past.length;
+});
 
 /* 본당 컴퓨터로 보내기: 받는 주소 목록을 카톡(공유) 또는 메일로 */
 function sendText(w) {
