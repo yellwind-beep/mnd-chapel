@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f4a3a">
+<title>미사 자료 · 군종교구 성당</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/sub.css">
+<style>
+  .intro { margin: 0; font-size: 14.5px; color: var(--muted); line-height: 1.7; }
+  .notes { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+  .notes li { display: flex; gap: 8px; }
+  .notes li::before { content: "✓"; color: var(--accent); font-weight: 700; }
+  .wk { padding: 16px 16px 14px; }
+  .wk .hd { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .wk h3 { margin: 0; font-size: 17px; line-height: 1.4; }
+  .wk .dt { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .wk .tag { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--gold); background: var(--gold-soft); border-radius: 99px; padding: 2px 9px; }
+  .kind { display: grid; grid-template-columns: 92px 1fr 1fr; gap: 8px; align-items: center; margin-top: 12px; }
+  .kind + .kind { margin-top: 8px; }
+  .kind .k { font-size: 14px; font-weight: 700; color: var(--ink); }
+  .kind .k small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+  .fbtn { display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; border-radius: 10px; padding: 10px 6px; font: 700 14px/1.1 var(--sans); border: 1.5px solid var(--line); color: var(--ink); background: #fcfbf8; }
+  .fbtn .ext { font-size: 11px; font-weight: 800; color: #fff; border-radius: 4px; padding: 2px 5px; }
+  .fbtn.ppt .ext { background: #c4512b; }
+  .fbtn.pdf .ext { background: #b3261e; }
+  .fbtn.off { opacity: .4; pointer-events: none; }
+  .sec { margin: 6px 2px -4px; font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--gold); }
+  .older { display: none; }
+  .more-wk { align-self: center; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="/">‹ <span class="cname">성당</span></a>
+  <h1>미사 자료</h1>
+  <p>주일 미사 PPT · PDF 함께 쓰기</p>
+</header>
+<main>
+  <p class="intro">주일 미사 화면 자료를 함께 나눕니다. 필요한 본당은 받아서 그대로 쓰시거나, 본당에 맞게 고쳐 쓰시면 됩니다.</p>
+  <section class="card">
+    <h2>쓰는 법</h2>
+    <ul class="notes">
+      <li><span><b>PPT</b>는 성가 번호·가사를 본당에 맞게 고쳐 쓰는 용도입니다.</span></li>
+      <li><span><b>PDF</b>는 고치지 않고 바로 띄워 쓰는 용도입니다.</span></li>
+      <li><span><b>반주 있음</b>은 반주 음원이 들어 있는 판, <b>반주 없음</b>은 화면만 있는 판입니다.</span></li>
+      <li><span>보편지향기도는 <b>4가지가 모두</b> 들어 있으니 본당에 맞게 골라 쓰세요.</span></li>
+    </ul>
+  </section>
+
+  <p class="sec">이번 주</p>
+  <div id="now"></div>
+  <p class="sec" id="pastH" hidden>지난 자료</p>
+  <div id="past" style="display:grid;gap:12px"></div>
+</main>
+<script src="/sub.js"></script>
+<script>
+loadChapel((d) => { document.querySelectorAll('.cname').forEach((e) => { e.textContent = chapelName(d); }); });
+
+/* 미리보기용 예시 (실제로는 신부님이 구글 드라이브 폴더에 올린 파일이 자동으로 나옴) */
+const SAMPLE = [
+  { date: '2026-12-06', title: '대림 제2주일', files: { 'ppt-반주': '#', 'pdf-반주': '#', 'ppt-무반주': '#', 'pdf-무반주': '#' } },
+  { date: '2026-11-29', title: '대림 제1주일', files: { 'ppt-반주': '#', 'pdf-반주': '#', 'ppt-무반주': '#', 'pdf-무반주': '#' } },
+  { date: '2026-11-22', title: '그리스도 왕 대축일', files: { 'ppt-반주': '#', 'pdf-반주': '#', 'ppt-무반주': '#', 'pdf-무반주': '#' } },
+];
+const fmt = (d) => { const m = /\d{4}-(\d{2})-(\d{2})/.exec(d || ''); return m ? (+m[1]) + '월 ' + (+m[2]) + '일' : ''; };
+function btn(url, ext) {
+  return url ? `<a class="fbtn ${ext}" href="${esc(url)}" ${PREVIEW ? '' : 'target="_blank" rel="noopener"'}><span class="ext">${ext.toUpperCase()}</span>받기</a>`
+    : `<span class="fbtn ${ext} off"><span class="ext">${ext.toUpperCase()}</span>준비 중</span>`;
+}
+function card(w, isNow) {
+  const f = w.files || {};
+  return `<section class="card wk"><div class="hd"><h3>${esc(w.title)}</h3><span class="dt">${esc(fmt(w.date))}</span></div>
+    ${isNow ? '<span class="tag">보편지향기도 4가지 포함</span>' : ''}
+    <div class="kind"><span class="k">반주 있음<small>음원 포함</small></span>${btn(f['ppt-반주'], 'ppt')}${btn(f['pdf-반주'], 'pdf')}</div>
+    <div class="kind"><span class="k">반주 없음<small>화면만</small></span>${btn(f['ppt-무반주'], 'ppt')}${btn(f['pdf-무반주'], 'pdf')}</div>
+  </section>`;
+}
+const list = SAMPLE;
+$('#now').innerHTML = list.length ? card(list[0], true) : '<p class="muted">아직 올라온 자료가 없습니다.</p>';
+$('#past').innerHTML = list.slice(1).map((w) => card(w, false)).join('');
+$('#pastH').hidden = list.length < 2;
+document.addEventListener('click', (ev) => { const a = ev.target.closest('.fbtn'); if (a && PREVIEW) { ev.preventDefault(); toast('미리보기 화면입니다. 실제 파일은 배포 후 받을 수 있습니다'); } });
+</script>
+</body>
+</html>

@@ -184,6 +184,20 @@
   .nlist .skel { border-radius: 0; height: 46px; }
   .nlist .skel + .skel { border-top: 1px solid var(--line); }
 
+  /* 공지: 제목 줄 없이 카드 왼쪽에 '공지' 꼬리표 (세로 공간 절약) */
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .nbox { display: grid; grid-template-columns: auto minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+  .nbox .nlabel { display: flex; align-items: center; justify-content: center; padding: 0 10px; background: var(--accent); color: #fff; }
+  .nbox .nlabel b { writing-mode: vertical-rl; letter-spacing: .2em; font-size: 13px; font-weight: 700; }
+  .nbox .nlist, .nbox .nlist.nlist { margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .nbox .more { display: block; width: 100%; border: 0; border-top: 1px solid var(--line); background: none; padding: 7px 12px; font: 500 13px/1.2 var(--sans, inherit); color: var(--gold); text-align: right; cursor: pointer; }
+  .nbox .more[hidden] { display: none; }
+
+  /* 바로가기 6칸 (3칸 × 2줄) */
+  .duo.six { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .jubo .j-ic.ms { background: #4f6f7d; }
+  .jubo .j-ic.pc { background: #e9eef4; }
+  .jubo .j-ic.fl { background: #6a5a86; }
   /* 오시는 길 · 상담 신청: 맨 아래 두 칸 */
   .acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .acts .act { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 11px 9px; }
@@ -509,6 +523,32 @@
     .nlist details.notice summary { padding: 15px 16px; }
     .act { padding: 16px 14px; }
   }
+  /* 그래도 한 화면을 넘치면(자동 판단) 위쪽 큰 칸과 안내 칸을 조금 더 줄임 */
+  html.over2 .next { padding-top: 12px; padding-bottom: 12px; }
+  html.over2 .gospel { padding-top: 11px; padding-bottom: 12px; }
+  html.over2 .gospel blockquote { margin-top: 4px; }
+  html.over2 .gpair .guide .g-txt small { display: none; }
+  html.over2 main > .wrap { row-gap: 6px; }
+  /* 휴대폰: '미사가 익숙하지 않아요'와 '평화 기도'를 한 줄에 나란히 (항상 한 화면) */
+  @media (max-width: 480px) {
+    .gpair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .gpair .guide { margin-top: 0; padding: 10px 10px; gap: 8px; align-items: center; }
+    .gpair .guide .g-ic { width: 30px; height: 30px; }
+    .gpair .guide .g-txt b { font-size: 14.5px; line-height: 1.3; }
+    .gpair .guide .g-txt small { font-size: 11.5px; line-height: 1.3; }
+    .gpair .guide .chev { display: none; }
+  }
+  @media (max-width: 480px) and (max-height: 739px) {
+    .gpair { margin-top: 8px; }
+    .gpair .guide { padding: 8px 10px; }
+    .gpair .guide .g-txt b { font-size: 14px; }
+    .gpair .guide .g-txt small { display: none; }
+  }
+  @media (max-width: 480px) and (max-height: 679px) {
+    .gpair { margin-top: 6px; }
+    .gpair .guide { padding: 6px 10px; }
+    .gpair .guide .g-ic { width: 26px; height: 26px; }
+  }
 </style>
 </head>
 <body>
@@ -554,19 +594,7 @@
         <a class="g-link" id="gLink" href="https://maria.catholic.or.kr/mi_pr/missa/missa.asp" target="_blank" rel="noopener" aria-label="굿뉴스 매일미사에서 이 날 복음 보기 (새 창)"><blockquote id="gVerse"></blockquote></a>
       </div>
 
-      <a class="card guide" id="guideLink" href="https://maria.catholic.or.kr/mi_pr/missa/ordinary.asp" target="_blank" rel="noopener" aria-label="미사가 익숙하지 않아요: 굿뉴스 미사통상문 보기 (새 창)">
-        <span class="g-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2f4a3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.3 5.2 7.8 4.6 4 4.8v13.4c3.8-.2 6.3.4 8 1.8 1.7-1.4 4.2-2 8-1.8V4.8c-3.8-.2-6.3.4-8 1.7z"/><path d="M12 6.5V20"/></svg></span>
-        <span class="g-txt"><b>미사가 익숙하지 않아요</b><small>미사 순서와 기도문 차례대로 보기</small></span>
-        <span class="chev" aria-hidden="true">›</span>
-      </a>
-
-      <a class="card guide peace" id="peaceLink" href="/preview/peace/" data-sub aria-label="평화를 위한 밤 9시 기도">
-        <span class="g-ic" aria-hidden="true"><span style="font-size:18px;line-height:1">🕊️</span></span>
-        <span class="g-txt"><b>평화를 위한 밤 9시 기도</b><small id="peaceSub">주모경 · 원하면 밤 9시 알림</small></span>
-        <span class="chev" aria-hidden="true">›</span>
-      </a>
-
-      <div class="duo">
+      <div class="duo six">
         <a class="jubo" id="jubo" href="/jubo/" data-sub aria-label="교구 주보 보기">
           <span class="j-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg></span>
           <span class="j-txt"><b>교구 주보</b><small id="juboSub">이번 주</small></span>
@@ -579,15 +607,31 @@
           <span class="j-ic bp" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="17" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.2"/><path d="M8.5 6l1.4-2h4.2l1.4 2"/></svg></span>
           <span class="j-txt"><b>주교님 동정</b><small id="bishopSub">최근 소식</small></span>
         </a>
+        <a class="jubo" id="guideLink" href="https://maria.catholic.or.kr/mi_pr/missa/ordinary.asp" target="_blank" rel="noopener" aria-label="미사 안내: 굿뉴스 미사통상문 보기 (새 창)">
+          <span class="j-ic ms" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.3 5.2 7.8 4.6 4 4.8v13.4c3.8-.2 6.3.4 8 1.8 1.7-1.4 4.2-2 8-1.8V4.8c-3.8-.2-6.3.4-8 1.7z"/><path d="M12 6.5V20"/></svg></span>
+          <span class="j-txt"><b>미사 안내</b><small>순서·기도문</small></span>
+        </a>
+        <a class="jubo" id="peaceLink" href="/peace/" data-sub aria-label="평화를 위한 밤 9시 기도">
+          <span class="j-ic pc" aria-hidden="true"><span style="font-size:16px;line-height:1">🕊️</span></span>
+          <span class="j-txt"><b>평화 기도</b><small>밤 9시 · 알림</small></span>
+        </a>
+        <a class="jubo" id="filesLink" href="/preview/files/" data-sub aria-label="미사 자료 (PPT·PDF) 받기">
+          <span class="j-ic fl" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12" rx="1.6"/><path d="M8 20h8M12 16.5V20"/><path d="M10 8.5l4 2-4 2z" fill="#f6f3ec"/></svg></span>
+          <span class="j-txt"><b>미사 자료</b><small>PPT · PDF</small></span>
+        </a>
       </div>
     </section>
 
     <div class="sp" aria-hidden="true"></div>
     <section class="block" id="notice">
-      <div class="sec-head"><h2>공지사항</h2><button class="more" id="moreBtn" type="button" hidden>더 보기 ›</button></div>
-      <div class="nlist">
-        <div id="pinList"></div>
-        <div class="notices" id="noticeList"><div class="skel"></div><div class="skel"></div></div>
+      <h2 class="sr-only">공지사항</h2>
+      <div class="nbox">
+        <div class="nlabel" aria-hidden="true"><b>공지</b></div>
+        <div class="nlist">
+          <div id="pinList"></div>
+          <div class="notices" id="noticeList"><div class="skel"></div><div class="skel"></div></div>
+          <button class="more" id="moreBtn" type="button" hidden>공지 더 보기 ›</button>
+        </div>
       </div>
     </section>
 
@@ -894,7 +938,7 @@ async function showMassText(nextDt, fromSheet) {
   a.href = m.url;
   a.removeAttribute('target');
   a.removeAttribute('rel');
-  a.setAttribute('aria-label', `미사가 익숙하지 않아요: ${m.title} 미사 순서와 기도문 보기`);
+  a.setAttribute('aria-label', `미사 안내: ${m.title} 미사 순서와 기도문 보기`);
 }
 
 /* 성당 이름 버튼과 고르기 창 */
@@ -1052,8 +1096,11 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 function fitHeight() {
   const h = Math.round((window.visualViewport && window.visualViewport.height) || window.innerHeight);
   document.documentElement.style.setProperty('--app-h', h + 'px');
-  document.documentElement.classList.remove('over');
-  if (window.innerWidth <= 480 && document.documentElement.scrollHeight > h + 2) document.documentElement.classList.add('over');
+  const el = document.documentElement;
+  el.classList.remove('over', 'over2');
+  if (window.innerWidth > 480) return;
+  if (el.scrollHeight > h + 2) el.classList.add('over');
+  if (el.scrollHeight > h + 2) el.classList.add('over2');   // 그래도 넘치면 한 번 더 줄임
 }
 const 처음처럼 = () => {
   fitHeight();
