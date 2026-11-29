@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f4a3a">
+<title>기도 부탁 · 군종교구 성당</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../sub.css">
+</head>
+<body>
+<header class="top">
+  <a class="back" href="/">‹ <span class="cname">성당</span></a>
+  <h1>기도 부탁</h1>
+  <p>미사 중에 함께 기억하며 기도하겠습니다</p>
+</header>
+<main>
+  <section class="card" id="box">
+    <form id="form" novalidate>
+      <div class="field">
+        <span class="lb">누구를 위한 기도인가요? <span class="req">*</span></span>
+        <div class="choice" role="radiogroup" aria-label="기도 종류">
+          <label><input type="radio" name="kind" value="살아 있는 이를 위해"><span class="ic" aria-hidden="true">🌱</span><b>살아 있는 이를 위해</b><small>건강·시험·감사 등 (생미사)</small></label>
+          <label><input type="radio" name="kind" value="세상을 떠난 영혼을 위해"><span class="ic" aria-hidden="true">🕯️</span><b>세상을 떠난 영혼을 위해</b><small>영원한 안식을 위해 (연미사)</small></label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="lb" for="f-for">기도받을 분 <span class="req">*</span></label>
+        <input type="text" id="f-for" name="for" maxlength="60" placeholder="예: 홍길동 베드로 / 어머니 김마리아">
+      </div>
+
+      <div class="field">
+        <label class="lb" for="f-msg">기도 지향 <span class="hint">(간단히)</span></label>
+        <textarea id="f-msg" name="message" maxlength="200" rows="3" placeholder="예: 수술을 앞둔 아버지의 건강 회복을 위해"></textarea>
+      </div>
+
+      <div class="field">
+        <label class="lb" for="f-name">부탁하시는 분 <span class="hint">(선택)</span></label>
+        <input type="text" id="f-name" name="name" maxlength="40" placeholder="이름 또는 세례명">
+      </div>
+
+      <div class="field">
+        <label class="toggle"><input type="checkbox" id="f-offer" name="offering">
+          <span><b>미사 예물을 봉헌하고 싶습니다</b><small>선택 사항입니다. 누르면 계좌를 알려 드립니다.</small></span></label>
+        <div class="acct" id="acct" hidden>
+          <div class="row" style="align-items:flex-start">
+            <div style="min-width:0">
+              <div class="bank" id="bank"></div>
+              <div class="num" id="num"></div>
+              <div class="who" id="who"></div>
+            </div>
+            <button type="button" class="small-btn" id="copyAcct" style="background:#fff">계좌 복사</button>
+          </div>
+          <p class="note">입금하실 때 받는 분 이름 옆 메모나 입금자명에 <b>부탁하시는 분 이름</b>을 적어 주시면 확인이 쉽습니다. 예물은 정해진 금액이 없습니다.</p>
+        </div>
+        <div class="acct" id="noAcct" hidden><p class="note" style="margin:0">이 성당은 아직 온라인 계좌가 등록되지 않았습니다. 미사 때 직접 봉헌해 주세요.</p></div>
+      </div>
+
+      <div class="hp" aria-hidden="true"><label>웹사이트 <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+      <div class="privacy">
+        <b>개인정보 수집·이용 안내</b>
+        <ul>
+          <li>수집 항목: 기도받을 분·부탁하시는 분의 이름(세례명), 기도 지향</li>
+          <li>이용 목적: 미사 중 기도 지향 봉헌</li>
+          <li>보관 기간: 미사 봉헌 후 지체 없이 삭제</li>
+        </ul>
+        <a href="/privacy/">개인정보처리방침 전체 보기</a>
+      </div>
+      <label class="agree"><input type="checkbox" id="f-agree"> 위 내용에 동의합니다. <span class="req">*</span></label>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+      <button class="btn" type="submit" id="submitBtn">기도 부탁하기</button>
+    </form>
+  </section>
+</main>
+<script src="../sub.js"></script>
+<script>
+let acctText = '';
+loadChapel((data) => {
+  const info = (data && data.info) || {};
+  document.querySelectorAll('.cname').forEach((e) => { e.textContent = chapelName(data); });
+  // 기본정보 탭의 '미사예물계좌' 한 칸: 예) 하나은행 460-810233-67007 정천진
+  acctText = String(info['미사예물계좌'] || '').trim();
+  const m = acctText.match(/^(\S+)\s+([\d-]{6,})\s*(.*)$/);
+  $('#bank').textContent = m ? m[1] : '';
+  $('#num').textContent = m ? m[2] : acctText;
+  $('#who').textContent = m && m[3] ? '예금주 ' + m[3] : '';
+  showAcct();
+});
+function showAcct() {
+  const on = $('#f-offer').checked;
+  $('#acct').hidden = !(on && acctText);
+  $('#noAcct').hidden = !(on && !acctText);
+}
+$('#f-offer').addEventListener('change', () => { showAcct(); if ($('#f-offer').checked) setTimeout(() => $('#f-offer').closest('.field').scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); });
+$('#copyAcct').addEventListener('click', () => copyText($('#num').textContent || acctText, '계좌번호를'));
+
+$('#form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const msg = $('#msg'), btn = $('#submitBtn');
+  msg.className = 'msg'; msg.textContent = '';
+  const fd = new FormData(ev.target);
+  const data = Object.fromEntries(fd.entries());
+  data.type = 'pray'; data.offering = $('#f-offer').checked; data.agree = $('#f-agree').checked; data.chapel = chapel;
+  if (!data.kind) { msg.className = 'msg err'; msg.textContent = '누구를 위한 기도인지 골라 주세요.'; return; }
+  if (!String(data.for || '').trim()) { msg.className = 'msg err'; msg.textContent = '기도받을 분을 적어 주세요.'; $('#f-for').focus(); return; }
+  if (!data.agree) { msg.className = 'msg err'; msg.textContent = '개인정보 수집·이용에 동의해 주세요.'; $('#f-agree').focus(); return; }
+  btn.disabled = true; btn.textContent = '보내는 중…';
+  try {
+    let out;
+    if (PREVIEW) { await new Promise((r) => setTimeout(r, 600)); out = { ok: true, preview: true }; }
+    else { out = await (await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(data) })).json(); }
+    if (!out.ok) throw new Error(out.error || '접수 실패');
+    const dead = data.kind.startsWith('세상');
+    $('#box').innerHTML = `<div class="done"><div style="font-size:36px">${dead ? '🕯️' : '🙏'}</div>
+      <h3>기도 부탁이 전해졌습니다</h3>
+      <p>${esc(data.for)}${dead ? '님의 영원한 안식을' : '님을 위해'} 미사 중에 함께 기도하겠습니다.</p>
+      ${out.preview ? '<p style="color:#6b5413;margin-top:10px">(미리보기라 실제로 접수되지는 않았습니다)</p>' : ''}
+      <p style="margin-top:18px"><a class="btn ghost" href="${HOME}">처음 화면으로</a></p></div>`;
+    window.scrollTo(0, 0);
+  } catch (e) {
+    msg.className = 'msg err'; msg.textContent = '전송에 실패했습니다. 잠시 후 다시 시도해 주세요.';
+    btn.disabled = false; btn.textContent = '기도 부탁하기';
+  }
+});
+</script>
+</body>
+</html>

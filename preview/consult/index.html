@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f4a3a">
+<title>상담 신청 · 군종교구 성당</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../sub.css">
+</head>
+<body>
+<header class="top">
+  <a class="back" href="/">‹ <span class="cname">성당</span></a>
+  <h1>상담 신청</h1>
+  <p>신부님께 1:1로 · 신청 내용은 신부님만 확인합니다</p>
+</header>
+<main>
+  <section class="card" id="box">
+    <form id="form" novalidate>
+      <p class="muted" style="margin:0">신앙 문제든 개인적인 고민이든 괜찮습니다. 남겨 주신 연락처로 따로 연락드립니다.</p>
+      <div class="field">
+        <label class="lb" for="f-name">이름 또는 세례명 <span class="req">*</span></label>
+        <input type="text" id="f-name" name="name" maxlength="40" autocomplete="name" required>
+      </div>
+      <div class="field">
+        <label class="lb" for="f-contact">연락받을 방법 <span class="req">*</span></label>
+        <input type="text" id="f-contact" name="contact" maxlength="80" placeholder="휴대폰 번호 또는 사무실 전화" required>
+      </div>
+      <div class="field">
+        <label class="lb" for="f-unit">소속 <span class="hint">(선택)</span></label>
+        <input type="text" id="f-unit" name="unit" maxlength="60" placeholder="예: ○○실 ○○과">
+      </div>
+      <div class="field">
+        <span class="lb">상담 분야</span>
+        <div class="chips" role="radiogroup" aria-label="상담 분야">
+          <label><input type="radio" name="topic" value="개인 고민" checked><span>개인 고민</span></label>
+          <label><input type="radio" name="topic" value="신앙 상담"><span>신앙 상담</span></label>
+          <label><input type="radio" name="topic" value="고해성사"><span>고해성사</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lb">상담 방식</span>
+        <div class="chips" role="radiogroup" aria-label="상담 방식">
+          <label><input type="radio" name="method" value="상관없음" checked><span>상관없음</span></label>
+          <label><input type="radio" name="method" value="대면"><span>대면</span></label>
+          <label><input type="radio" name="method" value="전화"><span>전화</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <label class="lb" for="f-when">편한 시간 <span class="hint">(선택)</span></label>
+        <input type="text" id="f-when" name="when" maxlength="80" placeholder="예: 수요일 점심시간">
+      </div>
+      <div class="field">
+        <label class="lb" for="f-msg">하고 싶은 이야기 <span class="hint">(선택 · 자세히 적지 않아도 됩니다)</span></label>
+        <textarea id="f-msg" name="message" maxlength="1500"></textarea>
+      </div>
+      <div class="hp" aria-hidden="true"><label>웹사이트 <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+      <div class="privacy">
+        <b>개인정보 수집·이용 안내</b>
+        <ul>
+          <li>수집 항목: 이름(세례명), 소속, 연락 방법, 상담 내용</li>
+          <li>이용 목적: 상담 일정 연락 및 진행</li>
+          <li>보관 기간: 상담이 끝나면 지체 없이 삭제</li>
+        </ul>
+        동의하지 않으셔도 되지만, 그 경우 온라인 신청은 어렵습니다. 미사 후 직접 말씀해 주셔도 됩니다.
+        <a href="/privacy/">개인정보처리방침 전체 보기</a>
+      </div>
+      <label class="agree"><input type="checkbox" id="f-agree"> 위 내용에 동의합니다. <span class="req">*</span></label>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+      <button class="btn" type="submit" id="submitBtn">상담 신청하기</button>
+    </form>
+  </section>
+</main>
+<script src="../sub.js"></script>
+<script>
+loadChapel((data) => { document.querySelectorAll('.cname').forEach((e) => { e.textContent = chapelName(data); }); });
+
+$('#form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const msg = $('#msg'), btn = $('#submitBtn');
+  msg.className = 'msg'; msg.textContent = '';
+  const data = Object.fromEntries(new FormData(ev.target).entries());
+  data.agree = $('#f-agree').checked; data.chapel = chapel;
+  if (!data.name.trim()) { msg.className = 'msg err'; msg.textContent = '이름 또는 세례명을 적어 주세요.'; $('#f-name').focus(); return; }
+  if (!data.contact.trim()) { msg.className = 'msg err'; msg.textContent = '연락받을 방법을 적어 주세요.'; $('#f-contact').focus(); return; }
+  if (!data.agree) { msg.className = 'msg err'; msg.textContent = '개인정보 수집·이용에 동의해 주세요.'; $('#f-agree').focus(); return; }
+  btn.disabled = true; btn.textContent = '보내는 중…';
+  try {
+    let out;
+    if (PREVIEW) { await new Promise((r) => setTimeout(r, 600)); out = { ok: true, preview: true }; }
+    else { out = await (await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(data) })).json(); }
+    if (!out.ok) throw new Error(out.error || '접수 실패');
+    $('#box').innerHTML = `<div class="done"><div style="font-size:36px">🕊️</div><h3>신청이 접수되었습니다</h3>
+      <p>확인하는 대로 남겨 주신 방법으로 연락드리겠습니다.</p>
+      ${out.preview ? '<p style="color:#6b5413;margin-top:10px">(미리보기라 실제로 접수되지는 않았습니다)</p>' : ''}
+      <p style="margin-top:18px"><a class="btn ghost" href="${HOME}">처음 화면으로</a></p></div>`;
+    window.scrollTo(0, 0);
+  } catch (e) {
+    msg.className = 'msg err'; msg.textContent = '전송에 실패했습니다. 잠시 후 다시 시도하시거나 미사 후 직접 말씀해 주세요.';
+    btn.disabled = false; btn.textContent = '상담 신청하기';
+  }
+});
+</script>
+</body>
+</html>
