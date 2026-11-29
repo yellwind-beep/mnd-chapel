@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f4a3a">
+<title>주교님 동정 · 군종교구 성당</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/sub.css">
+<style>
+  .gal { position: relative; border-radius: 16px; overflow: hidden; background: #1b1b1b; }
+  .strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; aspect-ratio: 4 / 3; }
+  .strip::-webkit-scrollbar { display: none; }
+  .strip button { flex: 0 0 100%; scroll-snap-align: center; border: 0; padding: 0; background: none; cursor: zoom-in; }
+  .strip img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .count { position: absolute; right: 10px; bottom: 10px; background: rgba(0,0,0,.6); color: #fff; font-size: 13px; padding: 4px 10px; border-radius: 99px; pointer-events: none; }
+  .arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.85); font-size: 22px; line-height: 1; cursor: pointer; color: #222; }
+  .arrow.l { left: 8px; } .arrow.r { right: 8px; }
+  .now h2 { margin: 12px 0 4px; font-size: 18px; line-height: 1.45; color: var(--ink); letter-spacing: 0; font-weight: 700; }
+  .now .muted { margin: 0; font-size: 13.5px; }
+  .now .desc { margin: 8px 0 0; font-size: 15px; line-height: 1.65; }
+  .plist { display: grid; gap: 10px; }
+  .p { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: center; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px; cursor: pointer; font: inherit; color: inherit; width: 100%; }
+  .p[aria-current="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .p img { width: 112px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 9px; background: #ddd; display: block; }
+  .p b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 15px; line-height: 1.4; }
+  .p small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+  .sec { margin: 6px 2px -2px; font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--gold); }
+  .lb { position: fixed; inset: 0; background: #000; z-index: 50; display: flex; flex-direction: column; }
+  .lb[hidden] { display: none; }
+  .lb .strip { flex: 1; aspect-ratio: auto; }
+  .lb .strip div { flex: 0 0 100%; scroll-snap-align: center; display: flex; align-items: center; justify-content: center; }
+  .lb .strip img { width: 100%; height: 100%; object-fit: contain; }
+  .lb .bar { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; color: #fff; font-size: 15px; }
+  .lb .bar button { border: 0; background: rgba(255,255,255,.15); color: #fff; font: inherit; padding: 8px 16px; border-radius: 99px; cursor: pointer; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="/">‹ <span class="cname">성당</span></a>
+  <h1>주교님 동정</h1>
+  <p>천주교 군종교구 · 교구 행사 사진</p>
+</header>
+<main>
+  <section class="now">
+    <div class="gal" id="gal"><div class="strip"><div class="skel" style="flex:0 0 100%;border-radius:0"></div></div></div>
+    <h2 id="nowTitle" class="skel">소식을 불러오는 중입니다</h2>
+    <p class="muted" id="nowMeta"></p>
+    <p class="desc" id="nowText" hidden></p>
+  </section>
+
+  <div class="btns two">
+    <a class="btn" id="openPost" href="https://www.gunjong.or.kr/parish/photo.asp" rel="noopener">교구 홈페이지로</a>
+    <a class="btn ghost" id="openList" href="https://www.gunjong.or.kr/parish/photo.asp" rel="noopener">전체 목록</a>
+  </div>
+
+  <p class="sec">최근 소식</p>
+  <div class="plist" id="list"></div>
+</main>
+
+<div class="lb" id="lb" hidden role="dialog" aria-label="사진 크게 보기">
+  <div class="bar"><span id="lbCount"></span><button type="button" id="lbClose">닫기 ✕</button></div>
+  <div class="strip" id="lbStrip"></div>
+</div>
+
+<script src="/sub.js"></script>
+<script>
+const LIST_URL = 'https://www.gunjong.or.kr/parish/photo.asp';
+let posts = [], cur = null, photos = [], picked = false;
+const fmt = (d) => d ? d.replace(/-/g, '. ') + '.' : '';
+const get = async (q) => (await (await fetch(SCRIPT_URL + '?bishop=' + q + '&t=' + Date.now())).json()).bishop;
+const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+
+function stripIndex(strip) { return Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth)); }
+
+function showPost(p) {
+  cur = p; photos = p.photos || (p.thumb ? [p.thumb] : []);
+  $('#nowTitle').classList.remove('skel');
+  $('#nowTitle').textContent = p.title || '주교님 동정';
+  $('#nowMeta').textContent = [fmt(p.date), photos.length > 1 ? '사진 ' + photos.length + '장' : ''].filter(Boolean).join(' · ');
+  $('#nowText').textContent = p.text || '';
+  $('#nowText').hidden = !p.text;
+  $('#openPost').href = p.url || ('https://www.gunjong.or.kr/parish/photo_detail.asp?idx=' + p.idx);
+  const g = $('#gal');
+  g.innerHTML = `<div class="strip">${photos.map((u, i) => `<button type="button" data-i="${i}" aria-label="사진 ${i + 1} 크게 보기"><img src="${esc(u)}" alt="" ${i ? 'loading="lazy"' : ''}></button>`).join('')}</div>`
+    + (photos.length > 1 ? `<span class="count" id="cnt">1 / ${photos.length}</span><button type="button" class="arrow l" aria-label="이전 사진">‹</button><button type="button" class="arrow r" aria-label="다음 사진">›</button>` : '');
+  const s = g.querySelector('.strip');
+  s.addEventListener('scroll', () => { const c = $('#cnt'); if (c) c.textContent = (stripIndex(s) + 1) + ' / ' + photos.length; }, { passive: true });
+  s.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) openLb(+b.dataset.i); });
+  g.querySelectorAll('.arrow').forEach((a) => a.addEventListener('click', () => {
+    const i = Math.min(photos.length - 1, Math.max(0, stripIndex(s) + (a.classList.contains('r') ? 1 : -1)));
+    s.scrollTo({ left: i * s.clientWidth, behavior: 'smooth' });
+  }));
+  document.querySelectorAll('.p').forEach((b) => b.setAttribute('aria-current', String(b.dataset.idx === p.idx)));
+}
+
+async function choose(idx) {
+  const base = posts.find((x) => x.idx === idx) || { idx };
+  const cached = load('bp:' + idx);
+  showPost(cached || base);
+  try {
+    const d = await get(idx);
+    if (d && cur && cur.idx === idx) { showPost(d); keep('bp:' + idx, d); }
+  } catch (e) {}
+}
+
+function draw() {
+  $('#list').innerHTML = posts.map((p) => `<button type="button" class="p" data-idx="${esc(p.idx)}">
+      <img src="${esc(p.thumb)}" alt="" loading="lazy">
+      <span><b>${esc(p.title)}</b><small>${esc(fmt(p.date))}</small></span></button>`).join('')
+    || '<p class="muted" style="text-align:center">소식을 불러오지 못했습니다. 위 단추로 교구 홈페이지에서 보실 수 있습니다.</p>';
+  if (cur) document.querySelectorAll('.p').forEach((b) => b.setAttribute('aria-current', String(b.dataset.idx === cur.idx)));
+}
+$('#list').addEventListener('click', (ev) => {
+  const b = ev.target.closest('.p'); if (!b) return;
+  picked = true; choose(b.dataset.idx); window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+/* 사진 크게 보기 */
+function openLb(i) {
+  const s = $('#lbStrip');
+  s.innerHTML = photos.map((u) => `<div><img src="${esc(u)}" alt="" loading="lazy"></div>`).join('');
+  $('#lb').hidden = false; document.body.style.overflow = 'hidden';
+  requestAnimationFrame(() => { s.scrollLeft = i * s.clientWidth; $('#lbCount').textContent = (i + 1) + ' / ' + photos.length; });
+  history.pushState({ lb: 1 }, '');
+}
+function closeLb() { $('#lb').hidden = true; document.body.style.overflow = ''; }
+$('#lbStrip').addEventListener('scroll', () => { const s = $('#lbStrip'); $('#lbCount').textContent = (stripIndex(s) + 1) + ' / ' + photos.length; }, { passive: true });
+$('#lbClose').addEventListener('click', () => history.back());
+window.addEventListener('popstate', () => { if (!$('#lb').hidden) closeLb(); });
+
+loadChapel((d) => { document.querySelectorAll('.cname').forEach((e) => { e.textContent = chapelName(d); }); });
+(async () => {
+  const c = load('bp-list');
+  if (c && c.posts && c.posts.length) { posts = c.posts; draw(); choose(posts[0].idx); }
+  try {
+    const out = await get('list');
+    if (out && out.posts && out.posts.length) {
+      posts = out.posts; draw(); keep('bp-list', out);
+      if (!picked && (!cur || cur.idx !== posts[0].idx)) choose(posts[0].idx);
+    } else if (!posts.length) { draw(); $('#gal').innerHTML = ''; $('#nowTitle').classList.remove('skel'); $('#nowTitle').textContent = '교구 홈페이지에서 소식을 보실 수 있습니다'; }
+  } catch (e) {
+    if (!posts.length) { draw(); $('#gal').innerHTML = ''; $('#nowTitle').classList.remove('skel'); $('#nowTitle').textContent = '소식을 불러오지 못했습니다'; }
+  }
+})();
+</script>
+</body>
+</html>

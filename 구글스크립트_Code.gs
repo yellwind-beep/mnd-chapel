@@ -31,6 +31,7 @@ const 상담_머리글 = ['접수일시', '접수번호', '이름(세례명)', '
 /* ---------- 홈페이지가 내용을 읽어갈 때 ---------- */
 function doGet(e) {
   if (e && e.parameter && e.parameter.youtube) return json_({ youtube: 유튜브_() });
+  if (e && e.parameter && e.parameter.bishop) return json_({ bishop: e.parameter.bishop === 'list' ? 동정목록_() : 동정글_(e.parameter.bishop) });
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   // 전례문 한 개: ?mass=2026-11-26
   const 요청날짜 = e && e.parameter && e.parameter.mass;
@@ -187,6 +188,81 @@ function 동정뽑기_(html) {
   const 제목 = 글자만_((m[3].match(/<strong>([\s\S]*?)<\/strong>/i) || [])[1] || '');
   const 날짜 = (m[3].match(/(\d{4}-\d{2}-\d{2})/) || [])[1] || '';
   return { title: 제목, date: 날짜, url: 'https://www.gunjong.or.kr/parish/photo_detail.asp?idx=' + m[2] };
+}
+
+/* ---------- 주교님 동정 (앱 안 화면용) ----------
+ * ?bishop=list → 최근 글 12개 (제목·날짜·대표사진)
+ * ?bishop=24326 → 글 하나 (제목·날짜·설명·사진 전부)
+ */
+function 동정사진주소_(src) {
+  const p = String(src).replace(/^https?:\/\/(www\.)?gunjong\.or\.kr/i, '').replace(/&amp;/g, '&');
+  if (!/^\/upfiles\//.test(p)) return '';
+  let raw = p;
+  try { raw = decodeURI(p); } catch (e) {}
+  return 'https://www.gunjong.or.kr' + encodeURI(raw);
+}
+
+function 동정목록_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('bplist');
+  if (hit) return JSON.parse(hit);
+  const posts = [];
+  try {
+    [0, 6].forEach((row) => {
+      const res = UrlFetchApp.fetch(동정_목록 + '?startRow=' + row, { muteHttpExceptions: true });
+      if (res.getResponseCode() !== 200) return;
+      const html = res.getContentText('UTF-8');
+      const re = /<a[^>]*href="\.?\/?photo_detail\.asp\?idx=(\d+)[^"]*"[^>]*>([\s\S]*?)<\/a>/gi;
+      let m;
+      while ((m = re.exec(html))) {
+        if (posts.some((p) => p.idx === m[1])) continue;
+        posts.push({
+          idx: m[1],
+          title: 글자만_((m[2].match(/<strong>([\s\S]*?)<\/strong>/i) || [])[1] || ''),
+          date: (m[2].match(/(\d{4}-\d{2}-\d{2})/) || [])[1] || '',
+          thumb: 동정사진주소_((m[2].match(/<img[^>]*src="([^"]+)"/i) || [])[1] || ''),
+        });
+      }
+    });
+  } catch (err) {
+    console.warn('주교님 동정 목록 실패: ' + err.message);
+  }
+  const out = { list: 동정_목록, posts: posts };
+  if (posts.length) cache.put('bplist', JSON.stringify(out), 1800);
+  return out;
+}
+
+function 동정글_(idx) {
+  idx = String(idx).replace(/\D/g, '');
+  if (!idx) return null;
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('bp:' + idx);
+  if (hit) return JSON.parse(hit);
+  try {
+    const url = 'https://www.gunjong.or.kr/parish/photo_detail.asp?idx=' + idx;
+    const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) return null;
+    const html = res.getContentText('UTF-8');
+    const items = html.match(/<li class="list-group-item">([\s\S]*?)<\/li>/gi) || [];
+    const 칸 = (s) => 글자만_(String(s).replace(/<!--[\s\S]*?-->/g, '').replace(/<\/?li[^>]*>/gi, ''));
+    const title = 칸(items[0] || '').replace(/^제목\s*:\s*/, '');
+    const date = (칸(items[1] || '').match(/(\d{4}-\d{2}-\d{2})/) || [])[1] || '';
+    const text = items[2] && !/divDisplayImage/.test(items[2]) ? 칸(items[2]) : '';
+    const photos = [];
+    const re = /<div class="divDisplayImage"[\s\S]*?<div class="clearfix"/gi;
+    (html.match(re) || []).forEach((blk) => {
+      (blk.match(/<img[^>]*src="([^"]+)"/gi) || []).forEach((t) => {
+        const u = 동정사진주소_(t.match(/src="([^"]+)"/i)[1]);
+        if (u && photos.indexOf(u) < 0) photos.push(u);
+      });
+    });
+    const out = { idx: idx, title: title, date: date, text: text, photos: photos, url: url };
+    cache.put('bp:' + idx, JSON.stringify(out), 3600);
+    return out;
+  } catch (err) {
+    console.warn('주교님 동정 글 실패: ' + err.message);
+    return null;
+  }
 }
 
 /* ---------- 교구 유튜브 (최근 영상) ----------
