@@ -21,7 +21,9 @@ const 탭 = {
   공지: '공지사항',
   상담: '상담신청',
   성당: '성당목록',
+  기도: '기도부탁',
 };
+const 기도_머리글 = ['접수일시', '구분', '기도받을 분', '기도 지향', '부탁하신 분', '미사예물', '처리상태', '메모'];
 
 const 상담_머리글 = ['접수일시', '접수번호', '이름(세례명)', '소속', '연락방법', '상담분야', '상담방식', '편한시간', '내용', '처리상태', '메모'];
 
@@ -194,6 +196,7 @@ function doPost(e) {
 
     // 스팸 로봇이 숨은 칸을 채운 경우: 성공한 척하고 저장하지 않음
     if (d.website) return json_({ ok: true });
+    if (d.type === 'pray') return 기도부탁받기_(d);
 
     const 이름 = 자르기_(d.name, 40);
     const 연락 = 자르기_(d.contact, 80);
@@ -660,6 +663,7 @@ function 성당시트새로_(이름) {
     [Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd'), 이름 + ' 홈페이지를 시작합니다', '미사 시간과 공지를 이곳에서 안내합니다.', '', ''],
   ]);
   상담탭_(ns);
+  기도탭_(ns);
   ns.getSheetByName(탭.상담).getRange('J2:J').setDataValidation(
     SpreadsheetApp.newDataValidation().requireValueInList(['접수', '연락함', '상담완료'], true).build());
   const 첫탭 = ns.getSheetByName('Sheet1') || ns.getSheetByName('시트1');
@@ -695,6 +699,58 @@ function 키값읽기_(sh) {
     if (k) o[k] = String(r[1] || '').trim();
   });
   return o;
+}
+
+/* ---------- 기도 부탁 ----------
+ * 고른 성당 시트의 '기도부탁' 탭에 저장하고, 그 성당 신부님께 내용을 담아 메일로 알림
+ */
+function 기도부탁받기_(d) {
+  const 구분 = 자르기_(d.kind, 20);
+  const 대상 = 자르기_(d.for, 60);
+  if (!구분 || !대상) return json_({ ok: false, error: '기도 종류와 기도받을 분은 꼭 필요합니다.' });
+  if (d.agree !== true) return json_({ ok: false, error: '개인정보 동의가 필요합니다.' });
+  const main = SpreadsheetApp.getActiveSpreadsheet();
+  const 성당 = 성당찾기_(main, d.chapel);
+  const ss = 성당시트_(main, 성당);
+  const sh = 기도탭_(ss);
+  const 지금 = new Date();
+  const 지향 = 자르기_(d.message, 200);
+  const 부탁 = 자르기_(d.name, 40);
+  const 예물 = d.offering === true ? '봉헌 예정' : '';
+  const 행 = [Utilities.formatDate(지금, 'Asia/Seoul', 'yyyy-MM-dd HH:mm'), 구분, 대상, 지향, 부탁, 예물, '접수', ''].map(안전하게_);
+  const r = sh.getLastRow() + 1;
+  sh.getRange(r, 1, 1, 행.length).setNumberFormat('@').setValues([행]);
+
+  const 받는이 = 성당.email || 알림이메일;
+  if (받는이) {
+    const 연 = /떠난/.test(구분);
+    MailApp.sendEmail(
+      받는이,
+      '[' + 성당.name + '] ' + (연 ? '🕯️ 연미사' : '🙏 생미사') + ' 기도 부탁 · ' + 대상,
+      성당.name + '에 기도 부탁이 들어왔습니다.\n\n' +
+      '· 구분: ' + 구분 + (연 ? ' (연미사)' : ' (생미사)') + '\n' +
+      '· 기도받을 분: ' + 대상 + '\n' +
+      (지향 ? '· 기도 지향: ' + 지향 + '\n' : '') +
+      (부탁 ? '· 부탁하신 분: ' + 부탁 + '\n' : '') +
+      (예물 ? '· 미사 예물: 봉헌하겠다고 하셨습니다 (계좌 안내됨)\n' : '') +
+      '\n전체 목록: ' + ss.getUrl()
+    );
+  }
+  return json_({ ok: true });
+}
+
+function 기도탭_(ss) {
+  let sh = ss.getSheetByName(탭.기도);
+  if (!sh) {
+    sh = ss.insertSheet(탭.기도);
+    sh.appendRow(기도_머리글);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, 기도_머리글.length).setFontWeight('bold').setBackground('#e6ece6');
+    sh.getRange('G2:G').setDataValidation(
+      SpreadsheetApp.newDataValidation().requireValueInList(['접수', '미사 봉헌함'], true).build());
+    sh.getRange(1, 1, 1, 기도_머리글.length).protect().setDescription('제목 줄: 바꾸면 기도 부탁이 저장되지 않습니다').setWarningOnly(true);
+  }
+  return sh;
 }
 
 function 상담탭_(ss) {

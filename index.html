@@ -183,7 +183,13 @@
   .nlist .skel + .skel { border-top: 1px solid var(--line); }
 
   /* 오시는 길 · 상담 신청: 맨 아래 두 칸 */
-  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .acts .act { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 11px 9px; }
+  .acts .act .a-ic { width: 30px; height: 30px; }
+  .acts .act .a-ic svg { width: 16px; height: 16px; }
+  .acts .act .a-txt { line-height: 1.3; }
+  .acts .act .a-txt b { font-size: 15px; }
+  .acts .act .a-txt small { font-size: 12px; }
   .act { display: flex; align-items: center; gap: 10px; padding: 12px 14px; min-width: 0; text-decoration: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s ease; }
   .act:hover, .act:focus-visible { border-color: var(--gold); }
   .act .a-ic { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); display: flex; align-items: center; justify-content: center; }
@@ -577,83 +583,18 @@
     <div class="sp" aria-hidden="true"></div>
     <section class="block" id="consult">
       <div class="acts">
-        <a class="card act" id="mapLink" href="https://map.naver.com/p/search/%EC%B2%9C%EC%A3%BC%EA%B5%90%20%EA%B5%B0%EC%A2%85%EA%B5%90%EA%B5%AC%EC%B2%AD" target="_blank" rel="noopener" aria-label="오시는 길: 지도에서 보기 (새 창)">
+        <a class="card act" href="/visit/" data-sub aria-label="오시는 길">
           <span class="a-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2f4a3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg></span>
-          <span class="a-txt"><b>오시는 길</b><small>지도에서 보기</small></span>
+          <span class="a-txt"><b>오시는 길</b><small>주소·지도</small></span>
         </a>
-        <button class="card act primary" type="button" id="openConsult" aria-expanded="false" aria-controls="consultBox">
-          <span class="a-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v10H10l-4 4v-4H5z"/><path d="M9 9.5h6M9 12h4"/></svg></span>
-          <span class="a-txt"><b>상담 신청</b><small>신부님께 1:1로</small></span>
-        </button>
-      </div>
-
-      <div class="card" id="consultBox" hidden>
-        <form class="consult" id="consultForm" novalidate>
-          <p class="consult-intro">신앙 문제든 개인적인 고민이든 괜찮습니다. 신청 내용은 신부님만 확인하며, 남겨주신 연락처로 따로 연락드립니다.</p>
-          <div class="two">
-            <div class="field">
-              <label class="lb" for="f-name">이름 또는 세례명 <span class="req">*</span></label>
-              <input type="text" id="f-name" name="name" maxlength="40" autocomplete="name" required>
-            </div>
-            <div class="field">
-              <label class="lb" for="f-unit">소속 <span class="hint">(선택)</span></label>
-              <input type="text" id="f-unit" name="unit" maxlength="60" placeholder="예: ○○실 ○○과">
-            </div>
-          </div>
-
-          <div class="field">
-            <label class="lb" for="f-contact">연락받을 방법 <span class="req">*</span></label>
-            <input type="text" id="f-contact" name="contact" maxlength="80" placeholder="휴대폰 번호 또는 사무실 전화" required>
-          </div>
-
-          <div class="field">
-            <span class="lb">상담 분야</span>
-            <div class="chips" role="radiogroup" aria-label="상담 분야">
-              <label><input type="radio" name="topic" value="개인 고민" checked><span>개인 고민</span></label>
-              <label><input type="radio" name="topic" value="신앙 상담"><span>신앙 상담</span></label>
-              <label><input type="radio" name="topic" value="고해성사"><span>고해성사</span></label>
-            </div>
-          </div>
-
-          <div class="two">
-            <div class="field">
-              <span class="lb">상담 방식</span>
-              <div class="chips" role="radiogroup" aria-label="상담 방식">
-                <label><input type="radio" name="method" value="상관없음" checked><span>상관없음</span></label>
-                <label><input type="radio" name="method" value="대면"><span>대면</span></label>
-                <label><input type="radio" name="method" value="전화"><span>전화</span></label>
-              </div>
-            </div>
-            <div class="field">
-              <label class="lb" for="f-when">편한 시간 <span class="hint">(선택)</span></label>
-              <input type="text" id="f-when" name="when" maxlength="80" placeholder="예: 수요일 점심시간">
-            </div>
-          </div>
-
-          <div class="field">
-            <label class="lb" for="f-msg">하고 싶은 이야기 <span class="hint">(선택 · 자세히 적지 않아도 됩니다)</span></label>
-            <textarea id="f-msg" name="message" maxlength="1500"></textarea>
-          </div>
-
-          <div class="hp" aria-hidden="true"><label>웹사이트 <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
-
-          <div class="privacy">
-            <b>개인정보 수집·이용 안내</b>
-            <ul>
-              <li>수집 항목: 이름(세례명), 소속, 연락 방법, 상담 내용</li>
-              <li>이용 목적: 상담 일정 연락 및 진행</li>
-              <li>보관 기간: 상담이 끝나면 지체 없이 삭제</li>
-            </ul>
-            동의하지 않으셔도 되지만, 그 경우 온라인 신청은 어렵습니다. 미사 후 직접 말씀해 주셔도 됩니다.
-            <a href="/privacy/" target="_blank" rel="noopener">개인정보처리방침 전체 보기</a>
-          </div>
-          <label class="agree"><input type="checkbox" name="agree" id="f-agree"> 위 내용에 동의합니다. <span class="req">*</span></label>
-
-          <div class="submit-row">
-            <button class="btn" type="submit" id="submitBtn">상담 신청하기</button>
-            <span class="msg" id="formMsg" role="status" aria-live="polite"></span>
-          </div>
-        </form>
+        <a class="card act" href="/consult/" data-sub aria-label="상담 신청">
+          <span class="a-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2f4a3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v10H10l-4 4v-4H5z"/><path d="M9 9.5h6M9 12h4"/></svg></span>
+          <span class="a-txt"><b>상담 신청</b><small>신부님께 1:1</small></span>
+        </a>
+        <a class="card act primary" href="/pray/" data-sub aria-label="기도 부탁">
+          <span class="a-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M10 5h4"/><path d="M8.5 21c0-4 1.2-7.5 3.5-10 2.3 2.5 3.5 6 3.5 10"/><path d="M6 21h12"/></svg></span>
+          <span class="a-txt"><b>기도 부탁</b><small>미사 지향</small></span>
+        </a>
       </div>
     </section>
   </div>
@@ -816,7 +757,6 @@ function render(data) {
   });
   document.title = info['성당이름'] && info['성당이름'] !== '군종교구 성당' ? `${info['성당이름']} · 군종교구 성당` : '군종교구 성당';
   showChapels(data);
-  if (/^https?:\/\//.test(info['지도링크'] || '')) $('#mapLink').href = info['지도링크'];
   fitAddr();
 
   // 미사 시간
@@ -1039,52 +979,10 @@ async function load() {
   }
 }
 
-/* 상담 신청 */
-$('#openConsult').addEventListener('click', (ev) => {
-  const box = $('#consultBox'), open = box.hidden;
-  box.hidden = !open;
-  ev.currentTarget.setAttribute('aria-expanded', String(open));
-  if (open) {
-    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    setTimeout(() => { const f = $('#f-name'); if (f) f.focus({ preventScroll: true }); }, 350);
-  }
-});
-
-$('#consultForm').addEventListener('submit', async (ev) => {
-  ev.preventDefault();
-  const f = ev.target, msg = $('#formMsg'), btn = $('#submitBtn');
-  msg.className = 'msg'; msg.textContent = '';
-  const data = Object.fromEntries(new FormData(f).entries());
-  data.agree = $('#f-agree').checked;
-  data.chapel = chapel;
-
-  if (!data.name.trim()) { msg.className = 'msg err'; msg.textContent = '이름 또는 세례명을 적어주세요.'; $('#f-name').focus(); return; }
-  if (!data.contact.trim()) { msg.className = 'msg err'; msg.textContent = '연락받을 방법을 적어주세요.'; $('#f-contact').focus(); return; }
-  if (!data.agree) { msg.className = 'msg err'; msg.textContent = '개인정보 수집·이용에 동의해 주세요.'; $('#f-agree').focus(); return; }
-
-  btn.disabled = true; btn.textContent = '보내는 중…';
-  try {
-    let out;
-    if (!SCRIPT_URL) {
-      await new Promise((r) => setTimeout(r, 600));
-      out = { ok: true, preview: true };
-    } else {
-      const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(data) });
-      out = await res.json();
-    }
-    if (!out.ok) throw new Error(out.error || '접수 실패');
-    $('#consultBox').innerHTML = `<div class="done">
-      <div style="font-size:34px">🕊️</div>
-      <h3>신청이 접수되었습니다</h3>
-      <p>확인하는 대로 남겨주신 방법으로 연락드리겠습니다.</p>
-      <p>면담은 보통 화–금 점심시간(12:00–13:00)에 가능합니다.</p>
-      ${out.preview ? '<p style="color:#6b5413;margin-top:10px">(미리보기라 실제로 접수되지는 않았습니다)</p>' : ''}
-    </div>`;
-  } catch (e) {
-    msg.className = 'msg err';
-    msg.textContent = '전송에 실패했습니다. 잠시 후 다시 시도하시거나 미사 후 직접 말씀해 주세요.';
-    btn.disabled = false; btn.textContent = '상담 신청하기';
-  }
+/* 아래 세 칸: 고른 성당을 붙여 새 화면으로 */
+document.addEventListener('click', (ev) => {
+  const a = ev.target.closest('a[data-sub]'); if (!a) return;
+  ev.preventDefault(); location.href = a.getAttribute('href') + (chapel ? '?c=' + encodeURIComponent(chapel) : '');
 });
 
 /* 오시는 길 주소와 지도 버튼이 한 줄에 들어가도록 글자 크기 자동 조절 */
