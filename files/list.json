@@ -9,5 +9,27 @@
    "ppt-무반주": "/files/2026-12-06/plain.pptx",
    "pdf-무반주": "/files/2026-12-06/plain.pdf"
   }
+ },
+ {
+  "date": "2026-12-13",
+  "title": "대림 제3주일",
+  "name": "1213 대림 제3주일",
+  "files": {
+   "ppt-반주": "/files/2026-12-13/accomp.pptx",
+   "pdf-반주": "/files/2026-12-13/accomp.pdf",
+   "ppt-무반주": "/files/2026-12-13/plain.pptx",
+   "pdf-무반주": "/files/2026-12-13/plain.pdf"
+  }
+ },
+ {
+  "date": "2026-12-20",
+  "title": "대림 제4주일",
+  "name": "1220 대림 제4주일",
+  "files": {
+   "ppt-반주": "/files/2026-12-20/accomp.pptx",
+   "pdf-반주": "/files/2026-12-20/accomp.pdf",
+   "ppt-무반주": "/files/2026-12-20/plain.pptx",
+   "pdf-무반주": "/files/2026-12-20/plain.pdf"
+  }
  }
 ]
