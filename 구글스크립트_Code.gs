@@ -197,6 +197,7 @@ function doPost(e) {
     // 스팸 로봇이 숨은 칸을 채운 경우: 성공한 척하고 저장하지 않음
     if (d.website) return json_({ ok: true });
     if (d.type === 'pray') return 기도부탁받기_(d);
+    if (d.type === 'admin') return 관리자_(d);
 
     const 이름 = 자르기_(d.name, 40);
     const 연락 = 자르기_(d.contact, 80);
@@ -561,6 +562,7 @@ function 성당목록_(ss) {
       sheet: String(r['시트주소'] || '').trim(),
       email: String(r['상담이메일'] || '').trim(),
       group: String(r['군'] || '').trim(),
+      pin: String(r['관리자비밀번호'] || '').trim(),
     }))
     .filter((c) => /^[a-z0-9-]+$/.test(c.id) && c.name);
   return 목록.length ? 목록 : [{ id: 'mnd', name: '국방부 성당', sheet: '', email: '', group: '' }];
@@ -699,6 +701,47 @@ function 키값읽기_(sh) {
     if (k) o[k] = String(r[1] || '').trim();
   });
   return o;
+}
+
+/* ---------- 신부님 전용: 내 성당 기도 부탁·상담 목록 ----------
+ * '성당목록' 탭의 '관리자비밀번호' 칸에 적은 번호로만 그 성당 것을 볼 수 있습니다.
+ * 틀린 번호를 10분에 5번 넘게 넣으면 잠시 막습니다.
+ */
+function 관리자_(d) {
+  const main = SpreadsheetApp.getActiveSpreadsheet();
+  const 성당 = 성당찾기_(main, d.chapel);
+  const cache = CacheService.getScriptCache();
+  const 키 = 'adm-fail:' + 성당.id;
+  const 실패 = Number(cache.get(키) || 0);
+  if (실패 >= 5) return json_({ ok: false, error: '비밀번호를 여러 번 틀려 잠시 막았습니다. 10분 뒤 다시 해 주세요.' });
+  const pin = String(d.pin || '').trim();
+  if (!성당.pin || pin !== 성당.pin) {
+    cache.put(키, String(실패 + 1), 600);
+    return json_({ ok: false, error: 성당.pin ? '비밀번호가 맞지 않습니다.' : '이 성당은 아직 관리자 비밀번호가 정해지지 않았습니다.' });
+  }
+  cache.remove(키);
+  const ss = 성당시트_(main, 성당);
+
+  // 기도 부탁 처리 표시 바꾸기
+  if (d.action === 'mark') {
+    const sh = 기도탭_(ss);
+    const r = Number(d.row);
+    if (r >= 2 && r <= sh.getLastRow()) sh.getRange(r, 7).setValue(d.done ? '미사 봉헌함' : '접수');
+  }
+
+  const 읽기 = (sh, n) => {
+    if (!sh || sh.getLastRow() < 2) return [];
+    const 첫 = Math.max(2, sh.getLastRow() - n + 1);
+    const v = sh.getRange(첫, 1, sh.getLastRow() - 첫 + 1, sh.getLastColumn()).getDisplayValues();
+    const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
+    return v.map((row, i) => { const o = { row: 첫 + i }; h.forEach((k, j) => { o[k] = row[j]; }); return o; }).reverse();
+  };
+  return json_({
+    ok: true,
+    name: 성당.name,
+    prays: 읽기(기도탭_(ss), 80),
+    consults: 읽기(ss.getSheetByName(탭.상담), 40),
+  });
 }
 
 /* ---------- 기도 부탁 ----------
