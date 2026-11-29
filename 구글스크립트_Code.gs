@@ -30,6 +30,7 @@ const 상담_머리글 = ['접수일시', '접수번호', '이름(세례명)', '
 
 /* ---------- 홈페이지가 내용을 읽어갈 때 ---------- */
 function doGet(e) {
+  if (e && e.parameter && e.parameter.youtube) return json_({ youtube: 유튜브_() });
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   // 전례문 한 개: ?mass=2026-11-26
   const 요청날짜 = e && e.parameter && e.parameter.mass;
@@ -186,6 +187,38 @@ function 동정뽑기_(html) {
   const 제목 = 글자만_((m[3].match(/<strong>([\s\S]*?)<\/strong>/i) || [])[1] || '');
   const 날짜 = (m[3].match(/(\d{4}-\d{2}-\d{2})/) || [])[1] || '';
   return { title: 제목, date: 날짜, url: 'https://www.gunjong.or.kr/parish/photo_detail.asp?idx=' + m[2] };
+}
+
+/* ---------- 교구 유튜브 (최근 영상) ----------
+ * 군종교구 유튜브 채널의 공개 목록(RSS)에서 최근 영상 제목·날짜·썸네일을 가져옵니다. 30분 저장.
+ * 홈페이지는 ?youtube=1 로 따로 불러, 첫 화면이 느려지지 않게 합니다.
+ */
+const 유튜브_채널 = 'UCBoPC6tQ87O3rIyEuedFb3g';
+const 유튜브_주소 = 'https://www.youtube.com/@cagunjong';
+
+function 유튜브_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('yt');
+  if (hit) return JSON.parse(hit);
+  try {
+    const res = UrlFetchApp.fetch('https://www.youtube.com/feeds/videos.xml?channel_id=' + 유튜브_채널, { muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) return { channel: 유튜브_주소, videos: [] };
+    const xml = res.getContentText('UTF-8');
+    const 칸 = (t, re) => { const m = t.match(re); return m ? 글자만_(m[1]) : ''; };
+    const videos = xml.split('<entry>').slice(1).map((t) => ({
+      id: 칸(t, /<yt:videoId>([^<]+)<\/yt:videoId>/),
+      title: 칸(t, /<title>([\s\S]*?)<\/title>/),
+      date: 칸(t, /<published>(\d{4}-\d{2}-\d{2})/),
+      thumb: (t.match(/<media:thumbnail[^>]*url="([^"]+)"/) || [])[1] || '',
+      views: Number((t.match(/<media:statistics[^>]*views="(\d+)"/) || [])[1] || 0),
+    })).filter((v) => /^[\w-]{11}$/.test(v.id));
+    const out = { channel: 유튜브_주소, videos: videos.slice(0, 15) };
+    cache.put('yt', JSON.stringify(out), 1800);
+    return out;
+  } catch (err) {
+    console.warn('유튜브 불러오기 실패: ' + err.message);
+    return { channel: 유튜브_주소, videos: [] };
+  }
 }
 
 /* ---------- 상담 신청이 들어올 때 ---------- */
