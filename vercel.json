@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/gj/weekly", "destination": "https://www.gunjong.or.kr/parish/weekly.asp" },
+    { "source": "/gj/jubo/:file*", "destination": "https://www.gunjong.or.kr/upfiles/jubo/:file*" }
+  ]
+}

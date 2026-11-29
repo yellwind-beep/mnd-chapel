@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f4a3a">
+<title>교구 주보 · 군종교구 성당</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/sub.css">
+<style>
+  .now h2 { margin: 0; font-size: 19px; line-height: 1.45; color: var(--ink); letter-spacing: 0; font-weight: 700; }
+  .now .muted { margin: 2px 0 0; font-size: 13.5px; }
+  .issues { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px 4px; }
+  .issues::-webkit-scrollbar { display: none; }
+  .issues button { flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 8px 14px; font: 600 14px/1.2 var(--sans); cursor: pointer; white-space: nowrap; }
+  .issues button small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .issues button[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .pages { display: grid; gap: 12px; }
+  .pg { position: relative; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .pg canvas { display: block; width: 100%; height: auto; }
+  .pg .no { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.55); color: #fff; font-size: 12px; padding: 3px 9px; border-radius: 99px; }
+  .tip { text-align: center; font-size: 13px; color: var(--muted); margin: -4px 0 0; }
+  .sec { margin: 6px 2px -4px; font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--gold); }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="/">‹ <span class="cname">성당</span></a>
+  <h1>교구 주보</h1>
+  <p>천주교 군종교구 · 앱 안에서 바로 봅니다</p>
+</header>
+<main>
+  <section class="now">
+    <h2 id="nowTitle" class="skel">주보를 불러오는 중입니다</h2>
+    <p class="muted" id="nowMeta"></p>
+  </section>
+
+  <p class="sec">지난 주보</p>
+  <div class="issues" id="issues"></div>
+
+  <div class="pages" id="pages"><div class="pg skel" style="aspect-ratio:1/1.414"></div></div>
+  <p class="tip" id="tip" hidden>두 손가락으로 벌리면 크게 볼 수 있습니다</p>
+
+  <div class="btns two">
+    <a class="btn" id="dl" href="https://www.gunjong.or.kr/parish/weekly.asp" rel="noopener">PDF 파일로 받기</a>
+    <a class="btn ghost" href="https://www.gunjong.or.kr/parish/weekly.asp" rel="noopener">교구 홈페이지</a>
+  </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="/sub.js"></script>
+<script>
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
+let issues = [], cur = null, job = 0;
+const fmt = (d) => d ? d.replace(/-/g, '. ') + '.' : '';
+const shortDate = (d) => { const m = /\d{4}-(\d{2})-(\d{2})/.exec(d || ''); return m ? (+m[1]) + '월 ' + (+m[2]) + '일' : ''; };
+
+/* 교구 홈페이지 주보 목록 읽기 (같은 주소로 중계: /gj/weekly) */
+async function fetchList() {
+  const html = await (await fetch('/gj/weekly?t=' + Date.now(), { cache: 'no-store' })).text();
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const out = [];
+  doc.querySelectorAll('tr').forEach((tr) => {
+    const a = [...tr.querySelectorAll('a[href*="savepath="]')].map((x) => x.getAttribute('href')).find((h) => /pdf/i.test(decodeURIComponent((h.match(/savepath=([^&]+)/) || [])[1] || '')));
+    if (!a) return;
+    let path = '';
+    try { path = decodeURIComponent(a.match(/savepath=([^&]+)/)[1].replace(/\+/g, ' ')); } catch (e) { return; }
+    if (!/^\/upfiles\/jubo\/[^/]+\.pdf$/i.test(path)) return;
+    const tds = tr.querySelectorAll('td');
+    const title = (tds[2] ? tds[2].textContent : tr.textContent).replace(/\s+/g, ' ').trim();
+    const date = (tr.textContent.match(/(\d{4}-\d{2}-\d{2})/) || [])[1] || '';
+    const file = path.replace('/upfiles/jubo/', '');
+    out.push({ title, date, file, dl: 'https://www.gunjong.or.kr' + a.replace(/&amp;/g, '&') });
+  });
+  return out.slice(0, 10);
+}
+
+function drawIssues() {
+  $('#issues').innerHTML = issues.map((x, i) => `<button type="button" data-i="${i}" aria-current="${cur === x}">${i === 0 ? '이번 주' : esc(shortDate(x.date))}<small>${esc(x.title.length > 12 ? x.title.slice(0, 12) + '…' : x.title)}</small></button>`).join('');
+}
+$('#issues').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) show(issues[+b.dataset.i]); });
+
+async function show(x) {
+  cur = x; const my = ++job;
+  drawIssues();
+  $('#nowTitle').classList.remove('skel');
+  $('#nowTitle').textContent = x.title;
+  $('#nowMeta').textContent = fmt(x.date) + ' 발행';
+  $('#dl').href = x.dl;
+  const box = $('#pages');
+  box.innerHTML = '<div class="pg skel" style="aspect-ratio:1/1.414"></div>';
+  try {
+    if (!window.pdfjsLib) throw new Error('pdfjs');
+    const pdf = await pdfjsLib.getDocument({ url: '/gj/jubo/' + encodeURIComponent(x.file), cMapUrl: PDFJS + 'cmaps/', cMapPacked: true, standardFontDataUrl: PDFJS + 'standard_fonts/' }).promise;
+    if (my !== job) return;
+    box.innerHTML = '';
+    const io = new IntersectionObserver((ents) => ents.forEach((en) => { if (en.isIntersecting) { io.unobserve(en.target); render(en.target); } }), { rootMargin: '600px 0px' });
+    const first = await pdf.getPage(1);
+    const vp1 = first.getViewport({ scale: 1 });
+    for (let n = 1; n <= pdf.numPages; n++) {
+      const d = document.createElement('div');
+      d.className = 'pg'; d.style.aspectRatio = vp1.width + ' / ' + vp1.height;
+      d.innerHTML = `<canvas aria-label="${n}쪽"></canvas><span class="no">${n} / ${pdf.numPages}</span>`;
+      d._n = n; box.appendChild(d); io.observe(d);
+    }
+    $('#tip').hidden = false;
+    async function render(d) {
+      if (my !== job) return;
+      const page = await pdf.getPage(d._n);
+      const w = d.clientWidth || box.clientWidth;
+      const scale = (w * Math.min(3, (window.devicePixelRatio || 1) * 1.5)) / page.getViewport({ scale: 1 }).width;
+      const vp = page.getViewport({ scale });
+      const c = d.querySelector('canvas');
+      c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+      d.style.aspectRatio = '';
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    }
+  } catch (e) {
+    if (my !== job) return;
+    box.innerHTML = '<div class="card"><p class="big" style="font-size:16px">주보를 앱 안에서 열지 못했습니다.</p><p class="muted">아래 ‘PDF 파일로 받기’ 단추로 보실 수 있습니다.</p></div>';
+  }
+}
+
+loadChapel((d) => { document.querySelectorAll('.cname').forEach((e) => { e.textContent = chapelName(d); }); });
+(async () => {
+  try {
+    issues = await fetchList();
+    if (!issues.length) throw new Error('empty');
+    show(issues[0]);
+  } catch (e) {
+    $('#nowTitle').classList.remove('skel');
+    $('#nowTitle').textContent = '주보 목록을 불러오지 못했습니다';
+    $('#pages').innerHTML = '<p class="muted" style="text-align:center">아래 ‘교구 홈페이지’ 단추로 보실 수 있습니다.</p>';
+  }
+})();
+</script>
+</body>
+</html>
