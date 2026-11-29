@@ -185,7 +185,10 @@
 
   /* 오시는 길 · 상담 신청: 맨 아래 두 칸 */
   .acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .acts .act { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 12px 11px; }
+  .acts .act { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 11px 9px; }
+  .acts .act .a-ic { width: 30px; height: 30px; }
+  .acts .act .a-ic svg { width: 16px; height: 16px; }
+  .acts .act .a-txt { line-height: 1.3; }
   .acts .act .a-txt b { font-size: 15px; }
   .acts .act .a-txt small { font-size: 12px; }
   .act { display: flex; align-items: center; gap: 10px; padding: 12px 14px; min-width: 0; text-decoration: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s ease; }
