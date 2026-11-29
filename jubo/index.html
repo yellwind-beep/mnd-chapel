@@ -47,11 +47,11 @@
     <a class="btn ghost" href="https://www.gunjong.or.kr/parish/weekly.asp" rel="noopener">교구 홈페이지</a>
   </div>
 </main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script src="/sub.js"></script>
 <script>
-const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'build/pdf.worker.min.js';
 let issues = [], cur = null, job = 0;
 const fmt = (d) => d ? d.replace(/-/g, '. ') + '.' : '';
 const shortDate = (d) => { const m = /\d{4}-(\d{2})-(\d{2})/.exec(d || ''); return m ? (+m[1]) + '월 ' + (+m[2]) + '일' : ''; };
