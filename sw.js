@@ -3,7 +3,7 @@
  * - 글꼴: 한 번 받으면 저장본 사용
  * - 공지·미사 시간(구글 스크립트)은 건드리지 않음 (홈페이지가 따로 저장해 둠)
  */
-const CACHE = 'chapel-v59';
+const CACHE = 'chapel-v60';
 const CORE = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/favicon.svg'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
 
@@ -61,7 +61,7 @@ self.addEventListener('push', (e) => {
     body: data.body || n.body || '',
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
-    tag: 'chapel-admin',
+    tag: data.tag || 'chapel-admin',
     renotify: true,
     data: { url: data.url || '/admin/' },
   }));

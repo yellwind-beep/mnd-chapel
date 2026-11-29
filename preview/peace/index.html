@@ -30,6 +30,8 @@
   .size { display: flex; justify-content: flex-end; gap: 6px; margin: -4px 0 -6px; }
   .size button { border: 1px solid var(--line); background: var(--surface); color: var(--accent); font: 700 14px/1 var(--sans); border-radius: 999px; padding: 7px 12px; cursor: pointer; }
   .done-msg { text-align: center; margin: 0; font-size: 15px; color: var(--accent); font-weight: 700; }
+  .together { text-align: center; margin: -4px 0 0; font-size: 14.5px; color: var(--muted); }
+  .together b { color: var(--accent); font-size: 17px; }
   .info .row .v { font-weight: 600; font-size: 14.5px; }
 </style>
 </head>
@@ -76,6 +78,7 @@
 
   <button class="btn ghost" id="amen" type="button">🙏 기도를 마쳤습니다</button>
   <p class="done-msg" id="doneMsg" hidden>함께 기도해 주셔서 고맙습니다. 주님의 평화가 함께하기를 빕니다.</p>
+  <p class="together" id="together" hidden></p>
 
   <section class="card info" aria-labelledby="infoH">
     <h2 id="infoH">기도 운동 안내</h2>
@@ -101,7 +104,31 @@ document.querySelector('.size').addEventListener('click', (ev) => {
   applyFs(); try { localStorage.setItem(FS_KEY, fs); } catch (e) {}
 });
 
-$('#amen').addEventListener('click', () => { $('#amen').hidden = true; $('#doneMsg').hidden = false; });
+/* 함께 기도한 사람 수 (하루 한 번만 셈) */
+const 오늘 = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+const AMEN_KEY = 'peace-amen-date';
+async function peaceCall(body) {
+  const res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ type: 'peace' }, body)) });
+  return res.json();
+}
+function showCount(o) {
+  if (!o || !o.ok) return;
+  const t = $('#together');
+  t.innerHTML = o.today > 0
+    ? `오늘 <b>${Number(o.today).toLocaleString('ko-KR')}명</b>이 함께 기도했습니다` + (o.total > o.today ? ` · 지금까지 ${Number(o.total).toLocaleString('ko-KR')}번` : '')
+    : (o.total > 0 ? `지금까지 ${Number(o.total).toLocaleString('ko-KR')}번 함께 기도했습니다` : '');
+  t.hidden = !t.innerHTML;
+}
+function markDone() { $('#amen').hidden = true; $('#doneMsg').hidden = false; }
+if (getSaved(AMEN_KEY) === 오늘) markDone();
+if (!PREVIEW) peaceCall({ action: 'count' }).then(showCount).catch(() => {});
+$('#amen').addEventListener('click', async () => {
+  markDone();
+  if (PREVIEW) { $('#together').innerHTML = '오늘 <b>12명</b>이 함께 기도했습니다 · 지금까지 340번 <small>(미리보기 예시)</small>'; $('#together').hidden = false; return; }
+  const already = getSaved(AMEN_KEY) === 오늘;
+  try { localStorage.setItem(AMEN_KEY, 오늘); } catch (e) {}
+  try { showCount(await peaceCall({ action: already ? 'count' : 'amen' })); } catch (e) {}
+});
 
 /* 밤 9시 알림 신청 (신청한 분만) */
 const FB = { apiKey: 'AIzaSyANKmUzfoNwmgBCyowp22h286t9oBtlv7s', authDomain: 'mndchapel-d3dea.firebaseapp.com', projectId: 'mndchapel-d3dea',

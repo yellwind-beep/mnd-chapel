@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f4a3a">
+<title>평화를 위한 밤 9시 기도 · 군종교구 성당</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/sub.css">
+<style>
+  .intro { margin: 0; font-size: 15px; color: var(--muted); line-height: 1.7; }
+  .bell { display: flex; flex-direction: column; gap: 10px; }
+  .bell .state { margin: 0; font-size: 14.5px; color: var(--muted); }
+  .bell .state.on { color: var(--accent); font-weight: 700; }
+  .bell .row2 { display: flex; gap: 8px; flex-wrap: wrap; }
+  .bell .row2[hidden] { display: none; }
+  #pray { scroll-margin-top: 150px; }
+  .prayer { padding: 22px 20px 24px; }
+  .step { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--gold); }
+  .step span { width: 22px; height: 22px; border-radius: 50%; background: var(--gold-soft); color: var(--gold); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; letter-spacing: 0; }
+  .pt { margin: 0; font-family: var(--serif); font-weight: 500; font-size: var(--pfs, 19px); line-height: 1.85; color: var(--ink); }
+  .pt .amen { font-weight: 700; }
+  .gap { height: 1px; background: var(--line); margin: 20px 0; }
+  .peace-call { background: var(--accent); color: #fff; border-radius: 16px; padding: 20px 20px 22px; }
+  .peace-call .step { color: #e9d9b0; }
+  .peace-call .step span { background: rgba(255,255,255,.14); color: #f3e7c6; }
+  .peace-call .pt { color: #fff; font-weight: 700; }
+  .peace-call .pt + .pt { margin-top: 12px; }
+  .size { display: flex; justify-content: flex-end; gap: 6px; margin: -4px 0 -6px; }
+  .size button { border: 1px solid var(--line); background: var(--surface); color: var(--accent); font: 700 14px/1 var(--sans); border-radius: 999px; padding: 7px 12px; cursor: pointer; }
+  .done-msg { text-align: center; margin: 0; font-size: 15px; color: var(--accent); font-weight: 700; }
+  .together { text-align: center; margin: -4px 0 0; font-size: 14.5px; color: var(--muted); }
+  .together b { color: var(--accent); font-size: 17px; }
+  .info .row .v { font-weight: 600; font-size: 14.5px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="/">‹ <span class="cname">성당</span></a>
+  <h1>평화를 위한 밤 9시 기도</h1>
+  <p>한반도와 세계의 평화를 위하여</p>
+</header>
+<main>
+  <p class="intro">한국 천주교 모든 교구가 함께하는 ‘한반도 평화를 위한 밤 9시 주모경 바치기’에 군종교구도 함께합니다. 매일 밤 9시, 어디에 있든 같은 시간에 같은 기도를 바칩니다.</p>
+
+  <section class="card bell" aria-labelledby="bellH">
+    <h2 id="bellH" style="margin:0">매일 밤 9시 알림</h2>
+    <p class="state" id="bellState">원하시는 분만 알림을 받습니다. 알림을 누르면 바로 이 기도 화면이 열립니다.</p>
+    <button class="btn" id="bellOn" type="button">🔔 밤 9시에 알림 받기</button>
+    <div class="row2" id="bellOnRow" hidden>
+      <button class="small-btn" id="bellTest" type="button">시험 알림 보내기</button>
+      <button class="small-btn" id="bellOff" type="button" style="background:#f3ecec;color:var(--danger)">알림 그만 받기</button>
+    </div>
+  </section>
+
+  <div class="size" id="pray" aria-label="기도문 글자 크기">
+    <button type="button" data-d="-1" aria-label="글자 작게">가−</button>
+    <button type="button" data-d="1" aria-label="글자 크게">가+</button>
+  </div>
+
+  <section class="card prayer" aria-label="기도문">
+    <p class="step"><span>1</span>주님의 기도</p>
+    <p class="pt">하늘에 계신 우리 아버지,<br>아버지의 이름이 거룩히 빛나시며<br>아버지의 나라가 오시며<br>아버지의 뜻이 하늘에서와 같이<br>땅에서도 이루어지소서.<br>오늘 저희에게 일용할 양식을 주시고<br>저희에게 잘못한 이를 저희가 용서하오니<br>저희 죄를 용서하시고<br>저희를 유혹에 빠지지 않게 하시고<br>악에서 구하소서. <span class="amen">아멘.</span></p>
+    <div class="gap"></div>
+    <p class="step"><span>2</span>성모송</p>
+    <p class="pt">은총이 가득하신 마리아님, 기뻐하소서!<br>주님께서 함께 계시니 여인 중에 복되시며<br>태중의 아들 예수님 또한 복되시나이다.<br>천주의 성모 마리아님,<br>이제와 저희 죽을 때에<br>저희 죄인을 위하여 빌어주소서. <span class="amen">아멘.</span></p>
+    <div class="gap"></div>
+    <p class="step"><span>3</span>영광송</p>
+    <p class="pt">영광이 성부와 성자와 성령께,<br>처음과 같이 이제와 항상 영원히. <span class="amen">아멘.</span></p>
+  </section>
+
+  <section class="peace-call" aria-label="평화를 위한 청원">
+    <p class="step"><span>4</span>평화를 위한 청원</p>
+    <p class="pt">평화의 모후,<br>한반도의 평화를 위하여 빌어 주소서.</p>
+    <p class="pt">평화의 모후,<br>세계 평화를 위하여 빌어 주소서.</p>
+  </section>
+
+  <button class="btn ghost" id="amen" type="button">🙏 기도를 마쳤습니다</button>
+  <p class="done-msg" id="doneMsg" hidden>함께 기도해 주셔서 고맙습니다. 주님의 평화가 함께하기를 빕니다.</p>
+  <p class="together" id="together" hidden></p>
+
+  <section class="card info" aria-labelledby="infoH">
+    <h2 id="infoH">기도 운동 안내</h2>
+    <div class="row"><span class="k">기간</span><span class="v">2026. 12. 8. ~ 2027. 12. 8.</span></div>
+    <div class="row"><span class="k">시간</span><span class="v">매일 밤 9시</span></div>
+    <div class="row"><span class="k">방법</span><span class="v">주님의 기도·성모송·영광송 후 청원</span></div>
+    <div class="row"><span class="k">지향</span><span class="v">한반도 평화와 세계 평화</span></div>
+    <div class="row"><span class="k">주관</span><span class="v">주교회의 민족화해위원회</span></div>
+  </section>
+</main>
+<script src="/sub.js"></script>
+<script>
+loadChapel((d) => { document.querySelectorAll('.cname').forEach((e) => { e.textContent = chapelName(d); }); });
+
+/* 글자 크기 (이 휴대폰에 기억) */
+const FS_KEY = 'peace-fs';
+let fs = Number(getSaved(FS_KEY)) || 19;
+const applyFs = () => document.documentElement.style.setProperty('--pfs', fs + 'px');
+applyFs();
+document.querySelector('.size').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b) return;
+  fs = Math.min(26, Math.max(16, fs + Number(b.dataset.d)));
+  applyFs(); try { localStorage.setItem(FS_KEY, fs); } catch (e) {}
+});
+
+/* 함께 기도한 사람 수 (하루 한 번만 셈) */
+const 오늘 = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+const AMEN_KEY = 'peace-amen-date';
+async function peaceCall(body) {
+  const res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ type: 'peace' }, body)) });
+  return res.json();
+}
+function showCount(o) {
+  if (!o || !o.ok) return;
+  const t = $('#together');
+  t.innerHTML = o.today > 0
+    ? `오늘 <b>${Number(o.today).toLocaleString('ko-KR')}명</b>이 함께 기도했습니다` + (o.total > o.today ? ` · 지금까지 ${Number(o.total).toLocaleString('ko-KR')}번` : '')
+    : (o.total > 0 ? `지금까지 ${Number(o.total).toLocaleString('ko-KR')}번 함께 기도했습니다` : '');
+  t.hidden = !t.innerHTML;
+}
+function markDone() { $('#amen').hidden = true; $('#doneMsg').hidden = false; }
+if (getSaved(AMEN_KEY) === 오늘) markDone();
+if (!PREVIEW) peaceCall({ action: 'count' }).then(showCount).catch(() => {});
+$('#amen').addEventListener('click', async () => {
+  markDone();
+  if (PREVIEW) { $('#together').innerHTML = '오늘 <b>12명</b>이 함께 기도했습니다 · 지금까지 340번 <small>(미리보기 예시)</small>'; $('#together').hidden = false; return; }
+  const already = getSaved(AMEN_KEY) === 오늘;
+  try { localStorage.setItem(AMEN_KEY, 오늘); } catch (e) {}
+  try { showCount(await peaceCall({ action: already ? 'count' : 'amen' })); } catch (e) {}
+});
+
+/* 밤 9시 알림 신청 (신청한 분만) */
+const FB = { apiKey: 'AIzaSyANKmUzfoNwmgBCyowp22h286t9oBtlv7s', authDomain: 'mndchapel-d3dea.firebaseapp.com', projectId: 'mndchapel-d3dea',
+  storageBucket: 'mndchapel-d3dea.firebasestorage.app', messagingSenderId: '834876628972', appId: '1:834876628972:web:1c25dfbffd13df52b26ac9' };
+const VAPID = 'BOnjo9wNX09CgN9WTVzE_FyrZz6NX32nvYzfM6rExo2-uwxTB_oCu1lkkxu_pq9H8YJEj210AoVW67Bhz-P-iu4';
+const KEY = 'peace-push-token';
+const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+let fbMsg = null;
+async function token() {
+  const reg = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+  await navigator.serviceWorker.ready;
+  if (!fbMsg) {
+    const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+    const m = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js');
+    fbMsg = { m, inst: m.getMessaging(initializeApp(FB)) };
+  }
+  return fbMsg.m.getToken(fbMsg.inst, { vapidKey: VAPID, serviceWorkerRegistration: reg });
+}
+async function send(action, t) {
+  const res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ type: 'peace', action, token: t, chapel, device: /Android/.test(navigator.userAgent) ? 'Android' : /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : 'PC' }) });
+  return res.json();
+}
+function ui() {
+  const on = supported && Notification.permission === 'granted' && !!getSaved(KEY);
+  $('#bellOn').hidden = on; $('#bellOnRow').hidden = !on;
+  const st = $('#bellState'); st.classList.toggle('on', on);
+  if (on) st.textContent = '✅ 이 휴대폰으로 매일 밤 9시에 알려 드립니다.';
+  else if (!supported) { $('#bellOn').disabled = true; st.textContent = /iPhone|iPad/.test(navigator.userAgent) ? '아이폰은 사파리에서 공유 → “홈 화면에 추가”로 설치한 뒤 알림을 받을 수 있습니다.' : '이 화면에서는 알림을 받을 수 없습니다. 성당 앱이나 크롬에서 열어 주세요.'; }
+  else if (Notification.permission === 'denied') st.textContent = '휴대폰 설정에서 이 앱의 알림이 꺼져 있습니다. 설정 → 애플리케이션 → 군종교구 성당 → 알림을 켜 주세요.';
+}
+$('#bellOn').addEventListener('click', async () => {
+  const b = $('#bellOn');
+  if (PREVIEW) { toast('미리보기 화면에서는 알림 신청이 되지 않습니다'); return; }
+  b.disabled = true; b.textContent = '설정 중…';
+  try {
+    if (await Notification.requestPermission() !== 'granted') throw new Error('알림 허용이 필요합니다');
+    const t = await token();
+    const out = await send('subscribe', t);
+    if (!out.ok) throw new Error(out.error || '신청하지 못했습니다');
+    try { localStorage.setItem(KEY, t); } catch (e) {}
+    toast('매일 밤 9시에 알려 드립니다');
+  } catch (e) { toast(e.message || '알림을 켜지 못했습니다'); $('#bellState').textContent = '알림을 켜지 못했습니다: ' + (e.message || ''); }
+  b.disabled = false; b.textContent = '🔔 밤 9시에 알림 받기';
+  ui();
+});
+$('#bellTest').addEventListener('click', async () => {
+  try { const out = await send('test', getSaved(KEY)); toast(out.ok ? '시험 알림을 보냈습니다' : '보내지 못했습니다. 알림을 다시 신청해 주세요'); } catch (e) { toast('연결에 실패했습니다'); }
+});
+$('#bellOff').addEventListener('click', async () => {
+  try { await send('unsubscribe', getSaved(KEY)); } catch (e) {}
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  toast('알림을 껐습니다'); ui();
+});
+ui();
+// 밤 9시 알림을 눌러 들어오면 바로 기도문으로
+if (location.hash === '#pray') setTimeout(() => $('#pray').scrollIntoView({ block: 'start' }), 50);
+</script>
+</body>
+</html>

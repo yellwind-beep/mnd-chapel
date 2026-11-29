@@ -893,6 +893,18 @@ function 푸시보내기_(성당id, 제목, 내용, 주소, 꼬리표) {
  * 처음 한 번 setupPeace 를 실행하면 매일 저녁 8시대에 '오늘 밤 9시 정각' 알림을 예약합니다.
  */
 function 평화알림_(d) {
+  // 함께 기도한 사람 수: 'amen'은 하나 더하고, 'count'는 보기만 (하루 한 번만 세는 것은 휴대폰에서 막음)
+  if (d.action === 'amen' || d.action === 'count') {
+    const p = PropertiesService.getScriptProperties();
+    const 오늘 = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+    let today = Number(p.getProperty('peace:' + 오늘) || 0);
+    let total = Number(p.getProperty('peace:total') || 0);
+    if (d.action === 'amen') {
+      today++; total++;
+      p.setProperties({ ['peace:' + 오늘]: String(today), 'peace:total': String(total) });
+    }
+    return json_({ ok: true, today: today, total: total });
+  }
   const token = String(d.token || '').trim();
   if (!token || token.length > 400) return json_({ ok: false, error: '알림 정보가 올바르지 않습니다.' });
   if (d.action === 'subscribe') {
