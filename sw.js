@@ -3,7 +3,7 @@
  * - 글꼴: 한 번 받으면 저장본 사용
  * - 공지·미사 시간(구글 스크립트)은 건드리지 않음 (홈페이지가 따로 저장해 둠)
  */
-const CACHE = 'chapel-v49';
+const CACHE = 'chapel-v50';
 const CORE = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/favicon.svg'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
 
@@ -48,4 +48,30 @@ self.addEventListener('fetch', (e) => {
       }))
     );
   }
+});
+
+/* 신부님 휴대폰 알림(푸시): Firebase가 보내는 data { title, body, url } 를 알림으로 띄움 */
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) {}
+  const data = d.data || d || {};
+  const n = d.notification || {};
+  const title = data.title || n.title || '군종교구 성당';
+  e.waitUntil(self.registration.showNotification(title, {
+    body: data.body || n.body || '',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    tag: 'chapel-admin',
+    renotify: true,
+    data: { url: data.url || '/admin/' },
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || '/admin/', self.location.origin).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    for (const c of list) { if (c.url.startsWith(self.location.origin) && 'focus' in c) { c.navigate(url); return c.focus(); } }
+    return self.clients.openWindow(url);
+  }));
 });

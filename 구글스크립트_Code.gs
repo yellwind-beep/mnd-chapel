@@ -722,6 +722,13 @@ function 구독탭_() {
   }
   return sh;
 }
+// 처음 한 번: 휴대폰 알림 준비 (알림 보내기 권한 승인 + '알림구독' 탭 만들기)
+function setupPush() {
+  구독탭_();
+  ScriptApp.getOAuthToken();
+  SpreadsheetApp.getActiveSpreadsheet().toast('휴대폰 알림 준비가 끝났습니다.');
+}
+
 function 구독저장_(id, token, 기기) {
   const sh = 구독탭_();
   const v = sh.getDataRange().getValues();

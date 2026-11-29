@@ -72,13 +72,21 @@
       <span style="display:flex;gap:6px"><button type="button" class="small-btn" id="reload">새로 고침</button><button type="button" class="small-btn" id="logout" style="background:#f3f0e9;color:var(--muted)">나가기</button></span>
     </div>
     <div class="list" id="list" style="margin-top:10px"></div>
-    <p class="soon" style="margin-top:14px">🔔 새 기도 부탁·상담이 오면 이 휴대폰으로 알림이 오게 하는 기능은 다음 단계에서 붙입니다. 지금은 메일로 알림이 갑니다.</p>
+    <section class="card" id="pushCard" style="margin-top:14px">
+      <h2>🔔 휴대폰 알림</h2>
+      <p class="muted" id="pushState" style="margin:0 0 12px">새 기도 부탁·상담이 오면 이 휴대폰으로 알려 드립니다. 알림에는 이름·내용 없이 "새 기도 부탁이 왔다"는 것만 보입니다.</p>
+      <div class="btns">
+        <button type="button" class="btn" id="pushOn">이 휴대폰으로 알림 받기</button>
+        <button type="button" class="btn ghost" id="pushTest" hidden>시험 알림 보내기</button>
+        <button type="button" class="btn ghost" id="pushOff" hidden style="color:var(--muted)">알림 그만 받기</button>
+      </div>
+    </section>
   </div>
 </main>
 <script src="/sub.js"></script>
 <script>
 const KEY = 'chapel-admin';
-let auth = null, data = null, tab = 'pray';
+let auth = null, data = null, tab = new URLSearchParams(location.search).get('t') === 'consult' ? 'consult' : 'pray';
 try { auth = JSON.parse(sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || 'null'); } catch (e) {}
 
 async function call(extra) {
@@ -119,6 +127,7 @@ function render(out) {
   $('#nConsult').textContent = newCons; $('#nConsult').classList.toggle('hot', newCons > 0);
   $('#stamp').textContent = new Date().toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }) + ' 기준';
   draw();
+  pushUI();
 }
 function draw() {
   document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === tab)));
@@ -163,6 +172,62 @@ $('#logout').addEventListener('click', () => { try { localStorage.removeItem(KEY
   if (!auth) return showLogin();
   try { const out = await call(); if (out.ok) render(out); else showLogin(out.error); } catch (e) { showLogin('연결에 실패했습니다.'); }
 })();
+
+/* ---------- 휴대폰 알림 ---------- */
+const FB = { apiKey: 'AIzaSyANKmUzfoNwmgBCyowp22h286t9oBtlv7s', authDomain: 'mndchapel-d3dea.firebaseapp.com', projectId: 'mndchapel-d3dea',
+  storageBucket: 'mndchapel-d3dea.firebasestorage.app', messagingSenderId: '834876628972', appId: '1:834876628972:web:1c25dfbffd13df52b26ac9' };
+const VAPID = 'BOnjo9wNX09CgN9WTVzE_FyrZz6NX32nvYzfM6rExo2-uwxTB_oCu1lkkxu_pq9H8YJEj210AoVW67Bhz-P-iu4';
+const PUSH_KEY = 'chapel-admin-push';
+const pushSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+let fbMsg = null;
+async function fbToken() {
+  const reg = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+  await navigator.serviceWorker.ready;
+  if (!fbMsg) {
+    const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+    const m = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js');
+    fbMsg = { m, inst: m.getMessaging(initializeApp(FB)) };
+  }
+  return fbMsg.m.getToken(fbMsg.inst, { vapidKey: VAPID, serviceWorkerRegistration: reg });
+}
+function pushUI() {
+  const on = pushSupported && Notification.permission === 'granted' && getSaved(PUSH_KEY) === (auth && auth.chapel);
+  $('#pushOn').hidden = on; $('#pushTest').hidden = !on; $('#pushOff').hidden = !on;
+  if (!pushSupported) {
+    $('#pushOn').disabled = true;
+    $('#pushState').textContent = /iPhone|iPad/.test(navigator.userAgent)
+      ? '아이폰은 사파리에서 이 화면을 연 뒤 공유 → "홈 화면에 추가"로 설치한 앱에서 알림을 켤 수 있습니다.'
+      : '이 브라우저는 알림을 지원하지 않습니다. 성당 앱(안드로이드)이나 크롬에서 열어 주세요.';
+  } else if (Notification.permission === 'denied') {
+    $('#pushState').textContent = '휴대폰 설정에서 이 앱의 알림이 꺼져 있습니다. 설정 → 앱 → 군종교구 성당 → 알림을 켜 주세요.';
+  } else if (on) {
+    $('#pushState').textContent = '✅ 이 휴대폰으로 알림을 받고 있습니다.';
+  }
+}
+$('#pushOn').addEventListener('click', async () => {
+  const b = $('#pushOn'); b.disabled = true; b.textContent = '설정 중…';
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') throw new Error('알림 허용이 필요합니다.');
+    const token = await fbToken();
+    const out = await call({ action: 'subscribe', token, device: (navigator.userAgentData && navigator.userAgentData.platform) || (/Android/.test(navigator.userAgent) ? 'Android' : /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : 'PC') });
+    if (!out.ok) throw new Error(out.error);
+    try { localStorage.setItem(PUSH_KEY, auth.chapel); localStorage.setItem(PUSH_KEY + '-token', token); } catch (e) {}
+    toast('알림을 켰습니다');
+  } catch (e) { toast(e.message || '알림을 켜지 못했습니다'); $('#pushState').textContent = '알림을 켜지 못했습니다: ' + (e.message || ''); }
+  b.disabled = false; b.textContent = '이 휴대폰으로 알림 받기';
+  pushUI();
+});
+$('#pushTest').addEventListener('click', async () => {
+  const b = $('#pushTest'); b.disabled = true;
+  try { const out = await call({ action: 'testpush' }); toast(out.ok && out.pushed ? '시험 알림을 보냈습니다' : '보내지 못했습니다. 알림을 다시 켜 주세요'); } catch (e) { toast('연결에 실패했습니다'); }
+  b.disabled = false;
+});
+$('#pushOff').addEventListener('click', async () => {
+  try { const token = getSaved(PUSH_KEY + '-token'); if (token) await call({ action: 'unsubscribe', token }); } catch (e) {}
+  try { localStorage.removeItem(PUSH_KEY); localStorage.removeItem(PUSH_KEY + '-token'); } catch (e) {}
+  toast('알림을 껐습니다'); pushUI();
+});
 </script>
 </body>
 </html>
