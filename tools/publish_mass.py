@@ -1,0 +1,77 @@
+"""미사 자료(군종병용) 앱에 올리기 — 이 스크립트 하나로만 올립니다.
+
+  python3 tools/publish_mass.py "<주일 폴더>"
+  예) python3 tools/publish_mass.py "/path/1213 대림 제3주일"
+
+폴더 안에 아래 4개 파일이 있어야 합니다 (이름 규칙 그대로):
+  MMDD <전례일> 반주.pptx / 반주.pdf / 반주없음.pptx / 반주없음.pdf
+
+하는 일
+  1) 보편지향기도 4개가 모두 들어 있는지 PPT에서 확인 (없으면 멈춤)
+  2) files/YYYY-MM-DD/accomp|plain.pptx|pdf 로 복사
+  3) files/list.json 에 그 주일을 넣거나 바꿈 (날짜순)
+그다음 git commit / push 하면 앱에 나옵니다. 화면 안내 문구는 건드리지 않습니다.
+"""
+import json, os, re, shutil, sys, zipfile, datetime
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LIST = os.path.join(ROOT, 'files', 'list.json')
+
+
+def prayers_in_pptx(path):
+    z = zipfile.ZipFile(path)
+    t = ''.join(z.read(n).decode('utf8', 'ignore') for n in z.namelist() if re.match(r'ppt/slides/slide\d+\.xml$', n))
+    return re.sub(r'<[^>]+>', '', t).count('기도를 들어주소서')
+
+
+def check(path):
+    n = prayers_in_pptx(path)
+    if n < 4:
+        sys.exit(f'멈춤: {os.path.basename(path)} 에 보편지향기도가 {n}개뿐입니다. 4개 모두 넣은 배포용을 만들어 주세요.')
+    return n
+
+
+def main(folder):
+    name = os.path.basename(os.path.normpath(folder))           # "1213 대림 제3주일"
+    m = re.match(r'(\d{2})(\d{2})\s+(.+)$', name)
+    if not m: sys.exit('폴더 이름은 "MMDD 전례일" 형식이어야 합니다. 예) 1213 대림 제3주일')
+    mm, dd, title = m.group(1), m.group(2), m.group(3).strip()
+    today = datetime.date.today()
+    year = today.year + (1 if int(mm) < today.month - 6 else 0)
+    date = f'{year}-{mm}-{dd}'
+    src = {
+        'accomp.pptx': f'{name} 반주.pptx', 'accomp.pdf': f'{name} 반주.pdf',
+        'plain.pptx': f'{name} 반주없음.pptx', 'plain.pdf': f'{name} 반주없음.pdf',
+    }
+    for k, f in src.items():
+        if not os.path.exists(os.path.join(folder, f)): sys.exit(f'멈춤: 파일이 없습니다 → {f}')
+    for k in ('accomp.pptx', 'plain.pptx'): print(f'  {src[k]}: 보편지향기도 {check(os.path.join(folder, src[k]))}곳 확인')
+    out = os.path.join(ROOT, 'files', date); os.makedirs(out, exist_ok=True)
+    for k, f in src.items(): shutil.copyfile(os.path.join(folder, f), os.path.join(out, k))
+    L = json.load(open(LIST)) if os.path.exists(LIST) else []
+    L = [x for x in L if x.get('date') != date]
+    base = f'/files/{date}/'
+    L.append({'date': date, 'title': title, 'name': name, 'files': {
+        'ppt-반주': base + 'accomp.pptx', 'pdf-반주': base + 'accomp.pdf',
+        'ppt-무반주': base + 'plain.pptx', 'pdf-무반주': base + 'plain.pdf'}})
+    L.sort(key=lambda x: x['date'])
+    open(LIST, 'w').write(json.dumps(L, ensure_ascii=False, indent=1) + '\n')
+    print(f'올림 준비 끝: {date} {title} → git add files && git commit && git push')
+
+
+def check_all():
+    """올라가 있는 목록 전체 점검 (배포 전에 돌려 보기)"""
+    bad = 0
+    for x in json.load(open(LIST)):
+        for k in ('ppt-반주', 'ppt-무반주'):
+            p = os.path.join(ROOT, x['files'][k].lstrip('/'))
+            n = prayers_in_pptx(p) if os.path.exists(p) else -1
+            ok = n >= 4; bad += not ok
+            print(('OK  ' if ok else 'NG  ') + f"{x['date']} {x['title']} {k}: 보편지향기도 {n}")
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == '__main__':
+    if len(sys.argv) == 2 and sys.argv[1] == '--check': check_all()
+    elif len(sys.argv) == 2: main(sys.argv[1])
+    else: print(__doc__)
