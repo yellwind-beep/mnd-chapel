@@ -198,6 +198,12 @@
   .jubo .j-ic.ms { background: #4f6f7d; }
   .jubo .j-ic.pc { background: #e9eef4; }
   .jubo .j-ic.fl { background: #6a5a86; }
+  @media (max-width: 480px) and (max-height: 699px) {
+    .duo.six .jubo { flex-direction: row; align-items: center; padding: 7px 8px; gap: 6px; }
+    .duo.six .jubo .j-ic { width: 26px; height: 26px; }
+    .duo.six .jubo .j-txt small { display: none; }
+    .duo.six .jubo .j-txt b { font-size: 13.5px; }
+  }
   /* 오시는 길 · 상담 신청: 맨 아래 두 칸 */
   .acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .acts .act { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 11px 9px; }
