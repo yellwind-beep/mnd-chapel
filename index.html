@@ -509,13 +509,20 @@
     .nlist details.notice summary { padding: 15px 16px; }
     .act { padding: 16px 14px; }
   }
-  /* 키가 작은 휴대폰: '미사가 익숙하지 않아요'와 '평화 기도'를 한 줄에 나란히 (한 화면 유지) */
+  /* 휴대폰: '미사가 익숙하지 않아요'와 '평화 기도'를 한 줄에 나란히 (항상 한 화면) */
+  @media (max-width: 480px) {
+    .gpair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .gpair .guide { margin-top: 0; padding: 10px 10px; gap: 8px; align-items: center; }
+    .gpair .guide .g-ic { width: 30px; height: 30px; }
+    .gpair .guide .g-txt b { font-size: 14.5px; line-height: 1.3; }
+    .gpair .guide .g-txt small { font-size: 11.5px; line-height: 1.3; }
+    .gpair .guide .chev { display: none; }
+  }
   @media (max-width: 480px) and (max-height: 739px) {
-    .gpair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-    .gpair .guide { margin-top: 0; padding: 9px 10px; gap: 8px; }
-    .gpair .guide .g-ic { width: 28px; height: 28px; }
-    .gpair .guide .g-txt b { font-size: 14px; line-height: 1.3; }
-    .gpair .guide .g-txt small, .gpair .guide .chev { display: none; }
+    .gpair { margin-top: 8px; }
+    .gpair .guide { padding: 8px 10px; }
+    .gpair .guide .g-txt b { font-size: 14px; }
+    .gpair .guide .g-txt small { display: none; }
   }
   @media (max-width: 480px) and (max-height: 679px) {
     .gpair { margin-top: 6px; }
@@ -570,13 +577,13 @@
       <div class="gpair">
       <a class="card guide" id="guideLink" href="https://maria.catholic.or.kr/mi_pr/missa/ordinary.asp" target="_blank" rel="noopener" aria-label="미사가 익숙하지 않아요: 굿뉴스 미사통상문 보기 (새 창)">
         <span class="g-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2f4a3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.3 5.2 7.8 4.6 4 4.8v13.4c3.8-.2 6.3.4 8 1.8 1.7-1.4 4.2-2 8-1.8V4.8c-3.8-.2-6.3.4-8 1.7z"/><path d="M12 6.5V20"/></svg></span>
-        <span class="g-txt"><b>미사가 익숙하지 않아요</b><small>미사 순서와 기도문 차례대로 보기</small></span>
+        <span class="g-txt"><b>미사가 익숙하지 않아요</b><small>미사 순서·기도문</small></span>
         <span class="chev" aria-hidden="true">›</span>
       </a>
 
       <a class="card guide peace" id="peaceLink" href="/peace/" data-sub aria-label="평화를 위한 밤 9시 기도">
         <span class="g-ic" aria-hidden="true"><span style="font-size:18px;line-height:1">🕊️</span></span>
-        <span class="g-txt"><b>평화를 위한 밤 9시 기도</b><small id="peaceSub">주모경 · 원하면 밤 9시 알림</small></span>
+        <span class="g-txt"><b>평화를 위한 밤 9시 기도</b><small id="peaceSub">주모경 · 알림 받기</small></span>
         <span class="chev" aria-hidden="true">›</span>
       </a>
       </div>
