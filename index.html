@@ -301,7 +301,9 @@
   /* 휴대폰: 남는 세로 공간을 칸 사이(최대 14px씩)에 먼저 나누고, 나머지는 위·아래 여백으로 (아래만 비는 일 없음) */
   .sp { display: none; }
   @media (max-width: 480px) {
-    body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+    body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; min-height: var(--app-h, 100dvh); }
+    html.over main > .wrap::before, html.over main > .wrap::after { flex: 0 0 0; }
+    html.over main > .wrap > .sp { max-height: 4px; }
     main { flex: 1 0 auto; display: flex; flex-direction: column; }
     main > .wrap { flex: 1 0 auto; display: flex; flex-direction: column; margin: 0; }
     main > .wrap::before, main > .wrap::after { content: ""; flex: 1 1 0; }
@@ -965,7 +967,7 @@ async function load() {
     const data = await res.json();
     if (seq !== loadSeq) return;   // 그 사이에 다른 성당을 고른 경우
     if (!chapel && data.chapel) chapel = data.chapel;
-    render(data);
+    render(data); requestAnimationFrame(fitHeight);
     try { localStorage.setItem(cacheKey(), JSON.stringify(data)); } catch (e) {}
   } catch (e) {
     if ($('#noticeList .skel')) {
@@ -1038,10 +1040,22 @@ window.addEventListener('resize', () => { fitAddr(); fitTitles(); fitVerse(); })
 if (document.fonts) document.fonts.ready.then(() => { fitAddr(); fitTitles(); fitVerse(); });
 // 다른 화면(전례문 등)에 갔다가 돌아와도 처음 연 것처럼: 맨 위에서 시작하고 글자 맞춤을 다시 함
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+/* 휴대폰 화면 높이를 그때그때 실제로 재서 맞춤 (다른 화면에서 돌아올 때 높이를 잘못 읽어 길어지는 것 방지) */
+function fitHeight() {
+  const h = Math.round((window.visualViewport && window.visualViewport.height) || window.innerHeight);
+  document.documentElement.style.setProperty('--app-h', h + 'px');
+  document.documentElement.classList.remove('over');
+  if (window.innerWidth <= 480 && document.documentElement.scrollHeight > h + 2) document.documentElement.classList.add('over');
+}
 const 처음처럼 = () => {
+  fitHeight();
   window.scrollTo(0, 0);
-  requestAnimationFrame(() => { fitAddr(); fitTitles(); fitVerse(); window.scrollTo(0, 0); });
+  requestAnimationFrame(() => { fitAddr(); fitTitles(); fitVerse(); fitHeight(); window.scrollTo(0, 0); });
+  setTimeout(() => { fitHeight(); window.scrollTo(0, 0); }, 350);
 };
+fitHeight();
+window.addEventListener('resize', fitHeight);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', fitHeight);
 window.addEventListener('pageshow', (e) => {
   // 뒤로 가기로 예전 화면이 그대로 되살아난 경우(펼친 공지·상담 신청서 등)는 새로 열어 처음 상태로
   if (e.persisted) { location.reload(); return; }
