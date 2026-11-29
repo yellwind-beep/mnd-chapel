@@ -57,7 +57,6 @@
       <li><span><b>PPT</b>는 성가 번호·가사를 본당에 맞게 고쳐 쓰는 용도입니다.</span></li>
       <li><span><b>PDF</b>는 고치지 않고 바로 띄워 쓰는 용도입니다.</span></li>
       <li><span><b>반주 있음</b>은 반주 음원이 들어 있는 판, <b>반주 없음</b>은 화면만 있는 판입니다.</span></li>
-      <li><span>보편지향기도는 <b>4가지가 모두</b> 들어 있으니 본당에 맞게 골라 쓰세요.</span></li>
       <li><span>본당 컴퓨터에서 쓰려면 아래 <b>카톡으로 보내기</b>(나와의 채팅)나 <b>메일로 보내기</b>를 누른 뒤, 컴퓨터에서 받은 주소를 열면 됩니다.</span></li>
       <li><span>컴퓨터에서 바로 <b>mndchapel.kr</b>에 들어와 ‘미사 자료’를 눌러도 됩니다.</span></li>
     </ul>
@@ -86,14 +85,13 @@ function btn(url, ext) {
 function card(w, isNow) {
   const f = w.files || {};
   return `<section class="card wk"><div class="hd"><h3>${esc(w.title)}</h3><span class="dt">${esc(fmt(w.date))}</span></div>
-    ${isNow ? '<span class="tag">보편지향기도 4가지 포함</span>' : ''}
     <div class="kind"><span class="k">반주 있음<small>음원 포함</small></span>${btn(f['ppt-반주'], 'ppt')}${btn(f['pdf-반주'], 'pdf')}</div>
     <div class="kind"><span class="k">반주 없음<small>화면만</small></span>${btn(f['ppt-무반주'], 'ppt')}${btn(f['pdf-무반주'], 'pdf')}</div>
     <div class="send"><button type="button" class="kakao" data-share="${esc(w.date)}">💬 카톡으로 보내기</button><button type="button" class="mail" data-mail="${esc(w.date)}">✉️ 메일로 보내기</button></div>
   </section>`;
 }
-const list = SAMPLE;
-$('#now').innerHTML = list.length ? card(list[0], true) : '<p class="muted">아직 올라온 자료가 없습니다.</p>';
+const list = PREVIEW ? SAMPLE : [];   // 실제 자료는 드라이브 폴더 연결 후 채워짐
+$('#now').innerHTML = list.length ? card(list[0], true) : '<section class="card"><p class="big" style="font-size:16px">첫 자료가 곧 올라옵니다 🙏</p><p class="muted">자료가 올라오면 이곳에 주일별로 나옵니다.</p></section>';
 $('#past').innerHTML = list.slice(1).map((w) => card(w, false)).join('');
 $('#pastH').hidden = list.length < 2;
 document.addEventListener('click', (ev) => { const a = ev.target.closest('.fbtn'); if (a && PREVIEW) { ev.preventDefault(); toast('미리보기 화면입니다. 실제 파일은 배포 후 받을 수 있습니다'); } });
@@ -104,7 +102,7 @@ function sendText(w) {
   return `[군종교구 미사 자료] ${w.title} (${fmt(w.date)})\n\n`
     + `■ 반주 있음\n- PPT: ${abs(f['ppt-반주'])}\n- PDF: ${abs(f['pdf-반주'])}\n\n`
     + `■ 반주 없음\n- PPT: ${abs(f['ppt-무반주'])}\n- PDF: ${abs(f['pdf-무반주'])}\n\n`
-    + `※ 보편지향기도 4가지가 모두 들어 있습니다. 성가 번호는 PPT에서 본당에 맞게 고쳐 쓰세요.\n`
+    + `※ 성가 번호는 PPT에서 본당에 맞게 고쳐 쓰세요.\n`
     + `※ 전체 자료: ${location.origin}/files/`;
 }
 document.addEventListener('click', async (ev) => {
