@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f4a3a">
+<meta name="robots" content="noindex">
+<title>신부님 전용 · 군종교구 성당</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/sub.css">
+<style>
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #e9e5dc; padding: 4px; border-radius: 14px; }
+  .tabs button { font: 700 15px/1 var(--sans); padding: 11px 8px; border: 0; border-radius: 11px; background: transparent; color: var(--muted); cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .tabs .n { display: inline-block; min-width: 20px; padding: 2px 6px; margin-left: 4px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; }
+  .tabs .n.hot { background: var(--danger); color: #fff; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .bar .muted { margin: 0; font-size: 13px; }
+  .list { display: grid; gap: 10px; }
+  .item { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+  .item.fin { opacity: .55; }
+  .item .top2 { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  .badge { font: 700 12px/1 var(--sans); padding: 6px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+  .badge.dead { background: #ece9f3; color: #4b3f6b; }
+  .badge.gift { background: var(--gold-soft); color: #6b5413; }
+  .when { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+  .item .who { font-size: 18px; font-weight: 700; margin: 8px 0 2px; }
+  .item .what { margin: 0; font-size: 15px; line-height: 1.6; }
+  .item .by { margin: 6px 0 0; color: var(--muted); font-size: 13.5px; }
+  .item .acts2 { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .item .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chipx { font-size: 12.5px; padding: 4px 8px; border-radius: 8px; background: #f3f0e9; color: var(--muted); }
+  .empty { text-align: center; color: var(--muted); padding: 36px 10px; }
+  select { width: 100%; font: 16px var(--sans); padding: 12px 13px; border: 1px solid var(--line); border-radius: 12px; background: #fcfbf8; color: var(--ink); }
+  input[type=password] { width: 100%; font: 22px/1.3 var(--sans); letter-spacing: .3em; text-align: center; color: var(--ink); background: #fcfbf8; border: 1px solid var(--line); border-radius: 12px; padding: 12px 13px; }
+  .soon { border: 1.5px dashed var(--line); border-radius: 14px; padding: 12px 14px; font-size: 13.5px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="/">‹ <span>처음 화면</span></a>
+  <h1>신부님 전용</h1>
+  <p id="sub">내 성당에 들어온 기도 부탁과 상담 신청</p>
+</header>
+<main id="app">
+  <!-- 들어가기 -->
+  <section class="card" id="login" hidden>
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label class="lb" for="l-chapel">성당</label>
+        <select id="l-chapel"></select>
+      </div>
+      <div class="field">
+        <label class="lb" for="l-pin">관리자 비밀번호</label>
+        <input type="password" id="l-pin" inputmode="numeric" autocomplete="current-password" maxlength="20">
+      </div>
+      <label class="agree"><input type="checkbox" id="l-keep" checked> 이 휴대폰에서 기억하기 <span class="hint">(본인 휴대폰에서만)</span></label>
+      <p class="msg" id="loginMsg" role="status" aria-live="polite"></p>
+      <button class="btn" type="submit" id="loginBtn">들어가기</button>
+    </form>
+  </section>
+
+  <!-- 목록 -->
+  <div id="board" hidden>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" aria-selected="true" data-t="pray">기도 부탁<span class="n" id="nPray">0</span></button>
+      <button type="button" role="tab" aria-selected="false" data-t="consult">상담 신청<span class="n" id="nConsult">0</span></button>
+    </div>
+    <div class="bar" style="margin-top:12px">
+      <p class="muted" id="stamp"></p>
+      <span style="display:flex;gap:6px"><button type="button" class="small-btn" id="reload">새로 고침</button><button type="button" class="small-btn" id="logout" style="background:#f3f0e9;color:var(--muted)">나가기</button></span>
+    </div>
+    <div class="list" id="list" style="margin-top:10px"></div>
+    <p class="soon" style="margin-top:14px">🔔 새 기도 부탁·상담이 오면 이 휴대폰으로 알림이 오게 하는 기능은 다음 단계에서 붙입니다. 지금은 메일로 알림이 갑니다.</p>
+  </div>
+</main>
+<script src="/sub.js"></script>
+<script>
+const KEY = 'chapel-admin';
+let auth = null, data = null, tab = 'pray';
+try { auth = JSON.parse(sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || 'null'); } catch (e) {}
+
+async function call(extra) {
+  const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(Object.assign({ type: 'admin', chapel: auth.chapel, pin: auth.pin }, extra || {})) });
+  return res.json();
+}
+function showLogin(msg) {
+  $('#board').hidden = true; $('#login').hidden = false;
+  if (msg) { $('#loginMsg').className = 'msg err'; $('#loginMsg').textContent = msg; }
+  loadChapel((d) => {
+    const list = (d && d.chapels) || [];
+    const sel = $('#l-chapel'); const cur = (auth && auth.chapel) || chapel || (d && d.chapel) || '';
+    sel.innerHTML = list.map((c) => `<option value="${esc(c.id)}"${c.id === cur ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+  });
+}
+$('#loginForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const pin = $('#l-pin').value.trim(); const msg = $('#loginMsg');
+  if (!pin) { msg.className = 'msg err'; msg.textContent = '비밀번호를 넣어 주세요.'; return; }
+  auth = { chapel: $('#l-chapel').value, pin };
+  $('#loginBtn').disabled = true; $('#loginBtn').textContent = '확인 중…';
+  try {
+    const out = await call();
+    if (!out.ok) throw new Error(out.error);
+    try { ($('#l-keep').checked ? localStorage : sessionStorage).setItem(KEY, JSON.stringify(auth)); } catch (e) {}
+    $('#l-pin').value = ''; render(out);
+  } catch (e) { msg.className = 'msg err'; msg.textContent = e.message || '연결에 실패했습니다.'; auth = null; }
+  $('#loginBtn').disabled = false; $('#loginBtn').textContent = '들어가기';
+});
+
+function render(out) {
+  data = out;
+  $('#login').hidden = true; $('#board').hidden = false;
+  $('#sub').textContent = out.name + ' · 기도 부탁과 상담 신청';
+  const newPray = out.prays.filter((p) => p['처리상태'] !== '미사 봉헌함').length;
+  const newCons = out.consults.filter((c) => (c['처리상태'] || '접수') === '접수').length;
+  $('#nPray').textContent = newPray; $('#nPray').classList.toggle('hot', newPray > 0);
+  $('#nConsult').textContent = newCons; $('#nConsult').classList.toggle('hot', newCons > 0);
+  $('#stamp').textContent = new Date().toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }) + ' 기준';
+  draw();
+}
+function draw() {
+  document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === tab)));
+  const L = $('#list');
+  if (tab === 'pray') {
+    if (!data.prays.length) { L.innerHTML = '<div class="empty">아직 들어온 기도 부탁이 없습니다.</div>'; return; }
+    L.innerHTML = data.prays.map((p) => {
+      const dead = /떠난/.test(p['구분']); const done = p['처리상태'] === '미사 봉헌함';
+      return `<article class="item${done ? ' fin' : ''}">
+        <div class="top2"><span class="badge${dead ? ' dead' : ''}">${dead ? '🕯️ 연미사' : '🌱 생미사'}</span><span class="when">${esc(p['접수일시'])}</span></div>
+        <div class="who">${esc(p['기도받을 분'])}</div>
+        ${p['기도 지향'] ? `<p class="what">${esc(p['기도 지향'])}</p>` : ''}
+        <div class="meta">${p['부탁하신 분'] ? `<span class="chipx">부탁: ${esc(p['부탁하신 분'])}</span>` : ''}${p['미사예물'] ? '<span class="badge gift">예물 봉헌 예정</span>' : ''}</div>
+        <div class="acts2"><button type="button" class="small-btn" data-mark="${p.row}" data-done="${done ? '0' : '1'}">${done ? '되돌리기' : '✓ 미사 봉헌함'}</button></div>
+      </article>`;
+    }).join('');
+  } else {
+    if (!data.consults.length) { L.innerHTML = '<div class="empty">아직 들어온 상담 신청이 없습니다.</div>'; return; }
+    L.innerHTML = data.consults.map((c) => {
+      const tel = String(c['연락방법'] || '').replace(/[^\d+]/g, '');
+      return `<article class="item">
+        <div class="top2"><span class="badge">${esc(c['상담분야'] || '상담')}</span><span class="when">${esc(c['접수일시'])}</span></div>
+        <div class="who">${esc(c['이름(세례명)'])}${c['소속'] ? ` <span class="when">${esc(c['소속'])}</span>` : ''}</div>
+        ${c['내용'] ? `<p class="what">${esc(c['내용'])}</p>` : ''}
+        <div class="meta"><span class="chipx">${esc(c['상담방식'] || '')}</span>${c['편한시간'] ? `<span class="chipx">${esc(c['편한시간'])}</span>` : ''}<span class="chipx">${esc(c['처리상태'] || '접수')}</span></div>
+        <div class="acts2">${tel.length >= 8 ? `<a class="small-btn" href="tel:${tel}">📞 전화</a><a class="small-btn" href="sms:${tel}">💬 문자</a>` : `<span class="chipx">연락: ${esc(c['연락방법'])}</span>`}</div>
+      </article>`;
+    }).join('');
+  }
+}
+document.querySelector('.tabs').addEventListener('click', (ev) => { const b = ev.target.closest('button[data-t]'); if (b) { tab = b.dataset.t; draw(); } });
+$('#list').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('button[data-mark]'); if (!b) return;
+  b.disabled = true;
+  try { const out = await call({ action: 'mark', row: Number(b.dataset.mark), done: b.dataset.done === '1' }); if (out.ok) { render(out); toast(b.dataset.done === '1' ? '미사 봉헌함으로 표시했습니다' : '되돌렸습니다'); } } catch (e) { toast('연결에 실패했습니다'); }
+  b.disabled = false;
+});
+$('#reload').addEventListener('click', async () => { try { const out = await call(); if (out.ok) { render(out); toast('새로 고쳤습니다'); } else showLogin(out.error); } catch (e) { toast('연결에 실패했습니다'); } });
+$('#logout').addEventListener('click', () => { try { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); } catch (e) {} auth = null; data = null; showLogin(); });
+
+(async () => {
+  if (!auth) return showLogin();
+  try { const out = await call(); if (out.ok) render(out); else showLogin(out.error); } catch (e) { showLogin('연결에 실패했습니다.'); }
+})();
+</script>
+</body>
+</html>
