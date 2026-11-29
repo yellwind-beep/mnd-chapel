@@ -509,6 +509,12 @@
     .nlist details.notice summary { padding: 15px 16px; }
     .act { padding: 16px 14px; }
   }
+  /* 그래도 한 화면을 넘치면(자동 판단) 위쪽 큰 칸과 안내 칸을 조금 더 줄임 */
+  html.over2 .next { padding-top: 12px; padding-bottom: 12px; }
+  html.over2 .gospel { padding-top: 11px; padding-bottom: 12px; }
+  html.over2 .gospel blockquote { margin-top: 4px; }
+  html.over2 .gpair .guide .g-txt small { display: none; }
+  html.over2 main > .wrap { row-gap: 6px; }
   /* 휴대폰: '미사가 익숙하지 않아요'와 '평화 기도'를 한 줄에 나란히 (항상 한 화면) */
   @media (max-width: 480px) {
     .gpair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
@@ -1074,8 +1080,11 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 function fitHeight() {
   const h = Math.round((window.visualViewport && window.visualViewport.height) || window.innerHeight);
   document.documentElement.style.setProperty('--app-h', h + 'px');
-  document.documentElement.classList.remove('over');
-  if (window.innerWidth <= 480 && document.documentElement.scrollHeight > h + 2) document.documentElement.classList.add('over');
+  const el = document.documentElement;
+  el.classList.remove('over', 'over2');
+  if (window.innerWidth > 480) return;
+  if (el.scrollHeight > h + 2) el.classList.add('over');
+  if (el.scrollHeight > h + 2) el.classList.add('over2');   // 그래도 넘치면 한 번 더 줄임
 }
 const 처음처럼 = () => {
   fitHeight();
