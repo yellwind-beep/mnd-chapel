@@ -19,6 +19,8 @@
   .pages { display: grid; gap: 12px; }
   .pg { position: relative; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
   .pg canvas { display: block; width: 100%; height: auto; }
+  .pg.wait { background: linear-gradient(90deg, #ece8df, #f5f2eb, #ece8df); background-size: 200% 100%; animation: sk 1.2s infinite; }
+  .pg.wait canvas { visibility: hidden; }
   .pg .no { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.55); color: #fff; font-size: 12px; padding: 3px 9px; border-radius: 99px; }
   .tip { text-align: center; font-size: 13px; color: var(--muted); margin: -4px 0 0; }
   .sec { margin: 6px 2px -4px; font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--gold); }
@@ -100,7 +102,7 @@ async function show(x) {
     const vp1 = first.getViewport({ scale: 1 });
     for (let n = 1; n <= pdf.numPages; n++) {
       const d = document.createElement('div');
-      d.className = 'pg'; d.style.aspectRatio = vp1.width + ' / ' + vp1.height;
+      d.className = 'pg wait'; d.style.aspectRatio = vp1.width + ' / ' + vp1.height;
       d.innerHTML = `<canvas aria-label="${n}쪽"></canvas><span class="no">${n} / ${pdf.numPages}</span>`;
       d._n = n; box.appendChild(d); io.observe(d);
     }
@@ -112,9 +114,13 @@ async function show(x) {
       const scale = (w * Math.min(3, (window.devicePixelRatio || 1) * 1.5)) / page.getViewport({ scale: 1 }).width;
       const vp = page.getViewport({ scale });
       const c = d.querySelector('canvas');
-      c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
-      d.style.aspectRatio = '';
-      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      const off = document.createElement('canvas');
+      off.width = Math.floor(vp.width); off.height = Math.floor(vp.height);
+      await page.render({ canvasContext: off.getContext('2d'), viewport: vp }).promise;
+      if (my !== job) return;
+      c.width = off.width; c.height = off.height;
+      c.getContext('2d').drawImage(off, 0, 0);
+      d.style.aspectRatio = ''; d.classList.remove('wait');
     }
   } catch (e) {
     if (my !== job) return;
