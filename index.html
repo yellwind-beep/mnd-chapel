@@ -555,6 +555,20 @@
     .gpair .guide { padding: 6px 10px; }
     .gpair .guide .g-ic { width: 26px; height: 26px; }
   }
+  /* 첫 화면 메뉴 6칸: 3칸×2줄, 폭 꽉 채움, 간격 8px, 동그란 아이콘 40px, 이름 15px·설명 12px, 높이 최소 90px */
+  .duo.six, .hero > .duo.six { display: grid; grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+  .duo.six .jubo, .duo.six .jubo.jubo { flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; min-height: 90px; padding: 12px 6px; margin: 0; }
+  .duo.six .jubo .j-ic { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); }
+  .duo.six .jubo .j-ic svg { width: 20px; height: 20px; }
+  .duo.six .jubo .j-txt { align-items: center; width: 100%; }
+  .duo.six .jubo .j-txt b { font-size: 15px; font-weight: 700; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .duo.six .jubo .j-txt small { display: block; font-size: 12px; line-height: 1.3; margin-top: 2px; max-width: 100%; }
+  /* 한 화면을 넘치는 작은 화면에서만 (자동 판단): 칸을 단계적으로 줄임 */
+  html.over .duo.six .jubo { padding: 8px 6px; gap: 5px; min-height: 0; }
+  html.over2 .duo.six .jubo { gap: 4px; }
+  html.over2 .duo.six .jubo .j-ic { width: 34px; height: 34px; }
+  html.over2 .duo.six .jubo .j-ic svg { width: 18px; height: 18px; }
+  html.over3 .duo.six .jubo .j-txt small { display: none; }
 </style>
 </head>
 <body>
@@ -618,7 +632,7 @@
           <span class="j-txt"><b>미사 안내</b><small>순서·기도문</small></span>
         </a>
         <a class="jubo" id="peaceLink" href="/peace/" data-sub aria-label="평화를 위한 밤 9시 기도">
-          <span class="j-ic pc" aria-hidden="true"><span style="font-size:16px;line-height:1">🕊️</span></span>
+          <span class="j-ic pc" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7h.01"/><path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/><path d="m20 7 2 .5-2 .5"/><path d="M10 18v3"/><path d="M14 17.75V21"/><path d="M7 18a6 6 0 0 0 3.84-10.61"/></svg></span>
           <span class="j-txt"><b>평화 기도</b><small>밤 9시 · 알림</small></span>
         </a>
         <a class="jubo" id="filesLink" href="/files/" data-sub aria-label="미사 자료 (PPT·PDF) 받기">
@@ -1103,10 +1117,11 @@ function fitHeight() {
   const h = Math.round((window.visualViewport && window.visualViewport.height) || window.innerHeight);
   document.documentElement.style.setProperty('--app-h', h + 'px');
   const el = document.documentElement;
-  el.classList.remove('over', 'over2');
+  el.classList.remove('over', 'over2', 'over3');
   if (window.innerWidth > 480) return;
   if (el.scrollHeight > h + 2) el.classList.add('over');
   if (el.scrollHeight > h + 2) el.classList.add('over2');   // 그래도 넘치면 한 번 더 줄임
+  if (el.scrollHeight > h + 2) el.classList.add('over3');   // 마지막: 메뉴 설명 줄 숨김
 }
 const 처음처럼 = () => {
   fitHeight();
