@@ -39,7 +39,12 @@ async function copyText(t, label) {
 // 성당 정보: 홈에서 받아 둔 것을 먼저 쓰고, 최신으로 다시 받음
 async function loadChapel(onData) {
   let shown = false;
-  try { const c = localStorage.getItem('church-data-v2-' + (chapel || 'default')); if (c) { onData(JSON.parse(c)); shown = true; } } catch (e) {}
+  let fresh = false;
+  try {
+    const c = localStorage.getItem('church-data-v2-' + (chapel || 'default'));
+    if (c) { const d = JSON.parse(c); onData(d); shown = true; fresh = d.updated && Date.now() - Date.parse(d.updated) < 10 * 60 * 1000; }
+  } catch (e) {}
+  if (fresh) return;   // 10분 안에 받은 내용이면 서버에 다시 묻지 않음 (빠르고 데이터 절약)
   try {
     const res = await fetch(SCRIPT_URL + '?chapel=' + encodeURIComponent(chapel) + '&t=' + Date.now());
     const data = await res.json();

@@ -1,10 +1,12 @@
 /* 군종교구 성당 앱 - 오프라인 대비용 서비스 워커
- * - 홈페이지 파일: 항상 인터넷에서 새로 받고, 끊겼을 때만 저장본을 보여줌
+ * - 화면(HTML)·목록(JSON): 인터넷에서 새로 받되, 3초 안에 안 오면 저장본을 먼저 보여줌 (느린 와이파이 대비)
+ * - 그림·아이콘·sub.css·sub.js: 저장본을 바로 쓰고 뒤에서 새로 받아 둠 (새 버전 배포 시 CACHE 번호로 모두 교체)
  * - 글꼴: 한 번 받으면 저장본 사용
  * - 공지·미사 시간(구글 스크립트)은 건드리지 않음 (홈페이지가 따로 저장해 둠)
  */
-const CACHE = 'chapel-v79';
-const CORE = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/favicon.svg'];
+const CACHE = 'chapel-v80';
+const CORE = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/favicon.svg', '/sub.css', '/sub.js'];
+const STATIC = /\.(png|jpe?g|webp|gif|svg|ico|css|js|webmanifest|woff2?)$/i;
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
 
 self.addEventListener('install', (e) => {
@@ -27,18 +29,35 @@ self.addEventListener('fetch', (e) => {
   // 미사 자료(PPT·PDF)는 저장하지 않고 바로 받기
   if (url.origin === self.location.origin && /\.(pptx|pdf)$/i.test(url.pathname)) return;
 
-  // 같은 사이트 파일: 인터넷 먼저, 실패하면 저장본
+  // 같은 사이트 그림·스타일·스크립트: 저장본 바로, 뒤에서 새로 받아 둠
+  if (url.origin === self.location.origin && STATIC.test(url.pathname)) {
+    const net = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+      return res;
+    });
+    e.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => {
+      if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+      return net;
+    }));
+    return;
+  }
+
+  // 같은 사이트 화면·목록: 인터넷 먼저 (브라우저 임시 저장본은 건너뜀), 3초 넘게 걸리면 저장본 먼저
   if (url.origin === self.location.origin) {
-    e.respondWith(
-      // 브라우저 임시 저장본을 건너뛰고 항상 서버에 새 버전이 있는지 확인
-      fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
-        .then((res) => {
-          if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
-          return res;
-        })
-        .catch(() => caches.match(req, { ignoreSearch: true })
-          .then((hit) => hit || (req.mode === 'navigate' ? caches.match('/') : undefined)))
-    );
+    const net = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+      return res;
+    });
+    const saved = () => caches.match(req, { ignoreSearch: true })
+      .then((hit) => hit || (req.mode === 'navigate' ? caches.match('/') : undefined));
+    e.respondWith(new Promise((resolve) => {
+      let done = false;
+      const finish = (r) => { if (!done && r) { done = true; resolve(r); } };
+      const timer = setTimeout(() => saved().then(finish), 3000);
+      net.then((res) => { clearTimeout(timer); finish(res); })
+        .catch(() => { clearTimeout(timer); saved().then((hit) => { if (hit) finish(hit); else if (!done) { done = true; resolve(Response.error()); } }); });
+    }));
+    e.waitUntil(net.catch(() => {}));
     return;
   }
 

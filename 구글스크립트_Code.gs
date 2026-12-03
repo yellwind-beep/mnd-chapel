@@ -7,6 +7,7 @@
  *
  * 처음 한 번: 위쪽 함수 선택 목록에서 'setup'을 고르고 [실행]을 누르세요.
  * 복음 자동 채우기: 'setupGospel'을 한 번 실행하세요. (굿뉴스 매일미사에서 복음 출처·핵심구절을 가져옵니다)
+ * 빠르게 열리기: 'setupSpeed'를 한 번 실행하세요. (주보·주교님 동정·공통 내용을 30분마다 미리 받아 둡니다)
  */
 
 // 새 상담 신청이 들어오면 알림을 받을 이메일 (비워두면 알림 없음)
@@ -145,19 +146,20 @@ function 전례문_(ss, 날짜, 탭만) {
  */
 const 주보_목록 = 'https://www.gunjong.or.kr/parish/weekly.asp';
 
-function 주보_() {
+function 주보_(새로) {
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('jubo');
+  const hit = !새로 && cache.get('jubo');
   if (hit) return JSON.parse(hit);
+  const 예전 = () => { const o = cache.get('jubo:old'); return o ? JSON.parse(o) : null; };
   try {
     const res = UrlFetchApp.fetch(주보_목록, { muteHttpExceptions: true, followRedirects: true });
-    if (res.getResponseCode() !== 200) return null;
+    if (res.getResponseCode() !== 200) return 예전();
     const j = 주보뽑기_(res.getContentText('UTF-8'));
-    if (j) cache.put('jubo', JSON.stringify(j), 3600);
-    return j;
+    if (j) { const t = JSON.stringify(j); cache.put('jubo', t, 3600); cache.put('jubo:old', t, 21600); }
+    return j || 예전();
   } catch (err) {
     console.warn('주보 불러오기 실패: ' + err.message);
-    return null;
+    return 예전();
   }
 }
 
@@ -179,19 +181,20 @@ function 주보뽑기_(html) {
  */
 const 동정_목록 = 'https://www.gunjong.or.kr/parish/photo.asp';
 
-function 동정_() {
+function 동정_(새로) {
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('bishop');
+  const hit = !새로 && cache.get('bishop');
   if (hit) return JSON.parse(hit);
+  const 예전 = () => { const o = cache.get('bishop:old'); return o ? JSON.parse(o) : null; };
   try {
     const res = UrlFetchApp.fetch(동정_목록, { muteHttpExceptions: true, followRedirects: true });
-    if (res.getResponseCode() !== 200) return null;
+    if (res.getResponseCode() !== 200) return 예전();
     const b = 동정뽑기_(res.getContentText('UTF-8'));
-    if (b) cache.put('bishop', JSON.stringify(b), 3600);
-    return b;
+    if (b) { const t = JSON.stringify(b); cache.put('bishop', t, 3600); cache.put('bishop:old', t, 21600); }
+    return b || 예전();
   } catch (err) {
     console.warn('주교님 동정 불러오기 실패: ' + err.message);
-    return null;
+    return 예전();
   }
 }
 
@@ -494,7 +497,7 @@ function 복음편집감지(e) {
     }
     return;
   }
-  if (이름 === 탭.성당) { 새성당만들기(); CacheService.getScriptCache().remove('shared'); return; }
+  if (이름 === 탭.성당) { 새성당만들기(); CacheService.getScriptCache().removeAll(['shared', 'chapels']); return; }
   if (이름 === 탭.변경 || 이름 === 탭.미사) 복음채우기();
 }
 
@@ -694,7 +697,8 @@ function 성당목록_(ss) {
 }
 
 function 성당찾기_(ss, id) {
-  const 목록 = 성당목록_(ss);
+  // 요청마다 '성당목록' 탭을 읽지 않도록 5분 저장 (탭을 고치면 바로 지워짐)
+  const 목록 = 잠깐저장_('chapels', 300, () => 성당목록_(ss));
   const k = String(id || '').trim().toLowerCase();
   return 목록.find((c) => c.id === k) || 목록[0];
 }
@@ -1279,4 +1283,20 @@ function 전례문뽑기_(html, 날짜키) {
   if (묵상) o['영성체 후 묵상'] = 묵상;
   o['영성체 후 기도'] = 기도(칸['영성체 후 기도']);
   return o;
+}
+
+/* ---------- 빠르게 열리기: 30분마다 미리 받아 두기 ----------
+ * 교구 홈페이지(주보·주교님 동정)에서 받아 오는 데 몇 초씩 걸리므로,
+ * 성당 앱을 여는 사람이 그 시간을 기다리지 않도록 미리 받아 저장해 둡니다.
+ */
+function 미리받아두기() {
+  주보_(true);
+  동정_(true);
+}
+// 처음 한 번만 실행
+function setupSpeed() {
+  ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === '미리받아두기').forEach((t) => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('미리받아두기').timeBased().everyMinutes(30).create();
+  미리받아두기();
+  SpreadsheetApp.getActiveSpreadsheet().toast('30분마다 미리 받아 두도록 준비했습니다.');
 }
