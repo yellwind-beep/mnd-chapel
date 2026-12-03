@@ -165,6 +165,7 @@
   details.notice .pin { font-size: 12px; color: var(--gold); border: 1px solid var(--gold); border-radius: 999px; padding: 0 8px; white-space: nowrap; }
   details.notice .body { padding: 0 18px 18px; color: #36403a; white-space: pre-line; border-top: 1px dashed var(--line); padding-top: 14px; margin: 0 18px; padding-left: 0; padding-right: 0; }
   details.notice[open] summary .t { color: var(--accent); }
+  details.notice.plain summary { cursor: default; }
   details.notice summary { align-items: center; }
   details.notice .thumb { width: 48px; height: 32px; object-fit: cover; border-radius: 6px; flex: none; }
   details.notice[open] .thumb { display: none; }
@@ -925,6 +926,7 @@ function render(data) {
   const pinned = (data.notices || []).filter(isPin).sort(byDate);
   $('#pinList').innerHTML = pinned.map((n) => {
     const img = safeImg(n['이미지']);
+    if (!img && !String(n['내용'] || '').trim()) return `<details class="card notice pinned plain"><summary><span class="pin">필독</span><span class="t">${esc(n['제목'])}</span></summary></details>`;
     return `<details class="card notice pinned">
         <summary><span class="pin">필독</span><span class="t">${esc(n['제목'])}</span>${img ? `<img class="thumb" src="${esc(img)}" alt="" loading="lazy">` : ''}</summary>
         <div class="body">${img ? `<img class="photo" src="${esc(img)}" alt="${esc(n['제목'])}" loading="lazy">` : ''}${esc(n['내용'])}</div>
@@ -936,6 +938,8 @@ function render(data) {
     $('#noticeList').innerHTML = notices.length ? notices.slice(0, shown).map((n) => {
       const pin = /^(y|yes|o|고정|1|true)$/i.test(String(n['고정'] || '').trim());
       const img = safeImg(n['이미지']);
+      const plain = !img && !String(n['내용'] || '').trim();   // 내용·사진 없는 공지는 펼치지 않는 한 줄
+      if (plain) return `<details class="card notice plain"><summary>${pin ? '<span class="pin">필독</span>' : ''}<span class="t">${esc(n['제목'])}</span></summary></details>`;
       return `<details class="card notice">
         <summary>${pin ? '<span class="pin">필독</span>' : ''}<span class="t">${esc(n['제목'])}</span>${img ? `<img class="thumb" src="${esc(img)}" alt="" loading="lazy">` : ''}</summary>
         <div class="body">${img ? `<img class="photo" src="${esc(img)}" alt="${esc(n['제목'])}" loading="lazy">` : ''}${esc(n['내용'])}</div>
@@ -943,6 +947,7 @@ function render(data) {
     }).join('') : '<div class="card empty">새 공지가 없습니다.</div>';
     $('#moreBtn').hidden = notices.length <= shown;
   };
+  if (!window.__plainNotice) { window.__plainNotice = true; document.addEventListener('click', (e) => { if (e.target.closest('details.notice.plain > summary')) e.preventDefault(); }); }
   $('#moreBtn').onclick = () => { shown += NOTICE_PAGE; drawNotices(); fitTitles(); };
   drawNotices();
   fitTitles();
