@@ -555,6 +555,20 @@
     .gpair .guide { padding: 6px 10px; }
     .gpair .guide .g-ic { width: 26px; height: 26px; }
   }
+  /* 첫 화면 메뉴 6칸: 3칸×2줄, 폭 꽉 채움, 간격 8px, 동그란 아이콘 40px, 이름 15px·설명 12px, 높이 최소 90px */
+  .duo.six, .hero > .duo.six { display: grid; grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+  .duo.six .jubo, .duo.six .jubo.jubo { flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; min-height: 90px; padding: 12px 6px; margin: 0; }
+  .duo.six .jubo .j-ic { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); }
+  .duo.six .jubo .j-ic svg { width: 20px; height: 20px; }
+  .duo.six .jubo .j-txt { align-items: center; width: 100%; }
+  .duo.six .jubo .j-txt b { font-size: 15px; font-weight: 700; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .duo.six .jubo .j-txt small { display: block; font-size: 12px; line-height: 1.3; margin-top: 2px; max-width: 100%; }
+  /* 한 화면을 넘치는 작은 화면에서만 (자동 판단): 칸을 단계적으로 줄임 */
+  html.over .duo.six .jubo { padding: 8px 6px; gap: 5px; min-height: 0; }
+  html.over2 .duo.six .jubo { gap: 4px; }
+  html.over2 .duo.six .jubo .j-ic { width: 34px; height: 34px; }
+  html.over2 .duo.six .jubo .j-ic svg { width: 18px; height: 18px; }
+  html.over3 .duo.six .jubo .j-txt small { display: none; }
 </style>
 </head>
 <body>
@@ -609,21 +623,21 @@
           <span class="j-ic yt" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="#f6f3ec"><path d="M9 7.2v9.6l8-4.8z"/></svg></span>
           <span class="j-txt"><b>교구 유튜브</b><small>영상 보기</small></span>
         </a>
-        <a class="jubo" id="bishop" href="/bishop/" data-sub aria-label="주교님 동정 최근 소식 보기">
-          <span class="j-ic bp" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="17" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.2"/><path d="M8.5 6l1.4-2h4.2l1.4 2"/></svg></span>
-          <span class="j-txt"><b>주교님 동정</b><small id="bishopSub">최근 소식</small></span>
+        <a class="jubo" id="prayersLink" href="/preview/prayers/" data-sub aria-label="주요 기도: 삼종기도, 식사 전 후 기도">
+          <span class="j-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/></svg></span>
+          <span class="j-txt"><b>주요 기도</b><small>삼종·식사 기도</small></span>
         </a>
         <a class="jubo" id="guideLink" href="https://maria.catholic.or.kr/mi_pr/missa/ordinary.asp" target="_blank" rel="noopener" aria-label="미사 안내: 굿뉴스 미사통상문 보기 (새 창)">
           <span class="j-ic ms" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.3 5.2 7.8 4.6 4 4.8v13.4c3.8-.2 6.3.4 8 1.8 1.7-1.4 4.2-2 8-1.8V4.8c-3.8-.2-6.3.4-8 1.7z"/><path d="M12 6.5V20"/></svg></span>
           <span class="j-txt"><b>미사 안내</b><small>순서·기도문</small></span>
         </a>
-        <a class="jubo" id="peaceLink" href="/peace/" data-sub aria-label="평화를 위한 밤 9시 기도">
-          <span class="j-ic pc" aria-hidden="true"><span style="font-size:16px;line-height:1">🕊️</span></span>
-          <span class="j-txt"><b>평화 기도</b><small>밤 9시 · 알림</small></span>
-        </a>
-        <a class="jubo" id="filesLink" href="/preview/files/" data-sub aria-label="미사 자료 (PPT·PDF) 받기">
+        <a class="jubo" id="filesLink" href="/files/" data-sub aria-label="미사 자료 (PPT·PDF) 받기">
           <span class="j-ic fl" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12" rx="1.6"/><path d="M8 20h8M12 16.5V20"/><path d="M10 8.5l4 2-4 2z" fill="#f6f3ec"/></svg></span>
           <span class="j-txt"><b>미사 자료</b><small>PPT · PDF</small></span>
+        </a>
+        <a class="jubo" id="peaceLink" href="/peace/" data-sub aria-label="평화를 위한 밤 9시 기도">
+          <span class="j-ic pc" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7h.01"/><path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/><path d="m20 7 2 .5-2 .5"/><path d="M10 18v3"/><path d="M14 17.75V21"/><path d="M7 18a6 6 0 0 0 3.84-10.61"/></svg></span>
+          <span class="j-txt"><b>평화 기도</b><small>밤 9시 · 알림</small></span>
         </a>
       </div>
     </section>
@@ -867,7 +881,7 @@ function render(data) {
   }
 
   // 주교님 동정 (최근 게시물)
-  const bp = data.bishop;
+  const bp = $('#bishop') && data.bishop;
   if (bp && /^https:\/\/(www\.)?gunjong\.or\.kr\//.test(bp.url || '')) {
     const bd = parseDate(bp.date);
     $('#bishopSub').textContent = bd ? `${bd.getMonth() + 1}월 ${bd.getDate()}일` : '최근 소식';
@@ -1103,10 +1117,11 @@ function fitHeight() {
   const h = Math.round((window.visualViewport && window.visualViewport.height) || window.innerHeight);
   document.documentElement.style.setProperty('--app-h', h + 'px');
   const el = document.documentElement;
-  el.classList.remove('over', 'over2');
+  el.classList.remove('over', 'over2', 'over3');
   if (window.innerWidth > 480) return;
   if (el.scrollHeight > h + 2) el.classList.add('over');
   if (el.scrollHeight > h + 2) el.classList.add('over2');   // 그래도 넘치면 한 번 더 줄임
+  if (el.scrollHeight > h + 2) el.classList.add('over3');   // 마지막: 메뉴 설명 줄 숨김
 }
 const 처음처럼 = () => {
   fitHeight();
