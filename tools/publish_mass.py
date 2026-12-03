@@ -5,6 +5,7 @@
 
 폴더 안에 아래 4개 파일이 있어야 합니다 (이름 규칙 그대로):
   MMDD <전례일> 반주.pptx / 반주.pdf / 반주없음.pptx / 반주없음.pdf
+있으면 함께 올림(선택): MMDD <전례일> 미사곡없음.pptx / 미사곡없음.pdf  (성가만, 미사곡은 말로)
 
 하는 일
   1) 보편지향기도 4개가 모두 들어 있는지 PPT에서 확인 (없으면 멈춤)
@@ -45,7 +46,9 @@ def main(folder):
     }
     for k, f in src.items():
         if not os.path.exists(os.path.join(folder, f)): sys.exit(f'멈춤: 파일이 없습니다 → {f}')
-    for k in ('accomp.pptx', 'plain.pptx'): print(f'  {src[k]}: 보편지향기도 {check(os.path.join(folder, src[k]))}곳 확인')
+    opt = {'nomass.pptx': f'{name} 미사곡없음.pptx', 'nomass.pdf': f'{name} 미사곡없음.pdf'}
+    if all(os.path.exists(os.path.join(folder, f)) for f in opt.values()): src.update(opt)
+    for k in [k for k in ('accomp.pptx', 'plain.pptx', 'nomass.pptx') if k in src]: print(f'  {src[k]}: 보편지향기도 {check(os.path.join(folder, src[k]))}곳 확인')
     out = os.path.join(ROOT, 'files', date); os.makedirs(out, exist_ok=True)
     for k, f in src.items(): shutil.copyfile(os.path.join(folder, f), os.path.join(out, k))
     L = json.load(open(LIST)) if os.path.exists(LIST) else []
@@ -53,7 +56,8 @@ def main(folder):
     base = f'/files/{date}/'
     L.append({'date': date, 'title': title, 'name': name, 'files': {
         'ppt-반주': base + 'accomp.pptx', 'pdf-반주': base + 'accomp.pdf',
-        'ppt-무반주': base + 'plain.pptx', 'pdf-무반주': base + 'plain.pdf'}})
+        'ppt-무반주': base + 'plain.pptx', 'pdf-무반주': base + 'plain.pdf',
+        **({'ppt-미사곡없음': base + 'nomass.pptx', 'pdf-미사곡없음': base + 'nomass.pdf'} if 'nomass.pptx' in src else {})}})
     L.sort(key=lambda x: x['date'])
     open(LIST, 'w').write(json.dumps(L, ensure_ascii=False, indent=1) + '\n')
     print(f'올림 준비 끝: {date} {title} → git add files && git commit && git push')
@@ -63,7 +67,7 @@ def check_all():
     """올라가 있는 목록 전체 점검 (배포 전에 돌려 보기)"""
     bad = 0
     for x in json.load(open(LIST)):
-        for k in ('ppt-반주', 'ppt-무반주'):
+        for k in [k for k in ('ppt-반주', 'ppt-무반주', 'ppt-미사곡없음') if k in x['files']]:
             p = os.path.join(ROOT, x['files'][k].lstrip('/'))
             n = prayers_in_pptx(p) if os.path.exists(p) else -1
             ok = n >= 4; bad += not ok
