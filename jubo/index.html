@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
 <meta name="theme-color" content="#2f4a3a">
 <title>교구 주보 · 군종교구 성당</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/sub.css">
 <style>
   .now h2 { margin: 0; font-size: 19px; line-height: 1.45; color: var(--ink); letter-spacing: 0; font-weight: 700; }
@@ -49,11 +51,17 @@
     <a class="btn ghost" href="https://www.gunjong.or.kr/parish/weekly.asp" rel="noopener">교구 홈페이지</a>
   </div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script id="pdfjs" async src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script src="/sub.js"></script>
 <script>
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';
-if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'build/pdf.worker.min.js';
+// PDF 보기 도구는 따로 받아 두고, 실제로 그릴 때만 기다림
+const pdfReady = new Promise((ok) => {
+  const done = () => { if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'build/pdf.worker.min.js'; ok(); };
+  if (window.pdfjsLib) return done();
+  const s = document.getElementById('pdfjs');
+  s.addEventListener('load', done); s.addEventListener('error', done);
+});
 let issues = [], cur = null, job = 0;
 const fmt = (d) => d ? d.replace(/-/g, '. ') + '.' : '';
 const shortDate = (d) => { const m = /\d{4}-(\d{2})-(\d{2})/.exec(d || ''); return m ? (+m[1]) + '월 ' + (+m[2]) + '일' : ''; };
@@ -93,6 +101,7 @@ async function show(x) {
   const box = $('#pages');
   box.innerHTML = '<div class="pg skel" style="aspect-ratio:1/1.414"></div>';
   try {
+    await pdfReady;
     if (!window.pdfjsLib) throw new Error('pdfjs');
     const pdf = await pdfjsLib.getDocument({ url: '/gj/jubo/' + encodeURIComponent(x.file), cMapUrl: PDFJS + 'cmaps/', cMapPacked: true, standardFontDataUrl: PDFJS + 'standard_fonts/' }).promise;
     if (my !== job) return;
