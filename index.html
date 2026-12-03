@@ -906,6 +906,12 @@ function render(data) {
   }
 
   // 공지사항: '고정' 공지는 맨 위에 '필독'으로, 나머지는 최신순 (모두 제목을 누르면 펼쳐짐)
+  // 날짜 세기: 공지 제목·내용의 {D:2026-12-06} → 남은 날 수 (당일은 DAY), 그날이 지나면 공지를 자동으로 숨김
+  const kstToday = () => { const d = new Date(Date.now() + 9 * 36e5); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); };
+  const dLeft = (ymd) => { const m = /(\d{4})-(\d{2})-(\d{2})/.exec(ymd); return m ? Math.round((Date.UTC(+m[1], m[2] - 1, +m[3]) - kstToday()) / 864e5) : 0; };
+  const fillD = (t) => String(t || '').replace(/\{D:(\d{4}-\d{2}-\d{2})\}/g, (_, d) => { const n = dLeft(d); return n > 0 ? String(n) : 'DAY'; });
+  const expired = (n) => [n['제목'], n['내용']].some((t) => [...String(t || '').matchAll(/\{D:(\d{4}-\d{2}-\d{2})\}/g)].some((m) => dLeft(m[1]) < 0));
+  data.notices = (data.notices || []).filter((n) => !expired(n)).map((n) => Object.assign({}, n, { '제목': fillD(n['제목']), '내용': fillD(n['내용']) }));
   const isPin = (n) => /^(y|yes|o|고정|1|true)$/i.test(String(n['고정'] || '').trim());
   const byDate = (a, b) => String(b['날짜']).localeCompare(String(a['날짜']));
   const pinned = (data.notices || []).filter(isPin).sort(byDate);
