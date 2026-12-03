@@ -572,6 +572,11 @@
   /* 공지 줄: 위아래 간격 줄임 */
   .nbox .nlist details.notice summary { padding-top: 8px; padding-bottom: 8px; }
   .nbox .nlist details.notice summary .thumb { height: 28px; width: 44px; }
+  /* 그래도 넘치는 아주 작은 화면 (자동 판단): 공지·위쪽 칸을 한 번 더 줄임 */
+  html.over4 .nbox .nlist details.notice summary { padding-top: 5px; padding-bottom: 5px; }
+  html.over4 .next { padding-top: 9px; padding-bottom: 9px; }
+  html.over4 .gospel blockquote { line-height: 1.4; margin-top: 4px; }
+  html.over4 main > .wrap { row-gap: 5px; }
 </style>
 </head>
 <body>
@@ -1126,11 +1131,12 @@ function fitHeight() {
   const h = Math.round((window.visualViewport && window.visualViewport.height) || window.innerHeight);
   document.documentElement.style.setProperty('--app-h', h + 'px');
   const el = document.documentElement;
-  el.classList.remove('over', 'over2', 'over3');
+  el.classList.remove('over', 'over2', 'over3', 'over4');
   if (window.innerWidth > 480) return;
   if (el.scrollHeight > h + 2) el.classList.add('over');
   if (el.scrollHeight > h + 2) el.classList.add('over2');   // 그래도 넘치면 한 번 더 줄임
-  if (el.scrollHeight > h + 2) el.classList.add('over3');   // 마지막: 메뉴 설명 줄 숨김
+  if (el.scrollHeight > h + 2) el.classList.add('over3');   // 메뉴 설명 줄 숨김
+  if (el.scrollHeight > h + 2) el.classList.add('over4');   // 마지막: 공지·위쪽 칸 더 줄임
 }
 const 처음처럼 = () => {
   fitHeight();
