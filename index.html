@@ -166,6 +166,7 @@
   details.notice .body { padding: 0 18px 18px; color: #36403a; white-space: pre-line; border-top: 1px dashed var(--line); padding-top: 14px; margin: 0 18px; padding-left: 0; padding-right: 0; }
   details.notice[open] summary .t { color: var(--accent); }
   details.notice.plain summary { cursor: default; }
+  details.notice summary .tag { flex: none; font-size: 12px; font-weight: 700; color: #fff; background: var(--gold); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
   details.notice summary { align-items: center; }
   details.notice .thumb { width: 48px; height: 32px; object-fit: cover; border-radius: 6px; flex: none; }
   details.notice[open] .thumb { display: none; }
@@ -926,9 +927,10 @@ function render(data) {
   const pinned = (data.notices || []).filter(isPin).sort(byDate);
   $('#pinList').innerHTML = pinned.map((n) => {
     const img = safeImg(n['이미지']);
-    if (!img && !String(n['내용'] || '').trim()) return `<details class="card notice pinned plain"><summary><span class="pin">필독</span><span class="t">${esc(n['제목'])}</span></summary></details>`;
+    const tag = String(n['표시'] || '').trim() ? `<span class="tag">${esc(String(n['표시']).trim())}</span>` : '';
+    if (!img && !String(n['내용'] || '').trim()) return `<details class="card notice pinned plain"><summary><span class="pin">필독</span><span class="t">${esc(n['제목'])}</span>${tag}</summary></details>`;
     return `<details class="card notice pinned">
-        <summary><span class="pin">필독</span><span class="t">${esc(n['제목'])}</span>${img ? `<img class="thumb" src="${esc(img)}" alt="" loading="lazy">` : ''}</summary>
+        <summary><span class="pin">필독</span><span class="t">${esc(n['제목'])}</span>${tag}${img ? `<img class="thumb" src="${esc(img)}" alt="" loading="lazy">` : ''}</summary>
         <div class="body">${img ? `<img class="photo" src="${esc(img)}" alt="${esc(n['제목'])}" loading="lazy">` : ''}${esc(n['내용'])}</div>
       </details>`;
   }).join('');
@@ -939,9 +941,10 @@ function render(data) {
       const pin = /^(y|yes|o|고정|1|true)$/i.test(String(n['고정'] || '').trim());
       const img = safeImg(n['이미지']);
       const plain = !img && !String(n['내용'] || '').trim();   // 내용·사진 없는 공지는 펼치지 않는 한 줄
-      if (plain) return `<details class="card notice plain"><summary>${pin ? '<span class="pin">필독</span>' : ''}<span class="t">${esc(n['제목'])}</span></summary></details>`;
+      const tag = String(n['표시'] || '').trim() ? `<span class="tag">${esc(String(n['표시']).trim())}</span>` : '';
+      if (plain) return `<details class="card notice plain"><summary>${pin ? '<span class="pin">필독</span>' : ''}<span class="t">${esc(n['제목'])}</span>${tag}</summary></details>`;
       return `<details class="card notice">
-        <summary>${pin ? '<span class="pin">필독</span>' : ''}<span class="t">${esc(n['제목'])}</span>${img ? `<img class="thumb" src="${esc(img)}" alt="" loading="lazy">` : ''}</summary>
+        <summary>${pin ? '<span class="pin">필독</span>' : ''}<span class="t">${esc(n['제목'])}</span>${tag}${img ? `<img class="thumb" src="${esc(img)}" alt="" loading="lazy">` : ''}</summary>
         <div class="body">${img ? `<img class="photo" src="${esc(img)}" alt="${esc(n['제목'])}" loading="lazy">` : ''}${esc(n['내용'])}</div>
       </details>`;
     }).join('') : '<div class="card empty">새 공지가 없습니다.</div>';
