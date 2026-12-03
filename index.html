@@ -1062,6 +1062,16 @@ async function load() {
     if (seq !== loadSeq) return;   // 그 사이에 다른 성당을 고른 경우
     if (!chapel && data.chapel) chapel = data.chapel;
     render(data); requestAnimationFrame(fitHeight);
+    // 오늘의 복음(전례문) 화면을 누르면 바로 나오도록, 오늘 전례문을 미리 받아 둠
+    setTimeout(() => {
+      try {
+        const n = new Date(), p2 = (x) => String(x).padStart(2, '0');
+        const d = n.getFullYear() + '-' + p2(n.getMonth() + 1) + '-' + p2(n.getDate());
+        fetch(SCRIPT_URL + '?mass=' + d + '&t=' + Date.now()).then((r) => r.json()).then((j) => {
+          if (j && j.mass) localStorage.setItem('mass-' + d, JSON.stringify(j.mass));
+        }).catch(() => {});
+      } catch (e) {}
+    }, 1500);
     try { localStorage.setItem(cacheKey(), JSON.stringify(data)); } catch (e) {}
   } catch (e) {
     if ($('#noticeList .skel')) {
