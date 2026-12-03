@@ -20,7 +20,9 @@
    "ppt-반주": "/files/2026-12-13/accomp.pptx",
    "pdf-반주": "/files/2026-12-13/accomp.pdf",
    "ppt-무반주": "/files/2026-12-13/plain.pptx",
-   "pdf-무반주": "/files/2026-12-13/plain.pdf"
+   "pdf-무반주": "/files/2026-12-13/plain.pdf",
+   "ppt-미사곡없음": "/files/2026-12-13/nomass.pptx",
+   "pdf-미사곡없음": "/files/2026-12-13/nomass.pdf"
   }
  },
  {
@@ -31,7 +33,9 @@
    "ppt-반주": "/files/2026-12-20/accomp.pptx",
    "pdf-반주": "/files/2026-12-20/accomp.pdf",
    "ppt-무반주": "/files/2026-12-20/plain.pptx",
-   "pdf-무반주": "/files/2026-12-20/plain.pdf"
+   "pdf-무반주": "/files/2026-12-20/plain.pdf",
+   "ppt-미사곡없음": "/files/2026-12-20/nomass.pptx",
+   "pdf-미사곡없음": "/files/2026-12-20/nomass.pdf"
   }
  }
 ]

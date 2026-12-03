@@ -5,7 +5,8 @@
 
 폴더 안에 아래 4개 파일이 있어야 합니다 (이름 규칙 그대로):
   MMDD <전례일> 반주.pptx / 반주.pdf / 반주없음.pptx / 반주없음.pdf
-있으면 함께 올림(선택): MMDD <전례일> 미사곡없음.pptx / 미사곡없음.pdf  (성가만, 미사곡은 말로)
+셋째 판 '미사곡없음'(성가만, 미사곡은 말로)은 폴더에 없으면 반주판·반주없음판에서 자동으로 만들어 함께 올립니다
+(tools/make_nomass.py). 폴더에 MMDD <전례일> 미사곡없음.pptx/.pdf 가 있으면 그것을 씁니다.
 
 하는 일
   1) 보편지향기도 4개가 모두 들어 있는지 PPT에서 확인 (없으면 멈춤)
@@ -51,6 +52,14 @@ def main(folder):
     for k in [k for k in ('accomp.pptx', 'plain.pptx', 'nomass.pptx') if k in src]: print(f'  {src[k]}: 보편지향기도 {check(os.path.join(folder, src[k]))}곳 확인')
     out = os.path.join(ROOT, 'files', date); os.makedirs(out, exist_ok=True)
     for k, f in src.items(): shutil.copyfile(os.path.join(folder, f), os.path.join(out, k))
+    if 'nomass.pptx' not in src:     # 셋째 판 자동 만들기
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        try: from make_nomass import build
+        except ImportError: sys.exit('멈춤: 미사곡없음 판을 만들려면 python-pptx, pypdf 가 필요합니다 → pip install python-pptx pypdf')
+        j = lambda k: os.path.join(out, k)
+        build(j('accomp.pptx'), j('accomp.pdf'), j('plain.pptx'), j('plain.pdf'), j('nomass.pptx'), j('nomass.pdf'))
+        print(f'  미사곡없음(자동): 보편지향기도 {check(j("nomass.pptx"))}곳 확인')
+        src.update({'nomass.pptx': '', 'nomass.pdf': ''})
     L = json.load(open(LIST)) if os.path.exists(LIST) else []
     L = [x for x in L if x.get('date') != date]
     base = f'/files/{date}/'
