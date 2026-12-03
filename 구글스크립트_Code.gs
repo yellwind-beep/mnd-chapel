@@ -36,14 +36,19 @@ function doGet(e) {
   // 전례문 한 개: ?mass=2026-11-26
   const 요청날짜 = e && e.parameter && e.parameter.mass;
   if (요청날짜) {
+    // 빠르게: 30분 동안 저장해 두고 다시 씀 (시트를 고치면 30분 안에 반영)
+    const mc = CacheService.getScriptCache(), 키 = 'mass:' + String(요청날짜).trim();
+    const 저장 = mc.get(키);
+    if (저장) return ContentService.createTextOutput(저장).setMimeType(ContentService.MimeType.JSON);
     const mass = 전례문_(ss, 요청날짜);
     if (mass) {
-      // 전날·다음날 전례문이 있으면 화면에 이동 버튼을 보여 주도록 함께 보냄
-      const 목록 = 전례문목록_(ss);
-      const 찾기 = (n) => 목록.find((x) => x.date === 날짜더하기_(mass.date, n)) || null;
-      mass.nav = { prev: 찾기(-1), next: 찾기(1) };
+      // 전날·다음날 전례문이 있으면 화면에 이동 버튼을 보여 주도록 함께 보냄 (그 날짜 탭만 확인)
+      const 옆 = (n) => { const o = 전례문_(ss, 날짜더하기_(mass.date, n), true); return o && o['전례일'] ? { date: o.date, title: o['전례일'] } : null; };
+      mass.nav = { prev: 옆(-1), next: 옆(1) };
     }
-    return json_({ mass: mass });
+    const 글 = JSON.stringify({ mass: mass });
+    if (mass && 글.length < 95000) { try { mc.put(키, 글, 1800); } catch (err) {} }
+    return ContentService.createTextOutput(글).setMimeType(ContentService.MimeType.JSON);
   }
   // 성당별 내용(?chapel=아이디): 기본정보·미사시간·미사변경·공지사항은 그 성당 시트에서,
   // 복음·전례문·주보·주교님 동정은 모든 성당이 함께 씀
@@ -117,8 +122,16 @@ function 전례문목록_(ss) {
     .map((o) => ({ date: o.date, title: o['전례일'] }));
 }
 
-function 전례문_(ss, 날짜) {
+function 전례문_(ss, 날짜, 탭만) {
   const 찾기 = String(날짜).trim();
+  // 먼저 '전례문 MMDD' 탭을 바로 열어 봄 (탭 30개를 다 읽지 않음)
+  const m = 찾기.match(/^\d{4}-(\d{2})-(\d{2})$/);
+  if (m) {
+    const sh = ss.getSheetByName('전례문 ' + m[1] + m[2]);
+    const o = sh && 전례문읽기_(sh);
+    if (o && o.date === 찾기) return o;
+  }
+  if (탭만) return null;
   for (const sh of 전례문탭들_(ss)) {
     const o = 전례문읽기_(sh);
     if (o && o.date === 찾기) return o;
