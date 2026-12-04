@@ -207,7 +207,7 @@ function render(d){
   var reading=function(id,name,ref,title,body){ if(!lines(body).length) return '';
     nav.push([id,name]);
     return sec(id,name,ref,'<div class="body">'+paras(body)+'</div>'+
-      '<p class="end">주님의 말씀입니다. <b>◎ 하느님, 감사합니다.</b></p>'); };
+      '<p class="end"><i class="om c">○</i>주님의 말씀입니다. <b><i class="om">◎</i>하느님, 감사합니다.</b></p>'); };
   h+=reading('w-r1','제1독서',d['제1독서 출처'],d['제1독서 소제목'],d['제1독서 본문']);
   var st=blocks(d['화답송 본문']), rf=String(d['화답송 후렴']||'').trim();
   if(st.length||rf){ nav.push(['w-ps','화답송']);

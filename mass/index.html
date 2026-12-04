@@ -78,6 +78,8 @@ main{max-width:680px; margin:0 auto; padding:8px 18px 120px}
 .al-a{color:var(--people); font-weight:800}
 .al-c{font-weight:800; margin:0 0 2px}
 .ps .al-c{margin-bottom:8px}
+.mk .g{font-family:"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif; font-style:normal}
+.mk .g.c{font-size:.85em}
 .om{font-family:"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif; display:inline-block; width:1.2em; font-style:normal}
 .om.c{font-size:.85em; width:1.412em; text-align:left}
 .al-v{margin:8px 0; padding-left:1.55em}
@@ -255,7 +257,7 @@ function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp
 function lines(t){return String(t||'').split('\n').map(function(x){return x.trim()}).filter(Boolean)}
 function blocks(t){return String(t||'').split(/\n\s*\n/).map(lines).filter(function(b){return b.length})}
 function h3(t,small){return '<h3 class="h">'+esc(t)+(small?'<small>'+esc(small)+'</small>':'')+'</h3>'}
-function ln(cls,mk,t){return '<p class="ln '+cls+'"><span class="mk">'+mk+'</span><span class="tx">'+esc(t)+'</span></p>'}
+function ln(cls,mk,t){return '<p class="ln '+cls+'"><span class="mk">'+(mk==='○'||mk==='◎'?'<i class="g'+(mk==='○'?' c':'')+'">'+mk+'</i>':mk)+'</span><span class="tx">'+esc(t)+'</span></p>'}
 function who(arr,cls,mk){return arr.map(function(t,i){return ln(i?cls+' c':cls,i?'':mk,t)}).join('')}
 function prayer(title,t){var L=lines(t); if(!L.length) return ''; if(/^아멘\.?$/.test(L[L.length-1])) L.pop();
   return h3(title)+'<div class="blk">'+who(L,'p','✛')+ln('r','◎','아멘.')+'</div>'}
