@@ -1170,8 +1170,16 @@ fitHeight();
 window.addEventListener('resize', fitHeight);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', fitHeight);
 window.addEventListener('pageshow', (e) => {
-  // 뒤로 가기로 예전 화면이 그대로 되살아난 경우(펼친 공지·상담 신청서 등)는 새로 열어 처음 상태로
-  if (e.persisted) { location.reload(); return; }
+  // 뒤로 가기로 예전 화면이 그대로 되살아난 경우(아이폰에서 자주): 새로 고침하지 않고 처음 상태로만 되돌림
+  // (펼친 공지 접기·성당 고르기 닫기·공지 더 보기 되돌리기, 1분 지난 내용이면 뒤에서 새로 받기)
+  if (e.persisted) {
+    document.querySelectorAll('details[open]').forEach((d) => { d.open = false; });
+    if (!$('#chapelPick').hidden && !$('#pickClose').hidden) closePick();
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem(cacheKey()) || 'null'); } catch (err) {}
+    if (cached && cached.updated && Date.now() - Date.parse(cached.updated) < 60 * 1000) render(cached);
+    else load();
+  }
   처음처럼();
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') 처음처럼(); });
