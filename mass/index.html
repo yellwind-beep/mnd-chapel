@@ -78,6 +78,7 @@ main{max-width:680px; margin:0 auto; padding:8px 18px 120px}
 .al-a{color:var(--people); font-weight:800}
 .al-c{font-weight:800; margin:0 0 2px}
 .om{font-family:"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif; display:inline-block; width:1.2em}
+.om.c{font-size:.85em; width:1.412em; text-align:left}
 .al-v{margin:8px 0; padding-left:1.55em}
 .cs-src{font-size:.74em; color:var(--sub); font-weight:600}
 .cs-tx{font-weight:700; color:var(--people)}
@@ -292,7 +293,7 @@ function render(d){
   if(st.length||rf){ w+=h3('화답송',d['화답송 출처'])+'<article class="ps">'+(rf?'<p class="ps-resp"><span>후렴</span>'+esc(rf)+'</p>':'')+
     st.map(function(b){return '<div class="pv">'+b.map(function(p){return '<p>'+esc(p)+'</p>'}).join('')+(rf?'<p class="pr">◎ '+esc(rf)+'</p>':'')+'</div>'}).join('')+'</article>'; }
   if(lines(d['제2독서 본문']).length) w+=h3('제2독서')+reading('제2독서',d['제2독서 출처'],d['제2독서 소제목'],d['제2독서 본문'])+WORD_END;
-  var lent=/사순/.test(d['전례일']||''), T=lent?'그리스도님, 찬미와 영광 받으소서.':'알렐루야.', A0='<span class="om">○</span>'+T, A1='<span class="om">◎</span>'+T, A2=A1;
+  var lent=/사순/.test(d['전례일']||''), T=lent?'그리스도님, 찬미와 영광 받으소서.':'알렐루야.', A0='<span class="om c">○</span>'+T, A1='<span class="om">◎</span>'+T, A2=A1;
   if(lines(d['복음 환호송']).length) w+=h3('복음 환호송',d['복음 환호송 출처'])+'<article class="al"><p class="al-c">'+A0+'</p><p class="al-a">'+A1+'</p><div class="al-v">'+lines(d['복음 환호송']).map(function(p){return '<p>'+esc(p)+'</p>'}).join('')+'</div><p class="al-a">'+A2+'</p></article>';
   var ev=evangelist(d['복음 출처']);
   w+=h3('복음')+'<div class="blk">'+ln('p','✛','주님께서 여러분과 함께.')+ln('r','◎','또한 사제의 영과 함께.')+ln('p','✛',ev?ev+(ev==='요한'?'이':'가')+' 전한 거룩한 복음입니다.':'거룩한 복음입니다.')+'<p class="rub">이마, 입술, 가슴에 십자가를 그으며</p>'+ln('r','◎','주님, 영광 받으소서.')+'</div>'+
