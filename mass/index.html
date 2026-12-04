@@ -77,6 +77,7 @@ main{max-width:680px; margin:0 auto; padding:8px 18px 120px}
 .pv .pr{color:var(--people); font-weight:700; margin-top:6px; font-size:.92em}
 .al-a{color:var(--people); font-weight:800}
 .al-c{font-weight:800; margin:0 0 2px}
+.ps .al-c{margin-bottom:8px}
 .om{font-family:"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif; display:inline-block; width:1.2em}
 .om.c{font-size:.85em; width:1.412em; text-align:left}
 .al-v{margin:8px 0; padding-left:1.55em}
@@ -290,7 +291,7 @@ function render(d){
   var w='';
   w+=h3('제1독서')+reading('제1독서',d['제1독서 출처'],d['제1독서 소제목'],d['제1독서 본문'])+WORD_END;
   var st=blocks(d['화답송 본문']), rf=String(d['화답송 후렴']||'').trim();
-  if(st.length||rf){ w+=h3('화답송',d['화답송 출처'])+'<article class="ps">'+(rf?'<p class="ps-resp"><span>후렴</span>'+esc(rf)+'</p>':'')+
+  if(st.length||rf){ w+=h3('화답송',d['화답송 출처'])+'<article class="ps">'+(rf?'<p class="al-c"><span class="om c">○</span>'+esc(rf)+'</p><p class="ps-resp"><span>후렴</span>'+esc(rf)+'</p>':'')+
     st.map(function(b){return '<div class="pv">'+b.map(function(p){return '<p>'+esc(p)+'</p>'}).join('')+(rf?'<p class="pr">◎ '+esc(rf)+'</p>':'')+'</div>'}).join('')+'</article>'; }
   if(lines(d['제2독서 본문']).length) w+=h3('제2독서')+reading('제2독서',d['제2독서 출처'],d['제2독서 소제목'],d['제2독서 본문'])+WORD_END;
   var lent=/사순/.test(d['전례일']||''), T=lent?'그리스도님, 찬미와 영광 받으소서.':'알렐루야.', A0='<span class="om c">○</span>'+T, A1='<span class="om">◎</span>'+T, A2=A1;

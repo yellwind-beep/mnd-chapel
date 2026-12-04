@@ -211,7 +211,7 @@ function render(d){
   h+=reading('w-r1','제1독서',d['제1독서 출처'],d['제1독서 소제목'],d['제1독서 본문']);
   var st=blocks(d['화답송 본문']), rf=String(d['화답송 후렴']||'').trim();
   if(st.length||rf){ nav.push(['w-ps','화답송']);
-    h+=sec('w-ps','화답송',d['화답송 출처'],(rf?'<p class="resp"><small>후렴</small>'+esc(rf)+'</p>':'')+
+    h+=sec('w-ps','화답송',d['화답송 출처'],(rf?'<p class="al-c"><span class="om c">○</span>'+esc(rf)+'</p><p class="resp"><small>후렴</small>'+esc(rf)+'</p>':'')+
       st.map(function(b){return '<div class="st">'+b.map(function(p){return '<p>'+esc(p)+'</p>'}).join('')+(rf?'<p class="r">◎ '+esc(rf)+'</p>':'')+'</div>'}).join('')); }
   h+=reading('w-r2','제2독서',d['제2독서 출처'],d['제2독서 소제목'],d['제2독서 본문']);
   /* 복음 환호송: 알렐루야(사순 시기에는 알렐루야 없이 구절만) */
