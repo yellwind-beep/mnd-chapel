@@ -85,6 +85,8 @@ main{max-width:640px; margin:0 auto; padding:6px max(16px,env(safe-area-inset-ri
 
 /* 화답송 */
 .resp{font:700 1em/1.7 var(--read); color:var(--people); background:var(--people-soft); border-radius:12px; padding:11px 14px}
+.al-c{font:700 1em/1.7 var(--read); margin:0 0 8px}
+.al-c b{display:inline-block; font:700 .62em/1.4 var(--sans); letter-spacing:.08em; color:var(--sub); border:1px solid currentColor; border-radius:99px; padding:1px 8px; margin-right:8px; vertical-align:middle}
 .resp small{display:block; font:700 .72em/1.4 var(--sans); letter-spacing:.12em; color:var(--sub); margin-bottom:2px}
 .st{font-family:var(--read); font-weight:500; line-height:1.85; padding-top:14px; margin-top:14px; border-top:1px dashed var(--line)}
 .st .r{margin-top:6px; color:var(--people); font-weight:700; font-size:.92em}
@@ -215,7 +217,7 @@ function render(d){
   var acL=lines(d['복음 환호송']).filter(function(p){return !/^◎?\s*알렐루야[.!]?$/.test(p)});
   if(acL.length){ nav.push(['w-ac','복음 환호송']);
     var lent=/사순|성주간|성금요일|성토요일/.test(String(d['전례일']||'')), al=lent?'':'알렐루야.';
-    h+=sec('w-ac','복음 환호송',d['복음 환호송 출처'],(al?'<p class="resp"><small>후렴</small>'+al+'</p>':'')+
+    h+=sec('w-ac','복음 환호송',d['복음 환호송 출처'],(al?'<p class="al-c"><b>해설</b>'+al+'</p><p class="resp"><small>후렴</small>'+al+'</p>':'')+
       '<div class="st">'+acL.map(function(p){return '<p>'+esc(p)+'</p>'}).join('')+(al?'<p class="r">◎ '+al+'</p>':'')+'</div>'); }
   if(lines(d['복음 본문']).length){ nav.push(['w-gs','복음']); var ev=evangelist(d['복음 출처']);
     h+=sec('w-gs','복음',d['복음 출처'],(ev?'<p class="acc" style="color:var(--sub);font-weight:600">'+esc(ev)+' 전한 거룩한 복음입니다.</p>':'')+
