@@ -290,7 +290,7 @@ function render(d){
   if(st.length||rf){ w+=h3('화답송',d['화답송 출처'])+'<article class="ps">'+(rf?'<p class="ps-resp"><span>후렴</span>'+esc(rf)+'</p>':'')+
     st.map(function(b){return '<div class="pv">'+b.map(function(p){return '<p>'+esc(p)+'</p>'}).join('')+(rf?'<p class="pr">◎ '+esc(rf)+'</p>':'')+'</div>'}).join('')+'</article>'; }
   if(lines(d['제2독서 본문']).length) w+=h3('제2독서')+reading('제2독서',d['제2독서 출처'],d['제2독서 소제목'],d['제2독서 본문'])+WORD_END;
-  var lent=/사순/.test(d['전례일']||''), A1=lent?'◎ 그리스도님, 찬미와 영광 받으소서.':'◎ 알렐루야, 알렐루야.', A2=lent?'◎ 그리스도님, 찬미와 영광 받으소서.':'◎ 알렐루야.';
+  var lent=/사순/.test(d['전례일']||''), A1=lent?'◎ 그리스도님, 찬미와 영광 받으소서.':'◎ 알렐루야.', A2=lent?'◎ 그리스도님, 찬미와 영광 받으소서.':'◎ 알렐루야.';
   if(lines(d['복음 환호송']).length) w+=h3('복음 환호송',d['복음 환호송 출처'])+'<article class="al"><p class="al-a">'+A1+'</p><div class="al-v">'+lines(d['복음 환호송']).map(function(p){return '<p>'+esc(p)+'</p>'}).join('')+'</div><p class="al-a">'+A2+'</p></article>';
   var ev=evangelist(d['복음 출처']);
   w+=h3('복음')+'<div class="blk">'+ln('p','✛','주님께서 여러분과 함께.')+ln('r','◎','또한 사제의 영과 함께.')+ln('p','✛',ev?ev+(ev==='요한'?'이':'가')+' 전한 거룩한 복음입니다.':'거룩한 복음입니다.')+'<p class="rub">이마, 입술, 가슴에 십자가를 그으며</p>'+ln('r','◎','주님, 영광 받으소서.')+'</div>'+
