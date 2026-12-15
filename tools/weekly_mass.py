@@ -1,0 +1,72 @@
+"""매주 월요일 자동: 앞으로 올 주일 2개의 배포용 미사 자료(반주·반주없음, 보편지향기도 4개)를 만들어 앱에 올릴 준비를 합니다.
+미사곡없음 판은 publish_mass.py 가 함께 만듭니다. 이미 올라간 주일은 건너뜁니다(--force 로 다시 만들기).
+
+  python3 tools/weekly_mass.py            # 오늘(한국 시간) 기준 다음 주일 2개
+  python3 tools/weekly_mass.py 2026-12-27 2027-01-03 [--force]
+그다음: git add files && git commit && git push
+"""
+import datetime, json, os, subprocess, sys, urllib.request, zipfile, shutil, glob
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+W = '/home/claude/work'
+TPL = '/mnt/user-data/outputs/artifacts/mass'
+API = 'https://script.google.com/macros/s/AKfycbx-gFHU_phfT2KEgMIQEc4lPIZOSdz-cL_owQ6GxwQPAzwPcaYzNXo9fV_eUXAQ2n99/exec?mass='
+
+
+def setup():
+    if os.path.exists(f'{W}/run_week.py') and os.path.exists(f'{TPL}/project/deck.css'): return
+    tmp = '/tmp/mass_toolkit_src'; shutil.rmtree(tmp, ignore_errors=True)
+    zipfile.ZipFile(f'{ROOT}/tools/mass_toolkit/mass_toolkit.zip').extractall(tmp)
+    os.makedirs(W, exist_ok=True)
+    for n in os.listdir(tmp):
+        if n == 'mass': continue
+        s, d = f'{tmp}/{n}', f'{W}/{n}'
+        shutil.copytree(s, d, dirs_exist_ok=True) if os.path.isdir(s) else shutil.copy(s, d)
+    shutil.rmtree(TPL, ignore_errors=True); shutil.copytree(f'{tmp}/mass', TPL)
+    for d in ('sheet', 'art'): os.makedirs(f'{W}/{d}', exist_ok=True)
+    shutil.rmtree(f'{W}/un', ignore_errors=True); zipfile.ZipFile(f'{W}/orig.pptx').extractall(f'{W}/un')
+
+
+def sundays():
+    today = (datetime.datetime.utcnow() + datetime.timedelta(hours=9)).date()
+    first = today + datetime.timedelta(days=(6 - today.weekday()) or 7)
+    return [first, first + datetime.timedelta(days=7)]
+
+
+def published():
+    try: return {x['date'] for x in json.load(open(f'{ROOT}/files/list.json'))}
+    except Exception: return set()
+
+
+def build(day):
+    iso = day.isoformat(); mmdd = day.strftime('%m%d')
+    m = json.load(urllib.request.urlopen(API + iso, timeout=90)).get('mass')
+    if not m: return f'{iso}: 시트에 전례문 탭이 아직 없어 기다립니다'
+    need = ['전례일', '시기 색', '입당송', '본기도', '제1독서 본문', '화답송 후렴', '화답송 본문', '복음 환호송', '복음 본문', '보편 지향 기도', '예물 기도', '영성체송', '영성체 후 기도']
+    miss = [k for k in need if not str(m.get(k, '')).strip() or '……' in str(m.get(k, ''))]
+    if miss: return f'{iso}: 시트에 아직 없는 항목({", ".join(miss)})이 있어 기다립니다 — 다음 주 월요일에 다시 만듭니다'
+    rows = [['항목', '내용']] + [[k, v] for k, v in m.items() if k not in ('date', 'nav')]
+    sheet = f'{W}/sheet/{mmdd}.json'; json.dump(rows, open(sheet, 'w'), ensure_ascii=False)
+    title = m['전례일'].strip()
+    out = f'{W}/out/{mmdd} {title}'; shutil.rmtree(out, ignore_errors=True)
+    run = lambda *a: subprocess.run(list(a), cwd=W, check=True, stdout=subprocess.DEVNULL)
+    run('python3', 'run_week.py', sheet, out)
+    for ver, nm in (('a', '반주없음'), ('h', '반주')):
+        run('python3', 'add4.py', f'art/x{mmdd}{ver}', sheet)        # 보편지향기도 2·4 넣기
+        base = f'{out}/{mmdd} {title} {nm}'
+        run('python3', 'render_pdf.py', f'art/x{mmdd}{ver}', base + '.pdf')
+        run('python3', 'html2pptx.py', f'art/x{mmdd}{ver}', base + '.pptx', '1600')
+    subprocess.run(['python3', f'{ROOT}/tools/publish_mass.py', out], check=True)
+    return f'{iso}: {title} 올림 준비 끝'
+
+
+if __name__ == '__main__':
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    days = [datetime.date.fromisoformat(a) for a in args] or sundays()
+    done = published(); setup(); log = []
+    for d in days:
+        if d.isoformat() in done and '--force' not in sys.argv: log.append(f'{d}: 이미 올라가 있어 건너뜀'); continue
+        try: log.append(build(d))
+        except SystemExit as e: log.append(f'{d}: 멈춤 — {e}')
+        except Exception as e: log.append(f'{d}: 실패 — {e}')
+    print('\n'.join(log))
