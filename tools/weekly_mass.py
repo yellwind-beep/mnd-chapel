@@ -23,6 +23,7 @@ def setup():
         s, d = f'{tmp}/{n}', f'{W}/{n}'
         shutil.copytree(s, d, dirs_exist_ok=True) if os.path.isdir(s) else shutil.copy(s, d)
     shutil.rmtree(TPL, ignore_errors=True); shutil.copytree(f'{tmp}/mass', TPL)
+    if not glob.glob(f'{W}/eng/자비송_*.png'): raise SystemExit('멈춤: 악보 그림 파일을 풀지 못했습니다')
     for d in ('sheet', 'art'): os.makedirs(f'{W}/{d}', exist_ok=True)
     shutil.rmtree(f'{W}/un', ignore_errors=True); zipfile.ZipFile(f'{W}/orig.pptx').extractall(f'{W}/un')
 
