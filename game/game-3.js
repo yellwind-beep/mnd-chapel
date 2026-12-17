@@ -69,6 +69,7 @@ let gs = null;
 const freshGS = () => ({ step: 'arrive', hp: 4, faith: 5, com: 3, cards: [], f: {}, side: {}, disc: {}, met: {}, q: { goat: 0, water: 0 }, pan: {}, time: 0, tut: 0, pos: null, done: false, tips: {}, aff: {}, hs: {}, seen: {}, talked: {}, mat: { hair: 0, thread: 0, leather: 0 }, ws: 0, wsStars: [], ng: 0, inv: {}, picked: {}, gifted: {}, traded: {}, letters: [], wear: {}, deco: [null, null, null, null], museum: {} });
 function norm(g) { const f = freshGS(); for (const k of Object.keys(f)) if (g[k] === undefined) g[k] = f[k]; g.mat = Object.assign({ hair: 0, thread: 0, leather: 0 }, g.mat); return g; }
 const META_K = SAVE + '-meta';
+const NEXT_URL = () => (/^\/game/.test(location.pathname) ? '/game/derbe/' + location.search : 'https://claude.ai/artifact/Ru46c1KvrEvqWeAwi5nbFf');
 const meta = () => { try { return Object.assign({ clears: 0, titles: {} }, JSON.parse(localStorage.getItem(META_K) || '{}')); } catch (e) { return { clears: 0, titles: {} }; } };
 const saveMeta = (m) => { try { localStorage.setItem(META_K, JSON.stringify(m)); } catch (e) {} };
 
@@ -382,8 +383,9 @@ function frontTarget() {
   if (f) return { feat: f };
   return null;
 }
-function nearbyTarget() { const ft = frontTarget(); if (ft && !ft.feat) return ft; for (let d = 0; d < 4; d++) { const o = entAt(P0.x + D[d][0], P0.y + D[d][1], P0); if (o && talkable(o)) return o; } return ft; }
-const talkable = (o) => o && o.vis && !!TALK[o.id] && !(o.id.startsWith('s'));
+const GENERIC = /^(wall|tree|fence|rock|barley|wheat|temple|gate|khan)$/;
+function nearbyTarget() { const ft = frontTarget(); if (ft && (!ft.feat || !GENERIC.test(ft.feat))) return ft; for (let d = 0; d < 4; d++) { const o = entAt(P0.x + D[d][0], P0.y + D[d][1], P0); if (o && talkable(o)) return o; } return ft; }
+const talkable = (o) => o && o.vis && !!TALK[o.id] && !/^s\d$/.test(o.id);
 function actionPress() {
   if (ovl.classList.contains('show')) return;
   if (dlg.classList.contains('show')) { const ae = document.activeElement; if (ae && ae.tagName === 'BUTTON' && dch.contains(ae)) { ae.click(); return; } advance(); return; }
@@ -1376,7 +1378,7 @@ function endScreen() {
   const nd = Object.keys(gs.disc || {}).length, mins = Math.max(1, Math.round((gs.time || 0) / 60));
   const TITLE = f.stone === 0 ? '방패가 된 사람' : f.stone === 1 ? '사람을 부른 사람' : f.frozen ? '얼어붙었다 다시 선 사람' : '숨어서 지켜본 사람';
   const nq = (gs.q && gs.q.goat === 3 ? 1 : 0) + (gs.q && gs.q.water === 3 ? 1 : 0);
-  const M = meta(); if (!gs.f.metaSaved) { gs.f.metaSaved = 1; M.clears++; M.titles[TITLE] = 1;
+  const M = meta(); if (!gs.f.metaSaved) { gs.f.metaSaved = 1; M.clears++; M.titles[TITLE] = 1; M.me = gs.me;
     const own = Object.keys(gs.inv || {}); M.carry = { tokens: own.filter((k) => IT[k].c === 'token'), wear: own.filter((k) => IT[k].c === 'wear'), city: 'lystra' };
     const best = Object.entries(gs.aff || {}).filter(([k]) => LETTER[k]).sort((a, b) => b[1] - a[1])[0]; if (best) M.letter = { from: PEOPLE[best[0]][0], text: fill(`{n}, 리스트라를 떠난 지 얼마나 되었나요? 당신이 다녀간 뒤로 이 도시가 조금 달라졌어요. 언제든 다시 들러 주세요. 같이 나눈 이야기를 잊지 않을게요.`), read: false };
     saveMeta(M); save(); }
@@ -1396,7 +1398,8 @@ function endScreen() {
     const tc = el('div', 'chipsT'); ALLT.forEach((t) => tc.appendChild(el('span', M.titles[t] ? '' : 'off', M.titles[t] ? t : '???'))); box.appendChild(el('div', 'mut', `모은 칭호 ${ALLT.filter((t) => M.titles[t]).length} / 4 · 다른 선택으로 다시 걸어 보세요`)).style.textAlign = 'center'; box.appendChild(tc);
     box.appendChild(el('p', '', monologue())).style.cssText = "font-family:'Noto Serif KR',serif;line-height:1.8";
     if (!f.timothy) box.appendChild(el('p', 'mut', '숨은 이야기를 놓쳤어요. 마을 동쪽 집 앞의 세 사람을 찾아보세요.'));
-    box.appendChild(el('div', 'note', '다음 이야기: 데르베 (준비 중)')).style.cssText += ';text-align:center;border:1px dashed var(--gold)';
+    const nx = el('a', 'btn', '다음 이야기: 데르베 편으로 →'); nx.href = NEXT_URL(); nx.target = /^\/game/.test(location.pathname) ? '_self' : '_blank'; nx.style.cssText = 'display:flex;align-items:center;justify-content:center;text-decoration:none'; box.appendChild(nx);
+    box.appendChild(el('p', 'mut', '같은 캐릭터와 순례의 징표, 차림새, 기억 상자를 이어서 가져가요.')).style.cssText = 'font-size:13px;text-align:center';
     box.appendChild(el('p', 'mut', '말씀: 사도행전 14,8-20 · 16,1-3 · 2티모테오서 1,5')).style.cssText = 'font-size:12px;text-align:center';
     const msg = el('p', 'mut', ''); msg.setAttribute('role', 'status'); msg.style.textAlign = 'center';
     const a = el('button', 'btn', '결과 복사하기'); a.onclick = async () => { try { await navigator.clipboard.writeText(text); msg.textContent = '복사했습니다. 동기에게 붙여 넣어 보내 보세요.'; } catch (e) { msg.textContent = '복사가 막혀 있어요. 화면을 캡처해 보내 주세요.'; } };
@@ -1559,6 +1562,7 @@ async function title() {
     const W = DATA.WORDS[daySeed() % DATA.WORDS.length]; box.appendChild(el('p', '', `오늘의 말씀 · ${W[1]} (${W[0]})`)).style.cssText = "font-family:'Noto Serif KR',serif;font-size:13px;color:#ffe2a8";
     if (SEASON) box.appendChild(el('div', 'mut', SEASON.msg)).style.cssText = 'font-size:13px;color:var(--gold)';
     if (M.letter && !M.letter.read) { const lb = el('button', 'btn ghost', `✉ ${M.letter.from}에게서 편지가 와 있어요`); lb.onclick = () => { const p2 = el('div', 'journal'); p2.appendChild(el('h3', '', M.letter.from + '의 편지')); p2.appendChild(el('p', '', M.letter.text)).style.margin = '0'; lb.replaceWith(p2); M.letter.read = true; saveMeta(M); }; box.appendChild(lb); }
+    if (M.me) { const dl = el('a', 'btn ghost', '데르베 편 이어서 하기 →'); dl.href = NEXT_URL(); dl.target = /^\/game/.test(location.pathname) ? '_self' : '_blank'; dl.style.cssText = 'display:flex;align-items:center;justify-content:center;text-decoration:none'; box.appendChild(dl); }
     if (M.clears) { const ALLT = ['방패가 된 사람', '사람을 부른 사람', '숨어서 지켜본 사람', '얼어붙었다 다시 선 사람']; box.appendChild(el('div', 'mut', `걸어 본 여정 ${M.clears}번 · 모은 칭호 ${ALLT.filter((t) => M.titles[t]).length} / 4`)).style.cssText = 'font-size:13px;color:var(--gold)'; const tc = el('div', 'chipsT'); tc.style.justifyContent = 'flex-start'; ALLT.forEach((t) => tc.appendChild(el('span', M.titles[t] ? '' : 'off', M.titles[t] ? t : '???'))); box.appendChild(tc); }
     if (can) { const a = el('button', 'btn', '이어서 하기'); a.onclick = () => close('cont'); box.appendChild(a); }
     const b = el('button', can ? 'btn ghost' : 'btn', can ? '처음부터 시작' : '여정 시작하기'); b.onclick = () => close('new'); box.appendChild(b);
