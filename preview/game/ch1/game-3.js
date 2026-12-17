@@ -10,10 +10,10 @@ const SAVE = 'paul-lystra-rpg-v1';
 
 /* ---------- 장면 데이터 (장면 표 1-11 ~ 1-14) ---------- */
 const SC = {
-  '1-11': { type: '도시 미션', text: '나면서부터 걷지 못한 사람이 바오로의 말을 듣고 있다. 바오로가 그를 유심히 바라본다.', ch: [['그를 부축할 준비를 한다', '믿음 +1'], ['주변 사람들을 물러서게 한다', '없음'], ['바오로에게 무엇을 보는지 묻는다', '믿음 +1']], bible: '바오로가 일어서라고 큰 소리로 말하자 그가 벌떡 일어나 걷기 시작했다.', cite: '사도 14,8-10' },
-  '1-12': { type: '웃음', text: '군중이 리카오니아 말로 외친다. 바르나바를 제우스, 말을 도맡은 바오로를 헤르메스라 부른다. 제우스 신전 사제가 황소와 화환을 끌고 온다.', ch: [['황소를 끌고 가는 사제를 막는다', '체력 -1(황소에게 밀림)'], ['옷을 찢으며 외치는 바오로를 돕는다', '믿음 +1'], ['얼떨결에 화환을 받아 든다', '믿음 -1(바르나바의 눈총)']], bible: '두 사람은 옷을 찢고 군중 속으로 뛰어들어 자신들도 같은 사람이라며 겨우 제사를 말렸다.', cite: '사도 14,11-18' },
-  '1-13': { type: '끊는 지점', text: '안티오키아와 이코니온에서 온 유다인들이 군중을 설득한다. 어제 바오로를 신이라 부르던 사람들이 돌을 든다.', ch: [['바오로 앞을 막아선다', '체력 -3'], ['사람들을 부르러 달려간다', '체력 -1'], ['바르나바를 붙잡고 숨는다', '믿음 -1']], bible: '사람들이 바오로를 돌로 치고, 죽은 줄 알고 도시 밖으로 끌어냈다.', cite: '사도 14,19' },
-  '1-14': { type: '이야기', text: '제자들이 쓰러진 바오로를 둘러싸고 있다. 그때 바오로가 일어나 다시 도시로 걸어 들어간다. 나는 그 뒷모습을 오래 바라본다.', ch: [['그를 따라 도시로 들어간다', '믿음 +2'], ['상처를 싸매 준다', '체력 -1 · 믿음 +1'], ['아무 말 없이 곁에 앉는다', '믿음 +1']], bible: '제자들이 둘러서자 바오로는 일어나 도시로 들어갔고, 이튿날 데르베로 떠났다.', cite: '사도 14,20' }
+  '1-11': { type: '도시 미션', text: '나면서부터 걷지 못한 사람이 바오로의 말을 듣고 있다. 바오로가 그를 유심히 바라본다.', ch: [['그를 부축할 준비를 한다', '믿음 +1'], ['주변 사람들을 물러서게 한다', '없음'], ['바오로에게 무엇을 보는지 묻는다', '믿음 +1']], bible: '“두 발로 똑바로 일어서시오.” 하고 큰 소리로 말하였다. 그러자 그가 벌떡 일어나 걷기 시작하였다.', cite: '사도 14,10' },
+  '1-12': { type: '웃음', text: '군중이 리카오니아 말로 외친다. 바르나바를 제우스, 말을 도맡은 바오로를 헤르메스라 부른다. 제우스 신전 사제가 황소와 화환을 끌고 온다.', ch: [['황소를 끌고 가는 사제를 막는다', '체력 -1(황소에게 밀림)'], ['옷을 찢으며 외치는 바오로를 돕는다', '믿음 +1'], ['얼떨결에 화환을 받아 든다', '믿음 -1(바르나바의 눈총)']], bible: '바르나바와 바오로 두 사도는 그 말을 듣고서 자기들의 옷을 찢고 군중 속으로 뛰어들어 소리를 지르며 말하였다. “여러분, 왜 이런 짓을 하십니까? 우리도 여러분과 똑같은 사람입니다. …”', cite: '사도 14,14-15' },
+  '1-13': { type: '끊는 지점', text: '안티오키아와 이코니온에서 온 유다인들이 군중을 설득한다. 어제 바오로를 신이라 부르던 사람들이 돌을 든다.', ch: [['바오로 앞을 막아선다', '체력 -3'], ['사람들을 부르러 달려간다', '체력 -1'], ['바르나바를 붙잡고 숨는다', '믿음 -1']], bible: '그런데 안티오키아와 이코니온에서 유다인들이 몰려와 군중을 설득하고 바오로에게 돌을 던졌다. 그리고 그가 죽은 줄로 생각하고 도시 밖으로 끌어내다 버렸다.', cite: '사도 14,19' },
+  '1-14': { type: '이야기', text: '제자들이 쓰러진 바오로를 둘러싸고 있다. 그때 바오로가 일어나 다시 도시로 걸어 들어간다. 나는 그 뒷모습을 오래 바라본다.', ch: [['그를 따라 도시로 들어간다', '믿음 +2'], ['상처를 싸매 준다', '체력 -1 · 믿음 +1'], ['아무 말 없이 곁에 앉는다', '믿음 +1']], bible: '그러나 제자들이 둘러싸자 그는 일어나 도시 안으로 들어갔다. 이튿날 그는 바르나바와 함께 데르베로 떠나갔다.', cite: '사도 14,20' }
 };
 const CARDS = {
   '1-11': { title: '일어선 사람', cite: '사도 14,8-10', sum: '나면서부터 걷지 못하던 사람이 바오로의 말에 벌떡 일어나 걸었다.', pray: '주님, 제 곁에서 일어서지 못하는 이를 보게 하소서.' },
@@ -714,7 +714,7 @@ function setWorld(step) {
   gs.step = step;
   for (const e of ents) { e.ghost = false; e.lying = false; e.mark = false; e.path = []; e.bub = null; e.paused = 0; }
   const f = gs.f;
-  E.crip.sp = f.healed ? SPEC.crip : SPEC.cripSit;
+  E.crip.sp = f.healed ? SPEC.crip : SPEC.cripSit; E.crip.name = f.healed ? '일어선 사람' : '걷지 못하는 사람';
   E.crip.wander = f.healed ? [11, 9, 24, 15] : null;
   P0.sp = (f.zeus === 2 && !gs.side.kidW && step === 'free') ? SPEC.meW : SPEC.me;
   E.kid.sp = gs.side.kidW ? SPEC.kidW : SPEC.kid;
@@ -921,16 +921,19 @@ const ECON = {
   opts(pid, o) {
     for (let i = o.length - 1; i >= 0; i--) if (['gift', 'trade', 'museum'].includes(o[i][0])) o.splice(i, 1);
     if (!gs || gs.step !== 'free' || gs.f.dinner || gs.f.meal) return; this.init();
-    if (LR.teach && LR.teach[pid]) this.learn(LR.teach[pid]);
     const a = LR.ask[pid]; if (a && gs.asked[pid] !== 2 && (!a.need || gs.heard[a.ans])) o.unshift(['econ:ask', '고민 들어 주기']);
   },
-  async talk(o, pid) { if (!gs || gs.step !== 'free' || gs.f.dinner || gs.f.meal || !LR.talk || !LR.talk[pid]) return false; await say(o, LR.talk[pid]); return true; },
+  async talk(o, pid) { if (!gs || gs.step !== 'free' || gs.f.dinner || gs.f.meal) return false; this.init(); const tk = LR.teach && LR.teach[pid];
+    if (tk && !gs.heard[tk] && LR.teachLine && LR.teachLine[pid]) { await say(o, LR.teachLine[pid]); this.learn(tk); return true; }
+    if (!LR.talk || !LR.talk[pid]) return false; await say(o, LR.talk[pid]); return true; },
   async act(sel, o, pid) { if (sel === 'econ:ask') return this.askFlow(o, pid); },
-  pickWord(title, sub) {
+  pickWord(title, sub, wrong = []) {
     return overlay((box, close) => {
       box.appendChild(el('div', 'mut', '들은 말씀 건네기')).style.cssText = 'color:var(--gold);font-weight:700';
       box.appendChild(el('h2', '', title)).style.fontSize = '19px'; if (sub) box.appendChild(el('p', 'mut', sub));
-      Object.keys(LR.heard).filter((k) => gs.heard[k]).forEach((k) => { const [t, full, c] = LR.heard[k]; const b = el('button', 'wcard'); b.appendChild(el('b', '', t)); b.appendChild(el('span', '', full)); b.appendChild(el('small', '', c)); b.onclick = () => close(k); box.appendChild(b); });
+      const top = el('button', 'btn ghost', '다음에 하기'); top.style.minHeight = '40px'; top.onclick = () => close(null); box.appendChild(top);
+      if (wrong.length) box.appendChild(el('p', 'mut', '흐리게 보이는 말씀은 이미 건네 본 말씀이에요.')).style.fontSize = '13px';
+      Object.keys(LR.heard).filter((k) => gs.heard[k]).forEach((k) => { const [t, full, c] = LR.heard[k]; const b = el('button', 'wcard' + (wrong.includes(k) ? ' no' : '')); b.appendChild(el('b', '', t)); b.appendChild(el('span', '', full)); b.appendChild(el('small', '', c)); b.onclick = () => close(k); box.appendChild(b); });
       const c = el('button', 'btn ghost', '조금 더 생각해 보기'); c.onclick = () => close(null); box.appendChild(c);
     });
   },
@@ -938,19 +941,18 @@ const ECON = {
     const a = LR.ask[pid]; this.init();
     if (!gs.asked[pid]) { gs.asked[pid] = 1; }
     window.__askPid = pid; await say(o, a.q); hideDlg();
-    let tries = 0;
-    for (;;) {
-      const k = await this.pickWord(`${nmOf(pid)}에게 어떤 말씀을 건넬까요?`, `“${a.q.length > 46 ? a.q.slice(0, 44) + '…' : a.q}”`);
-      if (!k) { await say(o, '…천천히 생각해 보고 다시 와 주시오.'); return; }
-      const [, full, cite] = LR.heard[k];
-      await say('me', `${full} (${cite})`);
-      if (k === a.ans) {
-        gs.asked[pid] = 2; await say(o, a.good, 'joy'); affUp(pid, 1); apply(tries ? { com: 1 } : { com: 1, faith: 1 }); sfx.card(); spark(o.px + 8, o.py, 18, '#f7d27a');
-        toast(`말씀 나눔 ${this.solved()}/${this.total()} · ${nmOf(pid)}`, 3); if (a.after) await say(o, a.after); hideDlg(); save(); return;
-      }
-      tries++; await say(o, a.bad || '음…. 좋은 말씀이지만, 내 물음에 대한 답은 아닌 것 같소.', 'sad');
-      await say(null, '(힌트) ' + a.hint); hideDlg();
+    gs.wrong = gs.wrong || {}; const W = gs.wrong[pid] = gs.wrong[pid] || [];
+    const k = await this.pickWord(`${nmOf(pid)}에게 어떤 말씀을 건넬까요?`, `“${a.q.length > 46 ? a.q.slice(0, 44) + '…' : a.q}”`, W);
+    if (!k) { await say(o, '…천천히 생각해 보고 다시 와 주시오.'); return; }
+    const [, full, cite] = LR.heard[k];
+    await say('me', `${full} (${cite})`);
+    if (k === a.ans) {
+      gs.asked[pid] = 2; await say(o, a.good, 'joy'); affUp(pid, 1); apply(W.length ? { com: 1 } : { com: 1, faith: 1 }); sfx.card(); spark(o.px + 8, o.py, 18, '#f7d27a');
+      toast(`말씀 나눔 ${this.solved()}/${this.total()} · ${nmOf(pid)}`, 3); if (a.after) await say(o, a.after); hideDlg(); save(); return;
     }
+    if (!W.includes(k)) W.push(k);
+    await say(o, a.bad || '음…. 좋은 말씀이지만, 내 물음에 대한 답은 아닌 것 같소.', 'sad');
+    await say(null, '(힌트) ' + a.hint + ' 생각나면 다시 말을 걸어 보세요.'); hideDlg(); save();
   },
   draw(tnow) {
     if (!gs || gs.step !== 'free' || gs.f.dinner || gs.f.meal || view.title) return; const bob = Math.round(Math.sin(tnow * 3) * 1.5);
@@ -959,6 +961,18 @@ const ECON = {
   journal(L) { const s = this.solved(); if (s) L.push(`오늘 들은 말씀으로 ${s}명의 물음에 답했다. ${Object.keys(LR.ask).filter((k) => gs.asked[k] === 2).map((k) => nmOf(k)).join(', ')}.`); },
   confirmNote(box) { const p = this.pending(); if (!p.length) return; const x = el('p', '', `아직 물음에 답하지 못한 사람: ${p.map((k) => nmOf(k)).join(', ')}. 저녁 이야기 나눔에는 말씀을 나눈 사람들이 함께 와요.`); x.style.cssText = 'font-size:14px;color:#ffe2a8'; box.appendChild(x); },
   async shopFlow() { await say(null, (LOOK.stall || ['좌판이다.'])[0]); },
+  review(n) {
+    let M; try { M = meta(); } catch (e) { return []; } const CITY = { lystra: '리스트라', derbe: '데르베', antioch: '피시디아 안티오키아', return: '시리아 안티오키아' };
+    const pool = []; for (const [ep, ws] of Object.entries(M.heard || {})) { if (ep === EC.ep) continue; for (const [k, w] of Object.entries(ws)) pool.push([ep, k, w]); }
+    if (pool.length < 3) return [];
+    const seed = Math.floor(Date.now() / 864e5) + (gs.time | 0), pick = pool.map((x, i) => [x, dh(seed, i * 5 + 1)]).sort((a, b) => a[1] - b[1]).map((x) => x[0]).slice(0, n);
+    return pick.map(([ep, k, [t, full, c]], i) => {
+      const others = pool.filter((x) => x[2][0] !== t).map((x) => x[2][0]).sort((a, b) => dh(seed + i, a.length) - dh(seed + i, b.length)).slice(0, 2);
+      if (full.includes(t) && others.length === 2) return { review: true, q: `지난 길 복습 · ${CITY[ep]}에서 들은 말씀이에요. 빈칸에 들어갈 말은?\n“${full.replace(t, '＿＿＿＿')}”`, o: [t, ...others], why: `“${full}”`, c };
+      const cs = [...new Set(pool.map((x) => x[2][2]).filter((x) => x !== c))].slice(0, 2);
+      return { review: true, q: `지난 길 복습 · 이 말씀은 어디에 나오나요?\n“${full}”`, o: [c, ...cs], why: `${CITY[ep]}에서 들은 말씀이에요.`, c };
+    });
+  },
   noteTab(body) {
     this.init(); const n = el('div', 'note'); n.appendChild(el('div', '', `들은 말씀 ${this.heard()} / ${Object.keys(LR.heard).length}`)).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px';
     for (const [k, [t, full, c]] of Object.entries(LR.heard)) { const w = el('div', 'wcard' + (gs.heard[k] ? '' : ' no')); w.style.marginBottom = '6px'; if (gs.heard[k]) { w.appendChild(el('b', '', t)); w.appendChild(el('span', '', full)); w.appendChild(el('small', '', c)); } else { w.appendChild(el('b', '', '아직 듣지 못한 말씀')); w.appendChild(el('small', '', '이야기 속에서, 또는 누군가에게서 듣게 돼요')); } n.appendChild(w); }
@@ -967,10 +981,18 @@ const ECON = {
     for (const k of Object.keys(LR.ask)) { const st = gs.asked[k] || 0, it = el('div', 'it' + (st === 2 ? '' : ' off')); it.appendChild(el('span', 'dot')); const d = el('div'); d.appendChild(el('b', '', nmOf(k) + ' ')); d.appendChild(el('span', '', st === 2 ? '말씀을 나눴어요' : gs.step === 'free' ? (LR.ask[k].need && !gs.heard[LR.ask[k].ans] ? '먼저 들어야 할 말씀이 있어요' : '물음이 있어요') : '자유 시간에 만날 수 있어요')); it.appendChild(d); l.appendChild(it); }
     a.appendChild(l); body.appendChild(a);
   },
+  saveHeard() { try { const M = meta(); M.heard = M.heard || {}; const o = {}; for (const k of Object.keys(LR.heard)) if (gs.heard && gs.heard[k]) o[k] = LR.heard[k]; M.heard[EC.ep] = o; saveMeta(M); } catch (e) {} },
   endWords(box) {
+    this.saveHeard();
     const ks = Object.keys(LR.heard).filter((k) => gs.heard && gs.heard[k]); if (!ks.length) return;
-    const n = el('div', 'note'); n.appendChild(el('div', '', '이 도시에서 마음에 새긴 말씀')).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px';
-    ks.forEach((k) => { const [, full, c] = LR.heard[k]; const r = el('div'); r.style.cssText = 'font-size:14px;line-height:1.55;margin-bottom:6px'; r.appendChild(el('span', '', full + ' ')); r.appendChild(el('b', '', c)).style.cssText = 'color:var(--gold);font-size:12px;white-space:nowrap'; n.appendChild(r); });
+    const n = el('div', 'note'); n.appendChild(el('div', '', '이 도시에서 마음에 새긴 말씀')).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:4px';
+    const tip = el('div', 'mut', '가장 마음에 남은 말씀 하나를 눌러 간직하세요. 말씀 수첩에 별표로 남아요.'); tip.style.cssText = 'font-size:13px;margin-bottom:6px'; n.appendChild(tip);
+    const M0 = meta(); let keep = (M0.keep || {})[EC.ep] || null; const rows = [];
+    const draw = () => rows.forEach(([k, r]) => { const on = keep === k; r.style.borderColor = on ? 'var(--gold)' : 'var(--line)'; r.style.background = on ? 'rgba(226,182,92,.14)' : 'transparent'; r.querySelector('.st').textContent = on ? '★ 간직한 말씀' : '☆'; });
+    ks.forEach((k) => { const [, full, c] = LR.heard[k]; const r = el('button'); r.style.cssText = 'display:block;width:100%;text-align:left;font-size:14px;line-height:1.55;margin-bottom:6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--sand)'; r.setAttribute('aria-label', `${c} 간직하기`);
+      r.appendChild(el('span', '', full + ' ')); r.appendChild(el('b', '', c)).style.cssText = 'color:var(--gold);font-size:12px;white-space:nowrap'; r.appendChild(el('span', 'st', '')).style.cssText = 'display:block;color:var(--gold);font-size:12px;margin-top:2px';
+      r.onclick = () => { keep = k; const M = meta(); M.keep = Object.assign({}, M.keep, { [EC.ep]: k }); saveMeta(M); draw(); tone(880, .06, 'triangle', .04); }; rows.push([k, r]); n.appendChild(r); });
+    draw();
     const miss = Object.keys(LR.heard).length - ks.length; if (miss) n.appendChild(el('div', 'mut', `아직 듣지 못한 말씀이 ${miss}개 있어요.`)).style.fontSize = '13px';
     box.appendChild(n);
   },
@@ -978,16 +1000,18 @@ const ECON = {
   night() {
     const guests = [...(LR.hosts || []), ...Object.keys(LR.ask).filter((k) => gs.asked[k] === 2)].filter((k, i, A) => A.indexOf(k) === i && E[k]);
     const Q = LR.recall.map((q) => Object.assign({}, q, { by: guests.includes(q.by) ? q.by : LR.hosts[0] }));
+    Q.push(...this.review(2).map((q, i) => Object.assign(q, { by: LR.hosts[i % LR.hosts.length] })));
     let i = 0, score = 0;
     return overlay((box, close) => {
       box.appendChild(el('div', 'mut', LR.nightKick)).style.cssText = 'color:var(--gold);font-weight:700';
       box.appendChild(el('h2', '', LR.nightTitle)).style.fontSize = '22px';
       const intro = el('p', 'mut', `오늘 함께 앉은 사람 ${guests.length + 3}명. 사람들이 오늘 있었던 일을 물어요. 직접 보고 들은 대로 답해 주세요.`); box.appendChild(intro);
       const body = el('div'); body.style.cssText = 'display:flex;flex-direction:column;gap:10px'; box.appendChild(body);
+      window.__nightQ = Q;
       const show = () => {
-        body.innerHTML = ''; const q = Q[i], e = E[q.by];
+        window.__nightI = i; body.innerHTML = ''; const q = Q[i], e = E[q.by];
         const row = el('div', 'rq'); const cv = document.createElement('canvas'); cv.width = 24; cv.height = 26; cv.getContext('2d').drawImage(ART.sprite(e.sp, 0, 0), 4, 2); row.appendChild(cv);
-        const tx = el('div'); tx.appendChild(el('b', '', `${nmOf(q.by)} · ${i + 1}/${Q.length}`)).style.cssText = 'display:block;color:var(--gold);font-size:14px'; tx.appendChild(el('span', '', q.q)).style.cssText = "font-family:'Noto Serif KR',serif;font-size:16px;line-height:1.6"; row.appendChild(tx); body.appendChild(row);
+        const tx = el('div'); tx.appendChild(el('b', '', `${nmOf(q.by)} · ${i + 1}/${Q.length}`)).style.cssText = 'display:block;color:var(--gold);font-size:14px'; tx.appendChild(el('span', '', q.q)).style.cssText = "font-family:'Noto Serif KR',serif;font-size:16px;line-height:1.6;white-space:pre-line"; row.appendChild(tx); body.appendChild(row);
         const opts = el('div', 'ropt'); const ord = q.o.map((t, k) => [t, k]).sort((a, b) => dh(daySeed() + i * 7, a[1] + 3) - dh(daySeed() + i * 7, b[1] + 3));
         const fb = el('p', '', ''); fb.setAttribute('role', 'status'); fb.style.cssText = 'margin:0;font-size:15px';
         ord.forEach(([t, k]) => { const b = el('button', 'btn ghost', t); b.onclick = () => {
@@ -999,7 +1023,7 @@ const ECON = {
         body.appendChild(opts);
       };
       show();
-    }).then((r) => { gs.nightScore = r.score; if (r.score >= r.total - 1) apply({ faith: 1 }); toast(`오늘 일을 ${r.score}/${r.total} 바르게 전했어요`, 3); return r; });
+    }).then((r) => { gs.nightScore = r.score; gs.nightTotal = r.total; if (r.score >= r.total - 1) apply({ faith: 1 }); toast(`오늘 일을 ${r.score}/${r.total} 바르게 전했어요`, 3); return r; });
   }
 };
 function embedEnd(box) {
@@ -1133,7 +1157,7 @@ function journal(r) {
     box.appendChild(el('div', 'mut', '하루를 마치며')).style.cssText = 'color:var(--gold);font-weight:700';
     const j = el('div', 'journal'); j.appendChild(el('h3', '', fill('{n}의 일지 · 리스트라 첫째 날'))); for (const t of L.filter(Boolean)) j.appendChild(el('p', '', t)).style.margin = '0 0 6px'; box.appendChild(j);
     const st = el('div', 'stats'); const hearts = Object.values(aff).reduce((a, b) => a + b, 0);
-    [[met + '/' + tot, '만난 사람'], [ECON.heard(), '들은 말씀'], [ECON.solved() + '/' + ECON.total(), '말씀 나눔'], [(gs.nightScore || 0) + '/' + DATA.LEARN.recall.length, '저녁 나눔']].forEach(([v, l]) => { const d = el('div'); d.appendChild(el('b', '', String(v))); d.appendChild(el('small', '', l)); st.appendChild(d); }); box.appendChild(st);
+    [[met + '/' + tot, '만난 사람'], [ECON.heard(), '들은 말씀'], [ECON.solved() + '/' + ECON.total(), '말씀 나눔'], [(gs.nightScore || 0) + '/' + (gs.nightTotal || DATA.LEARN.recall.length), '저녁 나눔']].forEach(([v, l]) => { const d = el('div'); d.appendChild(el('b', '', String(v))); d.appendChild(el('small', '', l)); st.appendChild(d); }); box.appendChild(st);
     const b = el('button', 'btn', '일지를 덮고 광장으로'); b.onclick = () => close(); box.appendChild(b);
   });
 }
@@ -1351,23 +1375,23 @@ async function intro() {
 async function healScene() {
   gs.tips.guided = 1; view.guide = null; hideTip();
   view.cine = true; view.focus = E.crip; E.paul.mark = false; face(P0, E.paul); E.paul.dir = 0;
-  await say(E.paul, '여러분, 헛된 것들을 버리고 살아 계신 하느님께로 돌아오십시오. 그분은 하늘과 땅과 바다를 지으신 분이십니다.'); ECON.learn('living');
+  await say(E.paul, '여러분, 이런 헛된 것들을 버리고 하늘과 땅과 바다와 또 그 안에 있는 모든 것을 만드신 살아 계신 하느님께로 돌아서십시오.'); ECON.learn('living');
   await say(null, '광장 한쪽, 땅바닥에 앉은 사내가 바오로의 말에 귀를 기울이고 있다. 사람들 말로는 나면서부터 한 번도 걸어 본 적이 없다고 한다.');
   const k = await choose('1-11');
   gs.f.heal = k; hideDlg(); affUp(k === 1 ? 'crip' : 'paul', 1, true);
   if (k === 0) { await walkTo(P0, 16, 11, { face: 2 }); }
   if (k === 1) { await say('me', '자, 다들 조금만 물러서 주시오!'); hideDlg(); walkTo(E.man, 12, 14); walkTo(E.wom, 22, 14); await sleep(600); }
   if (k === 2) { await say('me', '무엇을 보고 계십니까?'); await say(E.paul, '저 사람 안에 있는 믿음을 보고 있소. 구원받을 만한 믿음 말이오.'); }
-  await say(E.paul, '제 발로 똑바로 일어서시오!', 'angry'); ECON.learn('rise');
+  await say(E.paul, '두 발로 똑바로 일어서시오.', 'angry'); ECON.learn('rise');
   hideDlg();
-  E.crip.sp = SPEC.crip; gs.f.healed = 1; hop(E.crip); dust(E.crip.px + 8, E.crip.py + 14, 10); sfx.card();
+  E.crip.sp = SPEC.crip; E.crip.name = '일어선 사람'; gs.f.healed = 1; hop(E.crip); dust(E.crip.px + 8, E.crip.py + 14, 10); sfx.card();
   pillar(E.crip.px + 8, E.crip.py + 14); spark(E.crip.px + 8, E.crip.py + 6, 26); fx.white = .45; buzz(30);
   await sleep(700); bubble(E.crip, '걸을 수 있다!', 2.2); hop(E.crip); await sleep(600);
   await walkTo(E.crip, 15, 12); hop(E.crip); await walkTo(E.crip, 15, 13); await walkTo(E.crip, 17, 13); hop(E.crip); await sleep(400);
   if (k === 0) await say('me', '(부축하려고 내민 손이 허공에서 멈췄다. 그는 내 손이 필요 없었다.)');
   await result('1-11', k, org() === 'med' && k === 0 ? '다리를 만져 보니 힘줄이 살아 있다. 의원의 눈으로 봐도 놀라운 일이다.' : '', org() === 'med' && k === 0 ? { faith: 2, note: '의원의 눈' } : {});
   await cardOverlay('1-11');
-  if (gs.f.heal !== 2) { await say(null, '(바오로는 그에게 구원받을 만한 믿음이 있음을 보았다. — 사도 14,9)'); hideDlg(); } ECON.learn('faith');
+  if (gs.f.heal !== 2) { await say(null, '(그를 유심히 바라본 바오로가 그에게 구원받을 만한 믿음이 있음을 알았다. — 사도 14,9)'); hideDlg(); } ECON.learn('faith');
   ['c1', 'c2', 'c3', 'c4'].forEach((id, i) => { const c = E[id]; c.vis = true; place(c, [11, 24, 12, 23][i], 16, 3); c.wander = null; walkTo(c, [14, 20, 16, 19][i], [12, 12, 13, 13][i], { ghost: true, face: 3 }); });
   await sleep(1300);
   ['c1', 'c2', 'c3', 'c4'].forEach((id) => bubble(E[id], '!', .9)); await sleep(900);
@@ -1402,15 +1426,15 @@ async function zeusScene() {
     await say('me', '(황소 힘이 생각보다 세다. 엉덩방아를 찧었다.)');
   } else if (k === 1) {
     hop(E.paul); hop(E.barn); dust(E.paul.px + 8, E.paul.py + 6, 14, '#e8dcc2'); dust(E.barn.px + 8, E.barn.py + 6, 14, '#9fb3d0'); fx.shake = .2; await sleep(500);
-    await say(E.paul, '여러분, 왜 이러십니까? 우리도 여러분과 똑같은 사람입니다!', 'angry');
+    await say(E.paul, '여러분, 왜 이런 짓을 하십니까? 우리도 여러분과 똑같은 사람입니다.', 'angry');
     await say('me', '제물을 거두시오! 이분들은 신이 아니오!');
   } else {
     await walkTo(P0, 17, 21, { face: 0 }); P0.sp = SPEC.meW; hop(P0); petals(P0.px + 8, P0.py - 4, 18); bubble(E.att1, '헤르메스님의 종이시다!', 2); await sleep(900);
     await say(E.barn, '…그 화환, 당장 벗으시오.', 'angry');
     if (org() === 'mer') { await say('me', '(장사꾼 버릇대로 공손히 받아 든 척하고는, 사제의 손에 다시 돌려준다.)'); zmod = { faith: 0, note: '장사꾼 요령' }; }
   }
-  if (k !== 1) await say(E.paul, '여러분, 왜 이러십니까? 우리도 여러분과 똑같은 사람입니다!', 'angry'); ECON.learn('human');
-  await say(E.paul, '하느님께서는 하늘에서 비를 내려 주시고 열매 맺는 절기를 주시어, 여러분의 마음을 기쁨으로 채워 주셨습니다.'); ECON.learn('rain');
+  if (k !== 1) await say(E.paul, '여러분, 왜 이런 짓을 하십니까? 우리도 여러분과 똑같은 사람입니다.', 'angry'); ECON.learn('human');
+  await say(E.paul, '하느님께서는 좋은 일을 해 주셨습니다. 곧 하늘에서 비와 열매 맺는 절기를 내려 주시고 여러분을 양식으로, 여러분의 마음을 기쁨으로 채워 주셨습니다.'); ECON.learn('rain');
   await say(E.paul, '우리는 여러분에게 이런 헛된 것들을 버리고, 하늘과 땅을 지으신 살아 계신 하느님께 돌아오라고 전하러 왔습니다.');
   await say(null, '두 사람은 겨우 군중을 말렸다. 사제는 아쉬운 얼굴로 황소를 끌고 신전으로 돌아간다.');
   await result('1-12', k, zx, zmod);
@@ -1528,7 +1552,7 @@ function endScreen() {
     const st = el('div', 'stats'); [[gs.com, '공동체'], [gs.faith, '믿음'], [gs.hp + '/5', '체력'], [gs.cards.length + '/' + CARD_TOTAL, '말씀 카드']].forEach(([v, l]) => { const d = el('div'); d.appendChild(el('b', '', String(v))); d.appendChild(el('small', '', l)); st.appendChild(d); }); box.appendChild(st);
     const n = el('div', 'note'); n.appendChild(el('div', '', '나의 선택')).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:4px';
     picks.forEach(([a, b]) => { const r = el('div'); r.style.cssText = 'display:flex;gap:8px;font-size:14px'; r.appendChild(el('span', '', a)).style.cssText = 'color:var(--mute);width:78px;flex:none'; r.appendChild(el('span', '', b)); n.appendChild(r); }); box.appendChild(n);
-    box.appendChild(el('p', 'mut', `들은 말씀 ${ECON.heard()} / ${Object.keys(DATA.LEARN.heard).length} · 말씀 나눔 ${ECON.solved()} / ${ECON.total()} · 저녁 나눔 ${gs.nightScore || 0} / ${DATA.LEARN.recall.length} · 천막 공방 ${gs.ws || 0} / 3 · 플레이 시간 약 ${mins}분`)); ECON.endWords(box);
+    box.appendChild(el('p', 'mut', `들은 말씀 ${ECON.heard()} / ${Object.keys(DATA.LEARN.heard).length} · 말씀 나눔 ${ECON.solved()} / ${ECON.total()} · 저녁 나눔 ${gs.nightScore || 0} / ${gs.nightTotal || DATA.LEARN.recall.length} · 천막 공방 ${gs.ws || 0} / 3 · 플레이 시간 약 ${mins}분`)); ECON.endWords(box);
     if (M.carry && M.carry.tokens.length) box.appendChild(el('p', 'mut', '다음 도시로 가져가는 순례의 징표: ' + M.carry.tokens.map((k) => IT[k].n).join(', '))).style.cssText = 'font-size:13px;color:var(--gold)';
     const ALLT = ['방패가 된 사람', '사람을 부른 사람', '숨어서 지켜본 사람', '얼어붙었다 다시 선 사람'];
     const tc = el('div', 'chipsT'); ALLT.forEach((t) => tc.appendChild(el('span', M.titles[t] ? '' : 'off', M.titles[t] ? t : '???'))); box.appendChild(el('div', 'mut', `모은 칭호 ${ALLT.filter((t) => M.titles[t]).length} / 4 · 다른 선택으로 다시 걸어 보세요`)).style.textAlign = 'center'; box.appendChild(tc);
