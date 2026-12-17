@@ -41,7 +41,7 @@ function home() {
   const past = CH.filter((c) => P.done[c.ep]).map((c) => c.route);
   const next = CH.findIndex((c) => !P.done[c.ep]);
   const meH = M.me || {}; mapLoop((t) => PaulWorld.draw($('homeMap'), { t, past, visited, me: meH, z: 0, ws: 2, ...(next >= 0 ? { route: CH[next].route.slice(0, 1), p: 0 } : {}), now: next >= 0 ? lastCity(CH[next]) : 'rome', cities: ['jerusalem', 'damascus', 'antioch', 'lystra', 'philippi', 'athens', 'corinth', 'ephesus', 'caesarea', 'malta', 'rome'], labels: ['jerusalem', 'antioch', 'ephesus', 'athens', 'philippi', 'malta', 'rome'] }));
-  const fr = $('friends'); fr.innerHTML = ''; for (const f of Object.values(FRIENDS)) { const s = el('span', '', `${f.n} · ${f.about}`); s.style.borderColor = f.c; fr.appendChild(s); }
+  const fr = $('friends'); fr.innerHTML = ''; for (const f of Object.values(FRIENDS)) { const s = el('span', ''); const im = el('img', 'av'); im.src = avatarOf(f); im.alt = ''; s.append(im, document.createTextNode(`${f.n} · ${f.about}`)); s.style.borderColor = f.c; fr.appendChild(s); }
   $('who').textContent = M.me ? `동행자 · ${M.me.name}` + (doneN ? ` · ${N}장 가운데 ${doneN}장을 걸었어요` : '') : '';
   const mb = $('mainBtns'); mb.innerHTML = '';
   if (next < 0) { const t = el('div', 'box'); t.innerHTML = '<b>바오로의 길을 끝까지 걸었어요!</b><p class="mut" style="margin-top:4px">수첩에서 내 여정 카드를 만들어 보거나, 원하는 장을 골라 다른 선택으로 다시 걸어 보세요.</p>'; mb.appendChild(t); }
@@ -81,9 +81,30 @@ function makeMe() {
   });
 }
 
+
+/* ---------- 친구 얼굴 (도트) ---------- */
+const avCache = {};
+function avatarOf(f) {
+  if (avCache[f.n]) return avCache[f.n];
+  const c = document.createElement('canvas'); c.width = 32; c.height = 32; const q = c.getContext('2d'); const F = (col, x, y, w = 1, h = 1) => { q.fillStyle = col; q.fillRect(x, y, w, h); };
+  const L = f.look || { hair: '#2a1a10', st: 'short', top: '#3f6f8a' }, skin = '#f0c8a0', sk2 = '#d9a982', hair = L.hair;
+  F(f.c, 0, 0, 32, 32); F('rgba(255,255,255,.18)', 0, 0, 32, 12);
+  if (L.st === 'long') F(hair, 7, 8, 18, 20);
+  F(L.top, 4, 25, 24, 7); if (L.hood) { F(L.top, 5, 22, 22, 4); F('#e8e0cc', 14, 26, 1, 4); F('#e8e0cc', 18, 26, 1, 4); }
+  if (L.tie) { F('#d8d0bc', 12, 24, 8, 3); F(L.tie, 15, 25, 2, 7); }
+  F(sk2, 13, 21, 6, 4); F(skin, 9, 8, 14, 15); F(sk2, 9, 20, 14, 2); F(skin, 8, 13, 1, 4); F(skin, 23, 13, 1, 4);
+  if (L.st === 'short') { F(hair, 8, 5, 16, 6); F(hair, 8, 10, 2, 3); F(hair, 22, 10, 2, 3); F(hair, 11, 10, 6, 1); }
+  if (L.st === 'side') { F(hair, 8, 5, 16, 5); F(hair, 8, 9, 2, 4); F(hair, 22, 9, 2, 3); F(hair, 9, 9, 8, 2); }
+  if (L.st === 'long') { F(hair, 8, 5, 16, 5); F(hair, 16, 9, 7, 2); F(hair, 7, 9, 3, 16); F(hair, 22, 9, 3, 16); }
+  if (L.st === 'bob') { F(hair, 7, 5, 18, 6); F(hair, 9, 10, 14, 2); F(hair, 6, 9, 4, 11); F(hair, 22, 9, 4, 11); if (L.pin) F(L.pin, 20, 8, 3, 2); }
+  F('#1a1410', 12, 14, 2, 2); F('#1a1410', 18, 14, 2, 2); F('#e89a8a', 10, 17, 2, 1); F('#e89a8a', 20, 17, 2, 1); F('#a85a4a', 14, 19, 4, 1);
+  if (L.glasses) { q.strokeStyle = '#2a2a2a'; q.lineWidth = 1; q.strokeRect(10.5, 12.5, 5, 4); q.strokeRect(16.5, 12.5, 5, 4); }
+  return (avCache[f.n] = c.toDataURL());
+}
+
 /* ---------- 오늘: 친구 단톡방 ---------- */
 const C$ = () => $('chat');
-function bub(kind, text, f) { const b = el('div', 'bub ' + kind); if (kind === 'f' && f) { const n = el('span', 'nm', f.n); n.style.color = f.c; b.appendChild(n); } b.appendChild(document.createTextNode(text)); C$().appendChild(b); b.scrollIntoView({ block: 'end', behavior: 'smooth' }); return b; }
+function bub(kind, text, f) { const b = el('div', 'bub ' + kind); let row = b; if (kind === 'f' && f) { const n = el('span', 'nm', f.n); n.style.color = f.c; b.appendChild(n); row = el('div', 'frow'); const im = el('img', 'av'); im.src = avatarOf(f); im.alt = ''; row.append(im, b); } b.appendChild(document.createTextNode(text)); C$().appendChild(row); row.scrollIntoView({ block: 'end', behavior: 'smooth' }); return b; }
 function friendMsg(fid, text) { let f = FRIENDS[fid]; const m = /^\[(.+?)\] (.*)$/.exec(text); if (m) { f = Object.values(FRIENDS).find((x) => x.n === m[1]) || f; text = m[2]; } return bub('f', text, f); }
 function opts(list) { const O = $('tdOpt'); O.innerHTML = ''; return new Promise((res) => { list.forEach((o, i) => { const b = el('button', 'o'); if (typeof o === 'string') b.textContent = o; else { b.appendChild(el('b', '', o[0])); if (o[1]) b.appendChild(el('small', '', o[1])); } b.onclick = () => { O.innerHTML = ''; res(i); }; O.appendChild(b); }); const f = O.querySelector('button'); if (f && !matchMedia('(pointer:coarse)').matches) f.focus(); }); }
 function chatHead(c, i, after) { const F = FRAME[c.ep]; show('today'); $('tdK').textContent = `${i + 1}장 · ${c.name}`; $('tdT').textContent = after ? '다시, 오늘' : '오늘'; C$().innerHTML = ''; $('tdOpt').innerHTML = ''; C$().appendChild(el('div', 'chd', F.f === 'all' ? '우리 다섯 · 단톡방' : `우리 다섯 · ${FRIENDS[F.f].n}의 메시지`)); }

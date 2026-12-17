@@ -56,6 +56,36 @@ function person(x, y, sp, pose = 'stand', dir = 1, bob = 0) {
   px('#1a1410', x + (dir > 0 ? 1 : -2), hy + 2, 1, 1);
 }
 
+
+/* ---------- 얼굴 (대화창 초상) ---------- */
+const faceCache = new Map();
+function faceOf(id) {
+  if (faceCache.has(id)) return faceCache.get(id);
+  const c = document.createElement('canvas'); c.width = 32; c.height = 32; const q = c.getContext('2d'); const F = (col, x, y, w = 1, h = 1) => { q.fillStyle = col; q.fillRect(x, y, w, h); };
+  F('#17344a', 0, 0, 32, 32);
+  if (id === 'voice') { const gr = q.createRadialGradient(16, 16, 2, 16, 16, 16); gr.addColorStop(0, '#fffbe8'); gr.addColorStop(.5, '#f7d27a'); gr.addColorStop(1, 'rgba(247,210,122,0)'); q.fillStyle = gr; q.fillRect(0, 0, 32, 32); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; F('#fff3c4', Math.round(16 + Math.cos(a) * 12), Math.round(16 + Math.sin(a) * 12), 2, 2); } faceCache.set(id, c); return c; }
+  const sp = specOf(id), robe = sp.robe, dk = shade(robe, .7), skin = sp.skin || '#c98f63', sk2 = shade(skin, .85), hair = sp.hair || '#3a2a1a';
+  F(dk, 4, 25, 24, 7); F(robe, 6, 25, 20, 7); F(shade(robe, 1.15), 10, 25, 12, 1);
+  if (sp.cape) { F(sp.cape, 4, 25, 4, 7); F(sp.cape, 24, 25, 4, 7); }
+  if (sp.belt) F(sp.belt, 6, 30, 20, 1);
+  F(sk2, 13, 22, 6, 3);
+  F(skin, 9, 8, 14, 15); F(sk2, 9, 20, 14, 3); F(skin, 8, 13, 1, 4); F(skin, 23, 13, 1, 4);
+  // 머리
+  if (sp.helm) { F(sp.helm, 8, 5, 16, 7); F(shade(sp.helm, 1.25), 9, 5, 14, 2); F(shade(sp.helm, .7), 8, 11, 16, 1); F(sp.helm, 7, 11, 3, 7); F(sp.helm, 22, 11, 3, 7); F(sp.crest || '#a8423a', 13, 1, 6, 4); }
+  else if (sp.fem) { const v = sp.veil || hair; F(v, 7, 5, 18, 6); F(shade(v, 1.15), 9, 5, 14, 2); F(v, 6, 10, 4, 15); F(v, 22, 10, 4, 15); F(shade(v, .75), 6, 24, 20, 2); }
+  else if (sp.cloth) { F(sp.cloth, 7, 5, 18, 6); F(shade(sp.cloth, 1.12), 9, 5, 14, 1); F(sp.cloth, 7, 10, 3, 13); F(sp.cloth, 22, 10, 3, 13); F(shade(sp.cloth, .75), 7, 10, 18, 1); }
+  else if (sp.bald) { F(shade(skin, 1.08), 11, 8, 8, 2); F(hair, 8, 12, 2, 6); F(hair, 22, 12, 2, 6); }
+  else { F(hair, 8, 6, 16, 5); F(shade(hair, 1.2), 10, 6, 8, 1); F(hair, 8, 10, 2, 5); F(hair, 22, 10, 2, 5); }
+  // 눈썹·눈·입
+  const brow = sp.helm ? '#3a2a1a' : shade(hair, .8);
+  F(brow, 11, 12, 3, 1); F(brow, 18, 12, 3, 1);
+  F('#f4ecdd', 11, 14, 3, 2); F('#f4ecdd', 18, 14, 3, 2); F('#1a1410', 12, 14, 2, 2); F('#1a1410', 19, 14, 2, 2);
+  F(sk2, 15, 15, 2, 3);
+  if (sp.beard) { const b = sp.beardC || hair; F(b, 9, 18, 14, 5); F(b, 8, 15, 2, 6); F(b, 22, 15, 2, 6); F(shade(b, 1.2), 11, 18, 10, 1); F('#7a3a2a', 14, 19, 4, 1); }
+  else F('#9a4a3a', 14, 19, 4, 1);
+  faceCache.set(id, c); return c;
+}
+
 /* ---------- 그림: 배경 ---------- */
 const SKY = { day: ['#7fb2d6', '#cfe3ec'], dusk: ['#3c3f6e', '#e39a6a'], night: ['#0b1530', '#23365a'], storm: ['#1c2530', '#3a4650'], dark: ['#0a0c10', '#14181e'] };
 function sky(t) { const [a, b] = SKY[t] || SKY.day; const gr = g.createLinearGradient(0, 0, 0, 70); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, W, 80); if (t === 'night') { for (let i = 0; i < 40; i++) px(i % 7 ? '#c9d6f0' : '#fff6d0', (i * 53) % W, (i * 29) % 50); px('#f4ecdd', 160, 12, 5, 5); px(SKY.night[0], 162, 11, 4, 4); } if (t === 'day') { px('#fff3c4', 26, 10, 8, 8); } if (t === 'dusk') { px('#f7c27a', 150, 44, 10, 10); } }
@@ -94,14 +124,16 @@ let shake = 0;
 
 /* ---------- 장면 상태 ---------- */
 let cur = { bg: 'road', t: 'day', fx: null, cast: [], place: '' }, speaking = null;
-function setScene(s) { cur = { bg: s.bg || cur.bg, t: s.t || cur.t, fx: s.fx === undefined ? null : s.fx, cast: (s.cast || []).map((c) => ({ id: c[0], x: c[1], pose: c[2] || 'stand', dir: c[3] || 1 })), place: s.place || cur.place }; $('place').textContent = cur.place; $('place').style.display = cur.place ? 'block' : 'none'; if (s.quake) { shake = 1.4; tone(70, .6, 'sawtooth', .06); } }
+function setScene(s) { cur = { bg: s.bg || cur.bg, t: s.t || cur.t, fx: s.fx === undefined ? null : s.fx, cast: (s.cast || []).map((c, i) => ({ id: c[0], x: c[1], tx: c[1], x0: c[1] + (c[1] < 96 ? -14 - i * 3 : 14 + i * 3), t0: performance.now() + i * 60, pose: c[2] || 'stand', dir: c[3] || 1 })), place: s.place || cur.place }; $('place').textContent = cur.place; $('place').style.display = cur.place ? 'block' : 'none'; if (s.quake) { shake = 1.4; tone(70, .6, 'sawtooth', .06); } }
 const T0 = performance.now();
 function draw() {
   const tt = RM ? 0 : (performance.now() - T0) / 1000;
-  g.save(); if (shake > 0 && !RM) { g.translate(Math.round((Math.random() - .5) * 4 * shake), Math.round((Math.random() - .5) * 3 * shake)); shake -= 1 / 60; }
+  g.save(); g.translate(-16, -6); if (shake > 0 && !RM) { g.translate(Math.round((Math.random() - .5) * 4 * shake), Math.round((Math.random() - .5) * 3 * shake)); shake -= 1 / 60; }
   (BG[cur.bg] || BG.road).call({}, cur.t, tt);
   const order = cur.cast.slice().sort((a, b) => (a.y || 0) - (b.y || 0));
-  for (const c of order) { const bob = speaking === c.id && !RM ? (Math.floor(tt * 4) % 2) : 0; person(c.x, c.y || 96, specOf(c.id), c.pose, c.dir, bob); }
+  const now = performance.now();
+  for (const c of order) { let x = c.x, walk = 0; if (c.x0 !== undefined && !RM) { const k = Math.min(1, Math.max(0, (now - c.t0) / (c.dur || 500))); x = c.x0 + (c.tx - c.x0) * (1 - Math.pow(1 - k, 2)); if (k < 1) walk = Math.floor(now / 120) % 2; else c.x0 = undefined; }
+    const bob = speaking === c.id && !RM ? (Math.floor(tt * 4) % 2) : walk; person(x, c.y || 96, specOf(c.id), c.pose, c.dir, bob); }
   effect(cur.fx, tt);
   if (cur.t === 'night' && cur.bg !== 'prison') { g.fillStyle = 'rgba(10,20,50,.22)'; g.fillRect(0, 0, W, H); }
   g.restore();
@@ -113,7 +145,8 @@ let typing = null, waitRes = null, guardT = 0;
 const who = $('who'), txt = $('txt'), hint = $('hint'), chs = $('chs');
 function show(id, text) {
   text = fill(text); const narr = id === 'n'; speaking = narr ? null : id;
-  who.className = narr ? 'narr' : ''; who.textContent = narr ? '' : nameOf(id); txt.className = narr ? 'narr' : '';
+  who.className = narr ? 'narr' : ''; who.textContent = narr ? '' : nameOf(id);
+  const pc = $('por'); pc.style.display = narr ? 'none' : 'block'; if (!narr) { const q = pc.getContext('2d'); q.imageSmoothingEnabled = false; q.clearRect(0, 0, 32, 32); q.drawImage(faceOf(id), 0, 0); pc.setAttribute('aria-label', nameOf(id) + ' 얼굴'); } txt.className = narr ? 'narr' : '';
   txt.textContent = ''; hint.textContent = ''; chs.innerHTML = '';
   return new Promise((res) => { typing = { full: text, i: 0, done: false }; waitRes = res; if (RM) finish(); });
 }
@@ -126,7 +159,7 @@ document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key ==
 document.addEventListener('click', (e) => { if (performance.now() - guardT < 380 && e.target.closest && e.target.closest('#chs button, #box button')) { e.stopPropagation(); e.preventDefault(); } }, true);
 
 function choose(q, opts) {
-  speaking = null; who.className = 'narr'; who.textContent = '나라면?'; txt.className = ''; txt.textContent = fill(q); hint.textContent = ''; chs.innerHTML = '';
+  speaking = null; who.className = 'narr'; who.textContent = '나라면?'; $('por').style.display = 'none'; txt.className = ''; txt.textContent = fill(q); hint.textContent = ''; chs.innerHTML = '';
   return new Promise((res) => { guardT = performance.now(); opts.forEach((o, i) => { const b = document.createElement('button'); b.className = 'ch'; b.innerHTML = ''; b.textContent = fill(o[0]); b.onclick = () => { sfx.ok(); chs.innerHTML = ''; res(i); }; chs.appendChild(b); }); });
 }
 function overlay(build) { return new Promise((res) => { const box = $('box'); box.innerHTML = ''; build(box, (v) => { $('ovl').classList.remove('show'); res(v); }); $('ovl').classList.add('show'); guardT = performance.now(); }); }
@@ -172,6 +205,14 @@ function play(p) {
       const loop = () => { const now = (performance.now() - t0) / 1000; pos = (Math.sin(now * sp) + 1) / 2; P('#2a2420', 0, 0, 160, 100); P(p.cloth || '#3a3430', 10, 20, 140, 40); for (let i = 0; i < ok; i++) P('#e2b65c', 18 + i * 26, 38, 14, 2);
         P('#5a4a3a', 10, 74, 140, 8); P('#e2b65c', zone, 74, 24, 8); P('#f4ecdd', 10 + pos * 140 - 1, 68, 3, 18); st.textContent = `${p.unit || '바늘땀'} ${ok} / ${R} · ${R - r}번 남음`; if (!done) raf = requestAnimationFrame(loop); };
       loop();
+    } else if (p.play === 'sort') { // 말씀 잇기: 조각을 순서대로 눌러 구절 완성
+      cv.style.display = 'none'; const W0 = p.words, order = W0.map((_, i) => i).sort((a, b) => ((a * 7 + 3) % W0.length) - ((b * 7 + 3) % W0.length) || a - b);
+      const line = el('div', 'card'); line.style.minHeight = '84px'; const lp = el('p', '', ''); line.appendChild(lp); box.insertBefore(line, st);
+      const pad = el('div', ''); pad.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px'; box.insertBefore(pad, st); btn.style.display = 'none';
+      let k = 0, miss = 0;
+      window.__play.win = () => { while (k < W0.length) { lp.textContent += (k ? ' ' : '') + W0[k]; k++; } pad.innerHTML = ''; btn.style.display = ''; end(true, p.good || '말씀을 이었어요!'); };
+      order.forEach((i) => { const b = el('button', 'ch', W0[i]); b.style.cssText = 'min-height:44px;padding:6px 12px;font-family:\'Noto Serif KR\',serif'; b.onclick = () => { if (done) return; if (i === k) { lp.textContent += (k ? ' ' : '') + W0[i]; b.remove(); k++; tone(523 + k * 30, .1); if (k === W0.length) { btn.style.display = ''; end(miss <= 2, miss <= 2 ? (p.good || '말씀을 이었어요!') : (p.ok || '조금 헤맸지만 끝까지 이었어요.')); } } else { miss++; sfx.no(); b.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 220 }); } }; pad.appendChild(b); });
+      st.textContent = '조각을 순서대로 눌러 보세요';
     } else if (p.play === 'mash') { // 연타: 빠르게 눌러 게이지 채우기
       const goal = p.goal || 26, TL = p.time || 9; let v = 0;
       const tap = () => { if (done) return; v = Math.min(goal, v + 1); tone(300 + v * 12, .05, 'square', .025); if (v >= goal) end(true, p.good || '해냈어요!'); };
@@ -191,7 +232,7 @@ async function runStep(st) {
   if (st.fx !== undefined && Object.keys(st).length === 1) { cur.fx = st.fx; return; }
   if (st.add || st.pose || st.drop || st.quake) {
     if (st.drop) cur.cast = cur.cast.filter((c) => !st.drop.includes(c.id));
-    if (st.add) for (const c of st.add) cur.cast.push({ id: c[0], x: c[1], pose: c[2] || 'stand', dir: c[3] || 1 });
+    if (st.add) for (const c of st.add) cur.cast.push({ id: c[0], x: c[1], tx: c[1], x0: c[1] < 96 ? -10 : W + 10, t0: performance.now(), dur: 900, pose: c[2] || 'stand', dir: c[3] || 1 });
     if (st.pose) for (const [id, p, d] of st.pose) { const c = cur.cast.find((x) => x.id === id); if (c) { c.pose = p; if (d) c.dir = d; } }
     if (st.quake) { shake = 1.6; tone(70, .6, 'sawtooth', .06); }
     return;
@@ -209,7 +250,7 @@ async function run() {
   S.done = 1; save(); ending();
 }
 function ending() {
-  speaking = null; who.textContent = ''; txt.textContent = ''; chs.innerHTML = '';
+  speaking = null; who.textContent = ''; txt.textContent = ''; chs.innerHTML = ''; $('por').style.display = 'none';
   const M2 = get(MK, {}); M2.path = M2.path || {}; M2.path[ID] = C.badge; put(MK, M2);
   if (EMBED) parent.postMessage({ paul: 'clear', ep: ID }, '*');
   overlay((box, close) => {
