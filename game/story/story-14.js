@@ -15,6 +15,8 @@ const save = () => put(SK, S);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 $('ttl').textContent = C.title; $('cite').textContent = ' · ' + C.cite;
+const WQ = (Q.get('w') || '').split('|'); const WORRY = WQ.length === 2 ? { who: WQ[0], sum: WQ[1] } : null;
+if (WORRY) { const w = $('worry'); w.hidden = false; w.textContent = `${WORRY.who}의 고민 · ${WORRY.sum}`; }
 if (EMBED) { const x = $('exit'); x.hidden = false; x.onclick = () => parent.postMessage({ paul: 'home', ep: ID }, '*'); }
 
 /* ---------- 소리 ---------- */
@@ -215,6 +217,7 @@ function verseCard(k) {
     const heardNow = lastLine && normV(full).includes(normV(lastLine).slice(0, 24));
     const c = el('div', 'card'); const fp = el('p', '', full); c.appendChild(fp); c.appendChild(el('small', '', cite)); if (note) c.appendChild(el('div', 'nt', note)); box.appendChild(c);
     if (heardNow && note) { fp.style.display = 'none'; const sb = el('button', 'btn ghost', '본문 다시 보기'); sb.style.minHeight = '40px'; sb.onclick = () => { fp.style.display = ''; sb.remove(); }; c.insertBefore(sb, c.firstChild.nextSibling); }
+    if (WORRY) { const w = el('p', 'mut', `${WORRY.who}의 고민을 떠올려 보세요 · “${WORRY.sum}” 이 말씀을 건넬 수 있을까요?`); w.style.cssText = 'font-size:13.5px;color:#ffe2a8;margin:0'; box.appendChild(w); }
     const b = el('button', 'btn', '마음에 담기'); b.onclick = () => close(); box.appendChild(b); setTimeout(() => b.focus(), 50);
   });
 }

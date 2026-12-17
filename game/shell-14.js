@@ -26,6 +26,7 @@ const CH = [
   { ep: 'rome', kind: 'story', part: 4, name: '달릴 길을 다 달려', sub: '끝까지 가는 믿음', cite: '사도 28,14-31', route: ['malta', '~syracuse', '~rhegium', '~puteoli', 'rome'], leg: ['마지막 길', '몰타에서 로마로', '형제들을 만났는데, 그들의 청을 받고 이레 동안 그곳에 머물렀다. 그렇게 하여 우리는 로마에 도착하였다.', '사도 28,14'] }
 ];
 const N = CH.length;
+const iga = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c % 28 ? '이' : '가'); };
 const prog = () => { const P = get(PK, null) || { done: {}, cur: 0, acts: {}, ans: {}, fu: {} }; P.done = P.done || {}; P.acts = P.acts || {}; P.ans = P.ans || {}; P.fu = P.fu || {}; return P; };
 const saveP = (P) => put(PK, P);
 function show(id) { document.querySelectorAll('.scr').forEach((s) => s.classList.toggle('on', s.id === id)); $('frame').style.display = 'none'; window.scrollTo(0, 0); }
@@ -133,7 +134,7 @@ async function begin(i, replay) {
 /* ---------- 길 ---------- */
 function travel(i, replay) {
   const c = CH[i]; show('travel'); const [k, t, v, cite] = c.leg;
-  $('trK').textContent = `${i + 1}장 · ${k}`; $('trT').textContent = t; $('trV').textContent = v; $('trC').textContent = cite;
+  $('trK').textContent = `${i + 1}장 · ${k}`; $('trT').textContent = t; const F0 = FRAME[c.ep]; $('trW').textContent = F0 ? `마음에 둔 고민 · ${F0.f === 'all' ? '친구들' : FRIENDS[F0.f].n}: ${F0.sum}` : ''; $('trV').textContent = v; $('trC').textContent = cite;
   $('trMap').setAttribute('aria-label', t + ' 경로 지도');
   const P = prog(); const past = CH.filter((x, j) => j < i && P.done[x.ep]).map((x) => x.route);
   $('trGo').dataset.ready = '0'; $('trGo').textContent = '건너뛰고 도착하기';
@@ -149,7 +150,8 @@ function play(i, replay) {
   const c = CH[i], f = $('frame'); document.querySelectorAll('.scr').forEach((s) => s.classList.remove('on'));
   cancelAnimationFrame(loop); f.style.display = 'block'; f.dataset.i = i;
   const fresh = replay || !inProg(c);
-  f.src = c.kind === 'story' ? `story/index.html?id=${c.ep}&embed=1${fresh ? '&new=1' : ''}` : `${c.dir}/index.html?embed=1${replay ? '&new=1' : ''}`;
+  const F1 = FRAME[c.ep], wq = F1 ? `&w=${encodeURIComponent((F1.f === 'all' ? '친구들' : FRIENDS[F1.f].n) + '|' + F1.sum)}` : '';
+  f.src = c.kind === 'story' ? `story/index.html?id=${c.ep}&embed=1${fresh ? '&new=1' : ''}${wq}` : `${c.dir}/index.html?embed=1${replay ? '&new=1' : ''}${wq}`;
   f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} };
 }
 function inProg(c) { if (c.kind === 'story') { const s = get('paul-story-' + c.ep, null); return s && !s.done && s.sc > 0; } const s = get(c.save, null); return s && !s.done && s.step && s.step !== 'arrive'; }
@@ -167,6 +169,8 @@ async function after(i) {
   const c = CH[i], F = FRAME[c.ep], P = prog();
   chatHead(c, i, true);
   const fid = F.f === 'all' ? 'hajun' : F.f;
+  bub('sys', F.f === 'all' ? '이 길을 시작할 때 친구들이 보낸 메시지' : `이 길을 시작할 때 ${iga(FRIENDS[F.f].n)} 보낸 고민`);
+  const rec = el('div', 'recap'); for (const m of F.pre) { const t = /^\[(.+?)\] (.*)$/.exec(m); rec.appendChild(el('div', '', t ? `${t[1]}: ${t[2]}` : m)); } C$().appendChild(rec); await sleep(900);
   friendMsg(fid, F.f === 'all' ? '[하준] 다 모였다! 근데 너는 요즘 뭐 붙잡고 살아?' : '아까 그 얘기… 너라면 나한테 뭐라고 해 줄래?'); await sleep(500);
   bub('sys', F.ask);
   const A = ansOf(c);

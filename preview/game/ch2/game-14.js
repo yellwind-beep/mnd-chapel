@@ -460,12 +460,12 @@ function examine(f) {
   });
 }
 const MAT = { hair: ['양털', '늙은 양치기 · 약초 할머니'], thread: ['실', '가이오스의 어머니 · 바르나바'], leather: ['가죽', '대상 상인 · 대장장이'] };
-function getMat(k, n) { return; return; gs.mat = gs.mat || { hair: 0, thread: 0, leather: 0 }; gs.mat[k] += n; toast(`공방 재료 · ${MAT[k][0]} +${n}`); spark(P0.px + 8, P0.py, 8, '#d9cfb8'); tone(660, .06, 'triangle', .04); tone(990, .08, 'triangle', .04, .07); }
+function getMat(k, n) { return; return; return; return; gs.mat = gs.mat || { hair: 0, thread: 0, leather: 0 }; gs.mat[k] += n; toast(`공방 재료 · ${MAT[k][0]} +${n}`); spark(P0.px + 8, P0.py, 8, '#d9cfb8'); tone(660, .06, 'triangle', .04); tone(990, .08, 'triangle', .04, .07); }
 
 /* ---------- 발견과 인물 ---------- */
 const DISC = { pool: '샘터의 맑은 물', dates: '대상의 대추야자', mile: '로마 이정표', signS: '남쪽 갈림길', camel: '낙타와 눈 맞추기', boy: '꼬마 양치기의 질문', smith: '대장장이의 속마음', gaius: '가이오스의 꿈', cat: '항아리 속 고양이' };
 const DISC_N = Object.keys(DISC).length;
-function discover(k) { if (!gs || !DISC[k]) return; gs.disc = gs.disc || {}; if (gs.disc[k]) return; gs.disc[k] = 1; toast(`발견 ${Object.keys(gs.disc).length}/${DISC_N} · ${DISC[k]}`); spark(P0.px + 8, P0.py, 12, '#f0cf86'); }
+function discover(k) { if (!gs || !DISC[k]) return; gs.disc = gs.disc || {}; if (gs.disc[k]) return; gs.disc[k] = 1; spark(P0.px + 8, P0.py, 12, '#f0cf86'); }
 const PEOPLE = {
   paul: ['바오로', '리스트라에서 돌에 맞아 쓰러졌다가 다음 날 데르베로 왔다. 그리고 다시 돌을 맞았던 그 길로 되돌아가기로 한다.', '사도 14,19-22'],
   barn: ['바르나바', '‘위로의 아들’. 다친 바오로 곁을 묵묵히 지키는 동행자.', '사도 4,36 · 14,20'],
@@ -601,7 +601,7 @@ const TALK = {
   baker: async (o) => {
     if (gs.step !== 'free') return say(o, '빵 사러 오셨어요? 오늘은 화덕 불이 시원찮네요.');
     const q = gs.q;
-    if (q.wood === 0) { q.wood = 1; gs.wood = 0; await say(o, '아이고, 손님 맞을 빵을 구워야 하는데 땔감이 다 떨어졌어요. 성 밖 들판 덤불에서 마른 가지 세 묶음만 꺾어다 주시겠어요?'); toast('부탁 · 성 밖 덤불에서 땔감 3묶음 모으기', 3.4); return; }
+    if (false && q.wood === 0) { q.wood = 1; gs.wood = 0; await say(o, '아이고, 손님 맞을 빵을 구워야 하는데 땔감이 다 떨어졌어요. 성 밖 들판 덤불에서 마른 가지 세 묶음만 꺾어다 주시겠어요?'); toast('부탁 · 성 밖 덤불에서 땔감 3묶음 모으기', 3.4); return; }
     if (q.wood === 1) return say(o, `덤불은 성 밖 들판 곳곳에 있어요. (지금 ${gs.wood || 0}/3)`);
     if (q.wood === 2) { q.wood = 3; dust(o.px + 8, o.py + 8, 10, '#9a8a5a'); await say(o, '세상에, 세 묶음이나! 이제 화덕에 불 지필 수 있겠어요.', 'joy'); apply({ com: 1, hp: org() === 'mer' ? 1 : 0 }); sfx.card(); toast('부탁 완료 · 화덕 땔감'); affUp('baker', 2); await say(o, '이거 받으세요. 렌틸콩이에요. 오늘 저녁 가이오스네 상에 죽으로 올리면 좋겠네요.'); gs.pan.lentil = 1; return; }
     return say(o, '화덕에서 빵 냄새 나지요? 다 당신 덕분이에요.');
@@ -722,7 +722,7 @@ function season() {
 }
 const SEASON = season();
 const adventCandles = () => { const d = new Date(), a = adventStart(d.getFullYear()); return Math.max(1, Math.min(4, Math.floor((d - a) / 864e5 / 7) + 1)); };
-function invAdd(k, n = 1, quiet) { return; return; gs.inv = gs.inv || {}; gs.inv[k] = (gs.inv[k] || 0) + n; if (!quiet) { toast(`보따리에 넣었다 · ${IT[k].n}${n > 1 ? ' ×' + n : ''}`); tone(784, .05, 'triangle', .04); tone(1046, .07, 'triangle', .04, .06); spark(P0.px + 8, P0.py, 8, '#f0cf86'); } }
+function invAdd(k, n = 1, quiet) { return; return; return; return; gs.inv = gs.inv || {}; gs.inv[k] = (gs.inv[k] || 0) + n; if (!quiet) { toast(`보따리에 넣었다 · ${IT[k].n}${n > 1 ? ' ×' + n : ''}`); tone(784, .05, 'triangle', .04); tone(1046, .07, 'triangle', .04, .06); spark(P0.px + 8, P0.py, 8, '#f0cf86'); } }
 const invN = (k) => (gs && gs.inv && gs.inv[k]) || 0;
 function invTake(k, n = 1) { gs.inv[k] -= n; if (gs.inv[k] <= 0) delete gs.inv[k]; }
 const LETTER = {
@@ -926,15 +926,15 @@ const ECON = {
   confirmNote(box) { const p = this.pending(); if (!p.length) return; const x = el('p', '', `아직 물음에 답하지 못한 사람: ${p.map((k) => nmOf(k)).join(', ')}. 저녁 이야기 나눔에는 말씀을 나눈 사람들이 함께 와요.`); x.style.cssText = 'font-size:14px;color:#ffe2a8'; box.appendChild(x); },
   async shopFlow() { await say(null, (LOOK.stall || ['좌판이다.'])[0]); },
   review(n) {
-    let M; try { M = meta(); } catch (e) { return []; } const CITY = { lystra: '리스트라', derbe: '데르베', antioch: '피시디아 안티오키아', return: '시리아 안티오키아' };
+    let M; try { M = meta(); } catch (e) { return []; } const CITY = { damascus: '다마스쿠스 가는 길', jerusalem: '예루살렘', lystra: '리스트라', derbe: '데르베', antioch: '피시디아 안티오키아', return: '시리아 안티오키아', split: '안티오키아(갈라선 두 사람)', philippi: '필리피', athens: '아테네', corinth: '코린토', ephesus: '에페소', miletus: '밀레토스', caesarea: '카이사리아', storm: '폭풍 속의 배', rome: '로마' };
     const pool = []; for (const [ep, ws] of Object.entries(M.heard || {})) { if (ep === EC.ep) continue; for (const [k, w] of Object.entries(ws)) pool.push([ep, k, w]); }
     if (pool.length < 3) return [];
     const seed = Math.floor(Date.now() / 864e5) + (gs.time | 0), pick = pool.map((x, i) => [x, dh(seed, i * 5 + 1)]).sort((a, b) => a[1] - b[1]).map((x) => x[0]).slice(0, n);
     return pick.map(([ep, k, [t, full, c]], i) => {
       const others = pool.filter((x) => x[2][0] !== t).map((x) => x[2][0]).sort((a, b) => dh(seed + i, a.length) - dh(seed + i, b.length)).slice(0, 2);
-      if (full.includes(t) && others.length === 2) return { review: true, q: `지난 길 복습 · ${CITY[ep]}에서 들은 말씀이에요. 빈칸에 들어갈 말은?\n“${full.replace(t, '＿＿＿＿')}”`, o: [t, ...others], why: `“${full}”`, c };
+      if (full.includes(t) && others.length === 2) return { review: true, q: `지난 길 복습 · ${CITY[ep] || '지난 길'}에서 들은 말씀이에요. 빈칸에 들어갈 말은?\n“${full.replace(t, '＿＿＿＿')}”`, o: [t, ...others], why: `“${full}”`, c };
       const cs = [...new Set(pool.map((x) => x[2][2]).filter((x) => x !== c))].slice(0, 2);
-      return { review: true, q: `지난 길 복습 · 이 말씀은 어디에 나오나요?\n“${full}”`, o: [c, ...cs], why: `${CITY[ep]}에서 들은 말씀이에요.`, c };
+      return { review: true, q: `지난 길 복습 · 이 말씀은 어디에 나오나요?\n“${full}”`, o: [c, ...cs], why: `${CITY[ep] || '지난 길'}에서 들은 말씀이에요.`, c };
     });
   },
   noteTab(body) {
@@ -995,9 +995,10 @@ const ECON = {
 function embedEnd(box) {
   try { parent.postMessage({ paul: 'clear', ep: EC.ep }, '*'); } catch (e) {}
   box.querySelectorAll('a').forEach((a) => a.remove());
-  const last = EC.ep === 'return';
-  const b = el('button', 'btn', last ? '여정 지도로 돌아가기' : '다음 도시로 떠나기 →'); b.onclick = () => { try { parent.postMessage({ paul: 'next', ep: EC.ep }, '*'); } catch (e) {} };
+  const wq = (new URLSearchParams(location.search).get('w') || '').split('|');
+  const b = el('button', 'btn', '오늘로 돌아가기 · 친구에게 답하기'); b.onclick = () => { try { parent.postMessage({ paul: 'next', ep: EC.ep }, '*'); } catch (e) {} };
   box.insertBefore(b, box.children[3] || null);
+  if (wq.length === 2) { const w = el('p', '', `${wq[0]}의 고민 · “${wq[1]}” 이 길에서 들은 말씀 가운데 무엇을 건넬지 떠올려 보세요.`); w.style.cssText = 'font-size:14px;color:#ffe2a8;margin:0'; box.insertBefore(w, b); }
 }
 
 /* ---------- 놀이 장면 (미니게임) ---------- */
