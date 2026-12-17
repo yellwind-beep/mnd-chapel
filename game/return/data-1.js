@@ -1,4 +1,4 @@
-/* 바오로의 길 — 데르베 편 데이터 표 */
+/* 바오로의 길 — 안티오키아 귀환 편 데이터 표 */
 const DATA = {
   /* 물건: c = gift(선물) relic(기억 상자) use(쓰기) wear(입기) token(징표) */
   ITEMS: {
@@ -23,7 +23,18 @@ const DATA = {
     camelhair: { n: '낙타 털', c: 'relic', d: '대상 숙소 마당에 떨어진 거친 낙타 털.' },
     milechip: { n: '이정표 돌 조각', c: 'relic', d: '로마 이정표에서 떨어진 돌 조각. 숫자 한 획이 남아 있다.' },
     sandal: { n: '낡은 샌들 끈', c: 'relic', d: '바오로가 돌길을 걸어온 샌들의 해진 끈.' },
-    knot: { n: '가이오의 매듭 끈', c: 'token', d: '가이오의 어머니가 꼬아 준 끈. 데르베를 기억하는 순례의 징표.' }
+    knot: { n: '가이오의 매듭 끈', c: 'token', d: '가이오의 어머니가 꼬아 준 끈. 데르베를 기억하는 순례의 징표.' },
+    oilflask: { n: '작은 기름병', c: 'relic', d: '올리브기름을 담은 작은 질그릇 병.' },
+    honeycomb: { n: '벌집 조각', c: 'relic', d: '꿀이 뚝뚝 떨어지는 벌집 조각.' },
+    vinebranch: { n: '포도나무 가지', c: 'relic', d: '포도밭에서 잘라 낸 가지. 잎이 아직 싱싱하다.' },
+    dust: { n: '샌들에 묻은 먼지', c: 'relic', d: '바오로가 이 도시를 떠날 때 털었던 먼지 이야기를 떠올리게 하는 흙 한 줌.' },
+    spice: { n: '계피 향료', c: 'gift', d: '향료 장수가 준 향긋한 계피.' },
+    wick: { n: '원로의 등잔 심지', c: 'token', d: '안티오키아 원로들과 함께 밝힌 등잔의 심지. 순례의 징표.' },
+    net: { n: '그물 조각', c: 'relic', d: '오론테스 강 어부의 해진 그물 한 자락.' },
+    sail: { n: '돛천 조각', c: 'relic', d: '타고 온 배의 돛에서 떨어진 천 조각. 바닷바람 냄새가 난다.' },
+    purple: { n: '자줏빛 천 조각', c: 'relic', d: '마나엔이 준 귀한 자줏빛 천. 궁에서 자란 사람의 물건이다.' },
+    figcake: { n: '무화과 과자', c: 'gift', d: '무화과를 눌러 만든 달콤한 과자.' },
+    key: { n: '믿음의 문 열쇠', c: 'token', d: '시리아 안티오키아 모임의 집 나무 열쇠. 첫 선교 여행을 마친 순례의 징표.' }
   },
   /* 기억 상자(박물관): 기증하면 성경 이야기가 열린다 */
   RELICS: {
@@ -38,33 +49,45 @@ const DATA = {
     barley: ['요한 6,9', '한 아이가 내놓은 보리빵 다섯 개와 물고기 두 마리로 오천 명이 배불리 먹었다.'],
     camelhair: ['마태 3,4', '세례자 요한은 낙타 털옷을 입고 메뚜기와 들꿀을 먹으며 광야에서 길을 닦았다.'],
     milechip: ['이사 40,3', '광야에 주님의 길을 닦아라. 사막에 우리 하느님의 길을 곧게 내어라.'],
+    oilflask: ['야고 5,14', '앓는 이가 있으면 교회의 원로들을 불러, 주님의 이름으로 기름을 바르며 기도하게 하라.'],
+    honeycomb: ['시편 19,11', '주님의 법은 금보다 탐스럽고 꿀보다, 벌집에서 흐르는 꿀보다 달다.'],
+    vinebranch: ['요한 15,5', '나는 포도나무요 너희는 가지다. 내 안에 머무르는 사람은 많은 열매를 맺는다.'],
+    dust: ['사도 13,51', '바오로와 바르나바는 쫓겨나면서 발의 먼지를 털어 버리고 이코니온으로 갔다. 제자들은 기쁨과 성령으로 가득 찼다.'],
     sandal: ['마르 1,7', '요한은 말했다. 나보다 더 큰 분이 오시는데, 나는 몸을 굽혀 그분의 신발 끈을 풀어 드릴 자격도 없다.']
+    , net: ['마르 1,17', '나를 따라오너라. 내가 너희를 사람 낚는 어부가 되게 하겠다.'],
+    sail: ['요한 3,8', '바람은 불고 싶은 대로 분다. 너는 그 소리를 들어도 어디에서 와서 어디로 가는지 모른다. 영에서 태어난 이도 다 이와 같다.'],
+    purple: ['사도 16,14', '자색 옷감 장수 리디아가 바오로의 말을 귀여겨듣자, 주님께서 그의 마음을 열어 주셨다. 다음 여정의 이야기다.']
   },
   /* 좋아하는 선물: [아주 좋아함, 좋아함] */
   LIKES: {
-    gaius: [['feather', 'pebble', 'milechip'], ['cake', 'flower']], mother: [['flower', 'scroll'], ['cake', 'herb']], smith: [['coin', 'shard'], ['cake']],
-    baker: [['herb', 'salt'], ['flower']], caravan: [['salt', 'coin'], ['camelhair']], shep: [['skin', 'barley'], ['cake']],
-    boy: [['cake', 'feather'], ['pebble', 'flower']], herbal: [['herb', 'mustard'], ['flower']], guard: [['milechip', 'coin'], ['skin']],
-    girl: [['flower', 'pebble'], ['cake']], barn: [['cake'], ['salt', 'skin']], lamb: [['barley'], ['flower']]
+    simeon: [['scroll', 'oilflask'], ['figcake', 'cake']], lucius: [['salt', 'net'], ['cake']], manaen: [['flower', 'purple'], ['scroll']],
+    sailor: [['skin', 'sail'], ['cake']], fishwife: [['flower', 'salt'], ['figcake']], kid3: [['cake', 'feather'], ['pebble']], kid4: [['figcake', 'flower'], ['shard']],
+    roper: [['herb', 'skin'], ['cake']], porter: [['skin', 'cake'], ['coin']], toll: [['coin'], ['cake']], barn: [['cake'], ['salt', 'skin']]
   },
   LOVE_LINE: {
-    gaius: '이걸 저한테요? 언젠가 길을 떠날 때 꼭 가져갈게요!', mother: '어머나, 우리 가이오보다 더 다정하시네요.', smith: '(헛기침을 하더니) …쓸 만하군. 고맙소.',
-    baker: '이거면 빵 반죽이 더 맛있어지겠어요!', caravan: '이건 사막에서도 귀한 물건이오. 친구로 인정하지!', shep: '허허, 늙은 양치기 마음을 이렇게 잘 알다니.',
-    boy: '우와! 할아버지한테 자랑할래요!', herbal: '오호, 눈이 밝구먼. 이 늙은이 제자 해도 되겠소.', guard: '군대 시절이 생각나는구려. 고맙소, 전우.',
-    girl: '샘터에서 다들 부러워하겠어요!', barn: '하하, 위로의 아들이 위로를 받는구려!', lamb: '메에에! (꼬리를 마구 흔든다.)'
+    simeon: '이 늙은이를 기억해 주다니. 고맙네, 아들딸아.', lucius: '키레네 바닷가가 생각나는구려. 고맙소!', manaen: '궁에서 받던 어떤 선물보다 귀하오.',
+    sailor: '뱃사람한테 딱 필요한 거요! 다음 항해 때 꼭 챙기리다.', fishwife: '어머나, 생선 비린내 나는 손에 이런 걸! 고마워요.', kid3: '우와! 동생한테 자랑할래요!', kid4: '이거 진짜 제 거예요? 오빠한테는 비밀!',
+    roper: '밧줄 꼬느라 굳은 손이 다 풀리는구먼.', porter: '짐꾼한테 이보다 좋은 선물은 없지!', toll: '…흠, 세금은 안 매기겠소. 고맙소.', barn: '하하, 위로의 아들이 위로를 받는구려!'
   },
-  /* 마음(♥3) 장면에서 받는 선물 */
-  HEART_GIFT: { gaius: 'feather', mother: 'scroll', smith: 'staff', baker: 'cake', caravan: 'camelhair', shep: 'barley', boy: 'pebble', herbal: 'herb', guard: 'milechip', girl: 'flower', barn: 'cake' },
+  HEART_GIFT: { simeon: 'scroll', lucius: 'net', manaen: 'purple', sailor: 'sail', fishwife: 'salt', kid3: 'pebble', kid4: 'flower', roper: 'herb', porter: 'coin', barn: 'cake' },
   /* 시장 물물교환 (날마다 3가지가 바뀜) */
   BARTER: [[['flower', 2], ['cake', 1]], [['pebble', 2], ['salt', 1]], [['feather', 2], ['coin', 1]], [['herb', 2], ['skin', 1]], [['flower', 3], ['crown', 1]], [['mustard', 1], ['cake', 1]], [['shard', 2], ['staff', 1]], [['cake', 1], ['mustard', 1]]],
   /* 땅에서 줍는 물건: 구역별 */
-  PICK_ZONE: { out: ['flower', 'herb', 'pebble', 'barley', 'milechip', 'camelhair', 'flower'], plaza: ['feather', 'feather', 'coin', 'pebble'], market: ['shard', 'flower', 'mustard', 'salt'] },
+  PICK_ZONE: { out: ['flower', 'herb', 'pebble', 'flower', 'feather'], quay: ['salt', 'net', 'shard', 'salt', 'sail'], plaza: ['feather', 'feather', 'coin', 'pebble'], market: ['shard', 'oilflask', 'salt', 'flower'] },
   /* 실제 달력과 이어지는 시기 */
   SEASONS: [
-    { id: 'advent', from: [12, 1], to: [12, 24], name: '대림 시기', msg: '대림 시기 · 데르베 샘터에 등불이 걸렸어요' },
+    { id: 'advent', from: [12, 1], to: [12, 24], name: '대림 시기', msg: '대림 시기 · 시리아 안티오키아 광장에 등불이 걸렸어요' },
     { id: 'xmas', from: [12, 25], to: [1, 6], name: '성탄 시기', msg: '성탄 시기 · 마을 위에 별이 떴어요' }
   ],
   /* 오늘의 말씀 (날짜마다 바뀜) */
   WORDS: [['사도 14,17', '하느님께서는 하늘에서 비와 열매 맺는 절기를 주시며 여러분의 마음을 기쁨으로 채워 주셨습니다.'], ['2티모 1,5', '그대 안에 있는 거짓 없는 믿음을 기억합니다.'], ['사도 14,22', '우리가 하느님 나라에 들어가려면 많은 환난을 겪어야 합니다.'], ['로마 12,13', '나그네를 후하게 대접하십시오.'], ['갈라 6,9', '좋은 일을 하다가 지치지 맙시다.'], ['필리 4,4', '주님 안에서 늘 기뻐하십시오.'], ['1테살 5,17', '끊임없이 기도하십시오.'], ['마태 5,14', '너희는 세상의 빛이다.'], ['히브 13,2', '나그네 대접을 잊지 마십시오.'], ['시편 23,1', '주님은 나의 목자, 아쉬울 것 없어라.']],
-  WEAR_SPEC: { crown: { head: 'crown' }, scarf: { style: 'scarf', scarf: '#c9973e', stripe: true }, cloak: { mantle: '#3a3438' }, staff: { staff: true } }
+  WEAR_SPEC: { crown: { head: 'crown' }, scarf: { style: 'scarf', scarf: '#c9973e', stripe: true }, cloak: { mantle: '#3a3438' }, staff: { staff: true } },
+  CFG: {
+    save: 'paul-return-rpg-v1',
+    doves: [12, 8, 19, 13], hens: [[10, 7], [24, 7], [7, 20], [30, 21]], wreath: [18, 12], lanterns: [12, 23, 8], field: null, water: [[20, 9, 2, 2], [0, 27, 17, 5], [19, 29, 17, 3], [25, 27, 11, 2]], fire: [6, 23],
+    places: ['시리아 안티오키아', '오론테스 강가의 큰 도시', '안티오키아 강 나루', '오론테스 강, 배와 그물'], isOut: (x, y) => y >= 17,
+    pickZone: (x, y, t) => (y >= 17 && y <= 24 && t === '.' ? 'out' : t === '#' && y >= 25 ? 'quay' : t === '#' && y >= 8 && y <= 13 ? 'plaza' : (y === 6 || y === 7) && x >= 7 && x <= 28 && (t === '.' || t === '=') ? 'market' : null),
+    actTime: 12, actScene: '4-4',
+    zones: [{ ent: 'paul', label: '천막 일 돕기', how: '공방 앞 바오로 곁에 서면', what: '바오로와 함께 천막을 짓는다' }, { rect: [16, 25, 19, 28], label: '나루로 가기', how: '나루의 잔교로 가면', what: '고향 가는 배를 타고 이야기를 전하러 간다' }, { near: [19, 11], label: '아이들 곁에 남기', how: '분수 옆 아이들에게 가면', what: '모임의 집에 남아 아이들을 가르친다' }]
+  }
 };
