@@ -40,7 +40,7 @@ function home() {
   const visited = [...new Set(CH.filter((c) => P.done[c.ep]).flatMap((c) => c.route.map((r) => r.replace('~', ''))))];
   const past = CH.filter((c) => P.done[c.ep]).map((c) => c.route);
   const next = CH.findIndex((c) => !P.done[c.ep]);
-  mapLoop((t) => PaulWorld.draw($('homeMap'), { t, past, visited, now: next >= 0 ? lastCity(CH[next]) : 'rome', cities: ['jerusalem', 'damascus', 'antioch', 'lystra', 'philippi', 'athens', 'corinth', 'ephesus', 'caesarea', 'malta', 'rome'], labels: ['jerusalem', 'antioch', 'ephesus', 'athens', 'philippi', 'malta', 'rome'] }));
+  const meH = M.me || {}; mapLoop((t) => PaulWorld.draw($('homeMap'), { t, past, visited, me: meH, z: 0, ws: 2, ...(next >= 0 ? { route: CH[next].route.slice(0, 1), p: 0 } : {}), now: next >= 0 ? lastCity(CH[next]) : 'rome', cities: ['jerusalem', 'damascus', 'antioch', 'lystra', 'philippi', 'athens', 'corinth', 'ephesus', 'caesarea', 'malta', 'rome'], labels: ['jerusalem', 'antioch', 'ephesus', 'athens', 'philippi', 'malta', 'rome'] }));
   const fr = $('friends'); fr.innerHTML = ''; for (const f of Object.values(FRIENDS)) { const s = el('span', '', `${f.n} · ${f.about}`); s.style.borderColor = f.c; fr.appendChild(s); }
   $('who').textContent = M.me ? `동행자 · ${M.me.name}` + (doneN ? ` · ${N}장 가운데 ${doneN}장을 걸었어요` : '') : '';
   const mb = $('mainBtns'); mb.innerHTML = '';
@@ -115,8 +115,14 @@ function travel(i, replay) {
   $('trK').textContent = `${i + 1}장 · ${k}`; $('trT').textContent = t; $('trV').textContent = v; $('trC').textContent = cite;
   $('trMap').setAttribute('aria-label', t + ' 경로 지도');
   const P = prog(); const past = CH.filter((x, j) => j < i && P.done[x.ep]).map((x) => x.route);
-  mapLoop((tt) => { const z = Math.min(1, tt / 1.2), p = Math.max(0, Math.min(1, (tt - 1.3) / 3)); PaulWorld.draw($('trMap'), { t: tt, z, p, route: c.route, past, now: p >= 1 ? lastCity(c) : null }); });
-  $('trGo').textContent = `${c.name}에 도착하기`; $('trGo').onclick = () => { cancelAnimationFrame(loop); play(i, replay); }; $('trGo').focus();
+  $('trGo').dataset.ready = '0'; $('trGo').textContent = '건너뛰고 도착하기';
+  const me = get(MK, {}).me || {}; const dur = Math.max(3.5, Math.min(11, PaulWorld.routeLen(c.route) * .7)); let lastNow = '';
+  mapLoop((tt) => { const z = Math.min(1, tt / 1.2), p = Math.max(0, Math.min(1, (tt - 1.3) / dur)), follow = Math.min(1, Math.max(0, (tt - 1) / .8)) * (p < 1 ? 1 : Math.max(0, 1 - (tt - 1.3 - dur) / 1.2));
+    const r = PaulWorld.draw($('trMap'), { t: tt, z, p, follow, route: c.route, past, me, now: p >= 1 ? lastCity(c) : null, tint: p * .8 });
+    const now = r ? (p >= 1 ? `도착 · ${r.city}` : (r.sea ? '바닷길 · ' : '걷는 중 · ') + r.city + (r.sea ? '에서 출항' : '')) : '';
+    if (now !== lastNow) { $('trNow').textContent = now; lastNow = now; }
+    if (p >= 1 && $('trGo').dataset.ready !== '1') { $('trGo').dataset.ready = '1'; $('trGo').textContent = `${c.name}에 도착하기`; } });
+  $('trGo').onclick = () => { cancelAnimationFrame(loop); play(i, replay); }; $('trGo').focus();
 }
 function play(i, replay) {
   const c = CH[i], f = $('frame'); document.querySelectorAll('.scr').forEach((s) => s.classList.remove('on'));
@@ -213,6 +219,6 @@ $('nbPrint').onclick = () => {
 };
 $('cfNo').onclick = home;
 $('cfYes').onclick = () => { CH.forEach((c) => { try { localStorage.removeItem(c.kind === 'story' ? 'paul-story-' + c.ep : c.save); } catch (e) {} }); const M = get(MK, {}); delete M.me; put(MK, M); put(PK, { done: {}, acts: {}, ans: {}, fu: {} }); begin(0); };
-window.__journey = { CH, begin, after, home };
+window.__journey = { CH, begin, after, home }; window.__travel = (i) => travel(i);
 home();
 })();
