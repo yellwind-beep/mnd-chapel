@@ -1,4 +1,4 @@
-/* 바오로의 길 — 피시디아 안티오키아 편 (엔진 + 이야기) */
+/* 바오로의 길 — 데르베 편 (엔진 + 이야기) */
 {
 const $ = (id) => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), wrap = $('wrap');
@@ -8,26 +8,26 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const CFG = DATA.CFG;
 const SAVE = CFG.save;
-const EPISODE = 'antioch';
+const EPISODE = 'derbe';
 
-/* ---------- 장면 데이터 (장면 표 3-1 ~ 3-4) ---------- */
+/* ---------- 장면 데이터 (장면 표 2-1 ~ 2-4) ---------- */
 const SC = {
-  '3-1': { type: '이야기', text: '해 질 녘, 피시디아 안티오키아 성문. 몇 달 전 이 도시의 유력한 이들이 바오로와 바르나바를 쫓아냈다. 성문 경비병이 바오로의 얼굴을 유심히 본다.', ch: [['겉옷으로 바오로의 얼굴을 가려 준다', '공동체 +1'], ['“우리는 숨지 않소.” 당당히 이름을 밝힌다', '믿음 +2 체력 -1'], ['수로 쪽 옆길로 돌아 들어가자고 한다', '체력 +1']], bible: '두 사람은 리스트라와 이코니온을 거쳐 피시디아 안티오키아로 되돌아갔다.', cite: '사도 14,21' },
-  '3-2': { type: '도시 미션', text: '향료 장수가 좌판 뒤로 숨듯 몸을 돌린다. “나는… 그날 사람들이 몰려오는 걸 보고 모임에 나가지 않았소. 이제 와서 무슨 낯으로 가겠소?”', ch: [['“바오로도 돌에 맞고 다시 일어났소.” 리스트라 이야기를 들려준다', '믿음 +1 공동체 +1'], ['“두려운 게 당연하오. 나도 무섭소.” 솔직히 말한다', '공동체 +2'], ['말없이 그의 좌판을 함께 정리해 준다', '체력 -1 공동체 +2']], bible: '사도들은 제자들의 마음을 굳세게 하고, 믿음에 머물러 있으라고 격려하며 말하였다. “우리가 하느님 나라에 들어가려면 많은 환난을 겪어야 합니다.”', cite: '사도 14,22' },
-  '3-3': { type: '이야기', text: '등잔불 아래, 하루를 굶으며 기도한 제자들이 둘러앉았다. 바오로가 묻는다. “이 공동체를 맡길 원로로, 어떤 사람을 세우면 좋겠소?”', ch: [['말씀을 가장 깊이 아는 사람', '믿음 +1'], ['가장 오래 이 공동체를 지켜 온 사람', '공동체 +1'], ['가장 낮은 자리에서 남을 섬긴 사람', '믿음 +1 공동체 +1']], bible: '그들은 교회마다 원로들을 임명하고, 단식하며 기도한 뒤에, 그들이 믿게 된 주님께 그들을 맡겼다.', cite: '사도 14,23' },
-  '3-4': { type: '끊는 지점', text: '새벽, 성문 쪽에서 경비병들의 횃불이 움직인다. 누군가 사도들이 돌아왔다고 알린 것이다. 바오로는 동쪽 성벽 아래에서 떠날 채비를 마쳤다.', ch: [['바오로 곁에 서서 함께 떠난다', '믿음 +2'], ['성문 밖으로 나가 경비병의 시선을 끈다', '체력 -1 공동체 +1'], ['율리아의 집 앞에 남아 공동체를 지킨다', '공동체 +2']], bible: '그들은 피시디아를 가로질러 팜필리아에 이르렀다. 그리고 페르게에서 말씀을 전한 다음 아탈리아로 내려갔다.', cite: '사도 14,24-25' }
+  '2-1': { type: '이야기', text: '이튿날, 돌에 맞은 몸으로 하루를 꼬박 걸어 데르베 성문 앞에 닿았다. 바오로는 아무렇지 않은 척하지만 걸음마다 숨이 가쁘다.', ch: [['바오로를 부축한다', '믿음 +1'], ['바오로의 짐까지 대신 진다', '체력 -1 공동체 +1'], ['성문 앞 로마 길 관리인에게 묵을 곳을 묻는다', '공동체 +1']], bible: '다음 날 바오로는 바르나바와 함께 데르베로 떠났다. 두 사람은 그 고을에서 복음을 전하여 많은 사람을 제자로 삼았다.', cite: '사도 14,20-21' },
+  '2-2': { type: '도시 미션', text: '샘터 광장에서 바오로가 말씀을 전한다. 대장장이가 팔짱을 끼고 외친다. “어제 돌에 맞았다는 사람이 무슨 기쁜 소식이오?”', ch: [['바오로 곁에 서서 그가 다시 일어선 것을 증언한다', '믿음 +1 공동체 +1'], ['대장장이에게 다가가 조용히 이야기를 나눈다', '공동체 +2'], ['말없이 바오로를 위해 기도한다', '믿음 +2']], bible: '바오로는 훗날 이렇게 썼다. 기쁜 소식을 전하는 이들의 발이 얼마나 아름다운가!', cite: '로마 10,15' },
+  '2-3': { type: '이야기', text: '가이오의 집 마당, 별이 쏟아진다. 바오로가 내일 왔던 길로 돌아가겠다고 하자 가이오가 벌떡 일어선다. “저도 데려가 주십시오!”', ch: [['가이오에게 함께 가자고 한다', '공동체 +1'], ['가이오에게 이곳 형제들을 지켜 달라고 한다', '믿음 +1 공동체 +1'], ['바오로의 대답을 기다린다', '믿음 +1']], bible: '훗날 바오로가 다시 길을 떠날 때, 그와 함께 간 사람들 가운데 데르베 사람 가이오가 있었다.', cite: '사도 20,4' },
+  '2-4': { type: '끊는 지점', text: '새벽. 데르베 남쪽으로 난 길은 킬리키아 관문을 넘어 바오로의 고향 타르수스로 이어진다. 가장 빠르고 안전하게 집으로 가는 길이다. 그러나 바오로는 동쪽, 돌을 맞았던 리스트라 쪽을 바라보고 있다.', ch: [['바오로와 함께 동쪽 길에 선다', '믿음 +2'], ['남쪽 지름길로 가자고 바오로를 부른다', '체력 +1'], ['가이오의 집 앞에 남는다', '공동체 +2']], bible: '두 사람은 리스트라와 이코니온과 안티오키아로 돌아가, 제자들의 마음을 굳세게 하고 믿음에 머물러 있으라고 격려하며 말하였다. “우리가 하느님 나라에 들어가려면 많은 환난을 겪어야 합니다.”', cite: '사도 14,21-22' }
 };
 const CARDS = {
-  '3-1': { title: '되돌아간 길', cite: '사도 14,21', sum: '바오로와 바르나바는 쫓겨났던 도시들을 피하지 않고, 왔던 길을 되짚어 리스트라와 이코니온과 안티오키아로 돌아갔다.', pray: '주님, 피하고 싶은 길에도 사람이 있음을 보게 하소서.' },
-  '3-2': { title: '믿음에 머물러라', cite: '사도 14,22', sum: '하느님 나라에 들어가려면 많은 환난을 겪어야 한다. 사도들은 그 말로 흔들리는 제자들의 마음을 굳세게 하였다.', pray: '주님, 두려워 숨은 이의 손을 잡아 주게 하소서.' },
-  'light': { title: '숨은 카드 · 민족들의 빛', cite: '사도 13,47 · 이사 49,6', sum: '바오로는 이 도시 회당에서 이사야의 말씀을 인용했다. 나는 너를 민족들의 빛으로 세워, 땅끝까지 구원을 이르게 하리라.', pray: '주님, 제가 선 자리에서 작은 빛이 되게 하소서.' },
-  'meal3': { title: '단식한 뒤의 빵', cite: '마태 6,17-18', sum: '단식할 때에는 머리에 기름을 바르고 얼굴을 씻어라. 숨은 일도 보시는 아버지께서 갚아 주실 것이다.', pray: '주님, 비운 자리를 당신으로 채워 주소서.' },
-  '3-4': { title: '주님께 맡기다', cite: '사도 14,23', sum: '사도들은 교회마다 원로들을 세우고, 단식하며 기도한 뒤에 그들이 믿게 된 주님께 그들을 맡겼다.', pray: '주님, 제가 떠난 자리를 당신께 맡겨 드립니다.' }
+  '2-1': { title: '데르베로', cite: '사도 14,20-21', sum: '돌에 맞아 쓰러졌던 바오로는 다음 날 바르나바와 함께 데르베로 가서 많은 사람을 제자로 삼았다.', pray: '주님, 쓰러진 다음 날에도 다시 길을 나서게 하소서.' },
+  '2-2': { title: '아름다운 발', cite: '로마 10,15', sum: '기쁜 소식을 전하는 사람의 발은 아름답다. 돌에 맞아 상처 난 발이라도.', pray: '주님, 제 발걸음이 누군가에게 기쁜 소식이 되게 하소서.' },
+  'gaius': { title: '숨은 카드 · 데르베 사람 가이오', cite: '사도 20,4', sum: '훗날 바오로와 함께 길을 떠난 동행자 명단에 데르베 사람 가이오의 이름이 있다.', pray: '주님, 제 안에 심어 두신 먼 길의 꿈을 지켜 주소서.' },
+  'meal2': { title: '갚을 수 없는 이들을 초대하라', cite: '루카 14,13-14', sum: '잔치를 베풀 때에는 가난한 이들과 나그네를 초대하라. 그들이 갚을 수 없으니 너는 행복하리라.', pray: '주님, 갚을 수 없는 이들에게 제 식탁을 열게 하소서.' },
+  '2-4': { title: '많은 환난을 거쳐', cite: '사도 14,22', sum: '바오로와 바르나바는 왔던 길을 되돌아가며 제자들의 마음을 굳세게 하였다. 하느님 나라에 들어가려면 많은 환난을 겪어야 한다고 하면서.', pray: '주님, 쉬운 길보다 사람이 있는 길을 고르게 하소서.' }
 };
-CARDS.flock = { title: '숨은 카드 · 양 떼를 돌보십시오', cite: '1베드 5,2-3', sum: '여러분에게 맡겨진 하느님의 양 떼를 억지로가 아니라 기꺼이 돌보고, 군림하지 말고 모범이 되십시오.', pray: '주님, 맡겨진 이들을 기꺼이 돌보게 하소서.' };
-CARDS.people = { title: '숨은 카드 · 형제애로 서로 아끼십시오', cite: '로마 12,10', sum: '형제애로 서로 깊이 아끼고, 존경하는 일에는 서로 먼저 하십시오.', pray: '주님, 오늘 만난 이들을 먼저 존중하게 하소서.' };
+CARDS.burden = { title: '숨은 카드 · 서로 짐을 지십시오', cite: '갈라 6,2', sum: '서로 남의 짐을 져 주라. 그것이 그리스도의 법을 이루는 길이다.', pray: '주님, 오늘 누군가의 짐을 함께 지게 하소서.' };
+CARDS.people = { title: '숨은 카드 · 나그네였을 때', cite: '마태 25,35', sum: '내가 나그네였을 때 너희는 나를 따뜻이 맞아들였다. 가장 작은 이에게 해 준 것이 곧 나에게 해 준 것이다.', pray: '주님, 오늘 만난 나그네 안에서 당신을 알아보게 하소서.' };
 const CARD_TOTAL = Object.keys(CARDS).length;
-const CARD_HINT = { light: '숨은 카드 · 회당의 두루마리', flock: '숨은 카드 · 공방을 완성하면', people: '숨은 카드 · 안티오키아 사람을 모두 만나면', meal3: '단식 뒤 저녁 식탁을 차리면' };
+const CARD_HINT = { gaius: '숨은 카드 · 가이오 집 지붕 위에서', burden: '숨은 카드 · 공방을 완성하면', people: '숨은 카드 · 데르베 사람을 모두 만나면', meal2: '가이오의 집 식탁을 차리면' };
 
 /* ---------- 인물 ---------- */
 const sp = ART.spec;
@@ -37,21 +37,22 @@ const SPEC = {
   paul: sp({ skin: '#d9a57c', hair: '#2e241c', style: 'bald', beard: '#3a2d22', robe: '#8a6a45', robe2: '#6a4f33', trim: '#efe4cf', belt: '#4a3523', mantle: '#e8dcc2' }),
   saul: sp({ skin: '#d9a57c', hair: '#2e241c', style: 'short', beard: '#2e241c', robe: '#5a5070', robe2: '#443c58', trim: '#c9a14e', belt: '#4a3523' }),
   barn: sp({ skin: '#e0ae86', hair: '#6b5a4a', style: 'curly', beard: '#6b5a4a', robe: '#3f5f8a', robe2: '#2f4868', trim: '#d9cfb8', belt: '#4a3523', tall: true }),
-  julia: sp({ skin: '#e6b996', hair: '#3a2a1e', style: 'scarf', scarf: '#efe4cf', robe: '#6d6a8a', robe2: '#54516e', trim: '#c9a14e' }),
-  scribe: sp({ skin: '#dcae8a', hair: '#d6d0c6', style: 'hood', beard: '#e2ddd3', robe: '#efe4cf', robe2: '#cfc3a6', trim: '#3f5f8a', belt: '#3f5f8a' }),
-  centurion: sp({ skin: '#e0ae86', hair: '#8a8478', style: 'short', robe: '#a63a2a', robe2: '#7e2a1f', trim: '#c9a14e', belt: '#5a3b22', mantle: '#c0392b', tall: true }),
-  spice: sp({ skin: '#c98f63', hair: '#2a1d14', style: 'curly', beard: '#2a1d14', robe: '#c08a3e', robe2: '#9a6a28', trim: '#8a4a24', belt: '#5a3b22' }),
-  bee: sp({ skin: '#d29a6f', hair: '#d6d0c6', style: 'bald', beard: '#d6d0c6', robe: '#d9c38f', robe2: '#b9a26e', trim: '#8a6a45', head: 'hat' }),
-  vine: sp({ skin: '#e6b996', hair: '#5a3b22', style: 'long', robe: '#8a5a7a', robe2: '#6a4360', trim: '#efe4cf' }),
-  kid2: sp({ skin: '#d9a57c', hair: '#2a1d14', style: 'curly', robe: '#cfd8b8', robe2: '#aab58f', trim: '#a8423a', child: true }),
-  weaver: sp({ skin: '#dcae8a', hair: '#2a1d14', style: 'scarf', scarf: '#a8423a', robe: '#3f6f8a', robe2: '#2f5470', trim: '#e2c070' }),
-  worker: sp({ skin: '#c98f63', hair: '#2a1d14', style: 'short', beard: '#2a1d14', robe: '#8a7a5a', robe2: '#6a5c40', trim: '#d9cfb8', belt: '#5a3b22' }),
-  guard: sp({ skin: '#e0ae86', hair: '#3a2a1e', style: 'short', robe: '#8a3a2a', robe2: '#6a2a1f', trim: '#a8a29a', belt: '#4a3523', head: 'hat' }),
+  gaius: sp({ skin: '#d9a57c', hair: '#241b14', style: 'curly', robe: '#3f7f78', robe2: '#2e5f5a', trim: '#e2c070', belt: '#6b4a2e' }),
+  mother: sp({ skin: '#dcae8a', hair: '#5a4636', style: 'scarf', scarf: '#c9973e', robe: '#8a5a7a', robe2: '#6a4360', trim: '#efe4cf' }),
+  smith: sp({ skin: '#c98f63', hair: '#2a1d14', style: 'bald', beard: '#2a1d14', robe: '#5a4a3e', robe2: '#40342b', trim: '#8a6a45', belt: '#8a5a32', tall: true }),
+  baker: sp({ skin: '#e6b996', hair: '#3a2a1e', style: 'scarf', scarf: '#efe4cf', robe: '#c98f5a', robe2: '#a5703f', trim: '#8a5a32' }),
+  caravan: sp({ skin: '#b98456', hair: '#1a1410', style: 'hood', beard: '#1a1410', robe: '#3f5f8a', robe2: '#2f4868', trim: '#e2b65c', mantle: '#a8423a', belt: '#e2b65c' }),
+  shep: sp({ skin: '#c98f63', hair: '#d6d0c6', style: 'hood', beard: '#e2ddd3', robe: '#8a7a5a', robe2: '#6a5c40', trim: '#d9cfb8', belt: '#4a3523', staff: true }),
+  boy: sp({ skin: '#d9a57c', hair: '#2a1d14', style: 'short', robe: '#d9c38f', robe2: '#b9a26e', trim: '#5d7c3a', child: true, belt: '#6b4a2e' }),
+  herbal: sp({ skin: '#dcae8a', hair: '#d6d0c6', style: 'scarf', scarf: '#8a8273', robe: '#5d7c3a', robe2: '#46602c', trim: '#d9cfb8' }),
+  guard: sp({ skin: '#e0ae86', hair: '#8a8478', style: 'short', robe: '#a63a2a', robe2: '#7e2a1f', trim: '#c9a14e', belt: '#4a3523' }),
+  girl: sp({ skin: '#e6b996', hair: '#2a1d14', style: 'long', robe: '#3f6f8a', robe2: '#2f5470', trim: '#efe4cf' }),
   man: sp({ skin: '#d29a6f', hair: '#2a2018', style: 'short', robe: '#b07a3a', robe2: '#8a5c28', trim: '#efe4cf', belt: '#5a3b22' }),
   man2: sp({ skin: '#e0ae86', hair: '#4a3626', style: 'curly', beard: '#4a3626', robe: '#6a7fa0', robe2: '#4f6382', trim: '#efe4cf' }),
   wom: sp({ skin: '#e6b996', hair: '#2a2018', style: 'scarf', scarf: '#b4553a', robe: '#d9c38f', robe2: '#b9a26e', trim: '#8a5a7a' }),
   old: sp({ skin: '#dcae8a', hair: '#d6d0c6', style: 'bald', beard: '#e2ddd3', robe: '#6f7d5a', robe2: '#56623f', trim: '#d9cfb8', belt: '#4a3523' }),
-  goat: sp({ goat: true }), sheep: sp({ sheep: true })
+  steph: sp({ skin: '#e0ae86', hair: '#3a2a1e', style: 'curly', beard: '#3a2a1e', robe: '#efe4cf', robe2: '#cfc3a6', trim: '#c9a14e', sit: true }),
+  camel: sp({ camel: true }), sheep: sp({ sheep: true }), lamb: sp({ sheep: true, small: true })
 };
 /* ---------- 나의 캐릭터 ---------- */
 const ORIGIN = { sol: ['퇴역 군인', '몸이 단단해 위기에서 덜 다쳐요. 막아서는 선택에 강해요.', { hp: 5, faith: 4, com: 3 }], mer: ['떠돌이 상인', '리카오니아 말을 조금 알아듣고, 부탁을 들어주면 더 많이 얻어요.', { hp: 4, faith: 4, com: 4 }], med: ['길 위의 의원', '다친 사람을 돌보는 선택이 더 큰 힘이 돼요.', { hp: 4, faith: 5, com: 3 }] };
@@ -66,10 +67,9 @@ function meSpec(m, extra = {}) { return sp(Object.assign({ skin: m.skin, hair: m
 
 /* ---------- 상태 ---------- */
 let gs = null;
-const freshGS = () => ({ step: 'arrive', hp: 4, faith: 5, com: 3, cards: [], f: {}, side: {}, disc: {}, met: {}, q: { lost: 0, inv: 0 }, invN: 0, pan: {}, time: 0, tut: 0, pos: null, done: false, tips: {}, aff: {}, hs: {}, seen: {}, talked: {}, mat: { hair: 0, thread: 0, leather: 0 }, ws: 0, wsStars: [], ng: 0, inv: {}, picked: {}, gifted: {}, traded: {}, letters: [], wear: {}, deco: [null, null, null, null], museum: {} });
+const freshGS = () => ({ step: 'arrive', hp: 4, faith: 5, com: 3, cards: [], f: {}, side: {}, disc: {}, met: {}, q: { lamb: 0, wood: 0 }, wood: 0, pan: {}, time: 0, tut: 0, pos: null, done: false, tips: {}, aff: {}, hs: {}, seen: {}, talked: {}, mat: { hair: 0, thread: 0, leather: 0 }, ws: 0, wsStars: [], ng: 0, inv: {}, picked: {}, gifted: {}, traded: {}, letters: [], wear: {}, deco: [null, null, null, null], museum: {} });
 function norm(g) { const f = freshGS(); for (const k of Object.keys(f)) if (g[k] === undefined) g[k] = f[k]; g.mat = Object.assign({ hair: 0, thread: 0, leather: 0 }, g.mat); return g; }
 const META_K = 'paul-lystra-rpg-v1-meta';
-const NEXT_URL = () => (/^\/game/.test(location.pathname) ? '/game/return/' + location.search : 'https://claude.ai/artifact/KnChCucXMu1SSKZxGbD8Fy');
 const meta = () => { try { return Object.assign({ clears: 0, titles: {} }, JSON.parse(localStorage.getItem(META_K) || '{}')); } catch (e) { return { clears: 0, titles: {} }; } };
 const saveMeta = (m) => { try { localStorage.setItem(META_K, JSON.stringify(m)); } catch (e) {} };
 
@@ -87,24 +87,27 @@ const myName = () => (gs && gs.me ? gs.me.name : '나');
 const honor = () => (gs && gs.me ? gs.me.name + (gs.me.g === 'f' ? ' 자매' : ' 형제') : '');
 const org = () => (gs && gs.me ? gs.me.o : 'sol');
 const fill = (t) => t.replace(/\{n\}/g, myName()).replace(/\{h\}/g, honor()).replace(/\{o\}/g, ORIGIN[org()][0]);
-ent('paul', '바오로', SPEC.paul, 16, 22, 3);
-ent('barn', '바르나바', SPEC.barn, 18, 22, 3);
-ent('julia', '집주인 율리아', SPEC.julia, 25, 15, 0);
-ent('scribe', '늙은 회당 서기', SPEC.scribe, 8, 15, 0);
-ent('centurion', '퇴역 백인대장', SPEC.centurion, 22, 12, 0, { wander: [19, 11, 23, 13] });
-ent('spice', '향료 장수', SPEC.spice, 21, 13, 0);
-ent('bee', '양봉하는 노인', SPEC.bee, 3, 23, 0);
-ent('vine', '포도밭 처녀', SPEC.vine, 26, 24, 0, { wander: [22, 24, 30, 24] });
-ent('kid2', '염소 치는 아이', SPEC.kid2, 10, 21, 0, { wander: [8, 19, 13, 23] });
-ent('goat1', '염소', SPEC.goat, 11, 22, 1, { wander: [8, 19, 13, 23], speed: 2 });
-ent('goat2', '염소', SPEC.goat, 9, 20, 2, { wander: [8, 19, 13, 23], speed: 2 });
-ent('weaver', '베 짜는 여인', SPEC.weaver, 25, 6, 0, { wander: [23, 6, 28, 6] });
-ent('worker', '수로 일꾼', SPEC.worker, 32, 20, 1);
-ent('guard', '도시 경비병', SPEC.guard, 20, 17, 0);
-ent('c1', '제자', SPEC.man2, 23, 15, 0, { vis: false });
-ent('c2', '제자', SPEC.wom, 27, 15, 0, { vis: false });
-ent('c3', '제자', SPEC.man, 22, 15, 0, { vis: false });
-ent('c4', '제자', SPEC.old, 28, 15, 0, { vis: false });
+ent('paul', '바오로', SPEC.paul, 32, 24, 1);
+ent('barn', '바르나바', SPEC.barn, 34, 24, 1);
+ent('gaius', '가이오', SPEC.gaius, 25, 13, 0);
+ent('mother', '가이오의 어머니', SPEC.mother, 26, 13, 0);
+ent('smith', '대장장이', SPEC.smith, 10, 6, 0, { wander: [8, 6, 15, 7] });
+ent('baker', '빵 굽는 여인', SPEC.baker, 14, 6, 0, { wander: [13, 6, 16, 6] });
+ent('caravan', '대상 상인', SPEC.caravan, 3, 20, 0, { wander: [1, 19, 5, 21] });
+ent('camel1', '낙타', SPEC.camel, 2, 21, 2, { wander: [1, 19, 5, 21], speed: 1.4 });
+ent('camel2', '낙타', SPEC.camel, 5, 19, 1, { wander: [1, 19, 5, 21], speed: 1.4 });
+ent('shep', '늙은 양치기', SPEC.shep, 28, 23, 1);
+ent('sheep1', '양', SPEC.sheep, 27, 19, 2, { wander: [26, 18, 30, 21], speed: 1.8 });
+ent('sheep2', '양', SPEC.sheep, 29, 20, 1, { wander: [26, 18, 30, 21], speed: 1.8 });
+ent('boy', '꼬마 양치기', SPEC.boy, 24, 23, 0, { wander: [22, 23, 30, 23] });
+ent('herbal', '약초 할머니', SPEC.herbal, 7, 13, 0);
+ent('guard', '로마 길 관리인', SPEC.guard, 20, 22, 0);
+ent('girl', '물 긷는 처녀', SPEC.girl, 19, 11, 0, { wander: [14, 11, 19, 13] });
+ent('c1', '군중', SPEC.man2, 14, 13, 0, { vis: false });
+ent('c2', '군중', SPEC.wom, 20, 12, 0, { vis: false });
+ent('c3', '군중', SPEC.man, 15, 13, 0, { vis: false });
+ent('c4', '군중', SPEC.old, 19, 13, 0, { vis: false });
+ent('lamb', '길 잃은 어린 양', SPEC.lamb, 33, 8, 1, { vis: false, speed: 3.6 });
 
 /* ---------- 충돌·경로 ---------- */
 const inMap = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH;
@@ -198,7 +201,7 @@ function tone(f, d = .05, type = 'square', v = .035, when = 0) {
   if (!soundOn || !AC) return;
   try { const t0 = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0); g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + d); o.connect(g).connect(AC.destination); o.start(t0); o.stop(t0 + d + .02); } catch (e) {}
 }
-const VOICE = { paul: 190, barn: 150, julia: 560, scribe: 180, centurion: 160, spice: 300, bee: 210, vine: 700, kid2: 900, weaver: 600, worker: 250, guard: 230, c1: 320, c2: 560, c3: 300, c4: 200, goat1: 720, goat2: 720 };
+const VOICE = { paul: 190, barn: 150, gaius: 360, mother: 560, smith: 140, baker: 600, caravan: 240, shep: 175, boy: 900, herbal: 480, guard: 230, girl: 680, c1: 320, c2: 560, c3: 300, c4: 200, camel1: 80, camel2: 80, sheep1: 760, sheep2: 760, lamb: 900 };
 const voiceOf = (who) => (!who ? 0 : who === 'me' ? (gs && gs.me && gs.me.g === 'f' ? 610 : 330) : VOICE[who.id] || 420);
 function voiceBlip(v) { if (!v) { tone(1500, .015, 'sine', .006); return; } tone(v * (1 + (Math.random() - .5) * .12), .04, v < 260 ? 'square' : 'triangle', v < 260 ? .016 : .03); }
 const sfx = {
@@ -340,11 +343,12 @@ let banT = 0;
 function banner(t, sub) { const b = $('banner'); b.firstChild.textContent = t; b.lastChild.textContent = sub || ''; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); banT = 2.8; }
 
 /* ---------- HUD ---------- */
-const OBJ = { arrive: '안티오키아에 다시 왔다', meet: '율리아의 집으로 가자', free: '저녁 재료를 모으고, 광장의 바오로에게 가자', dawn: '갈 길을 정하자', end: '안티오키아 편 끝' };
+const OBJ = { arrive: '데르베에 도착했다', preach: '샘터 광장에서 바오로를 찾자', free: '사람들의 물음에 말씀으로 답하고, 광장의 바오로에게 가자', dawn: '갈 길을 정하자', end: '데르베 편 끝' };
 function hud() {
   if (!gs) return;
   $('rHp').textContent = '체력 ' + gs.hp; $('rFa').textContent = '믿음 ' + gs.faith; $('rCo').textContent = '공동체 ' + gs.com;
   $('objText').textContent = OBJ[gs.step] || '';
+  ECON.hud();
 }
 
 /* ---------- 효과 ---------- */
@@ -405,7 +409,9 @@ function interact(o) {
       if (opts.length > 1) { const i = await pick2(o, opts.map((x) => x[1])); sel = opts[i][0]; }
       if (sel === 'gift') await giftFlow(o, pid);
       else if (sel === 'trade') await barter();
+      else if (sel.startsWith('econ:')) await ECON.act(sel, o, pid);
       else if (sel === 'museum') await museumFlow();
+      else if (await ECON.talk(o, pid)) {}
       else await TALK[o.id](o);
       const tk = gs.step + ':' + pid; if (PEOPLE[pid] && gs.met[pid] && !gs.talked[tk] && gs.step !== 'arrive') { gs.talked[tk] = 1; if (Object.keys(gs.talked).filter((k) => k.endsWith(':' + pid)).length > 1) affUp(pid, 1); }
     }
@@ -414,64 +420,68 @@ function interact(o) {
   });
 }
 const LOOK = {
-  wall: ['로마 식민 도시답게 반듯하게 다듬은 돌로 쌓은 성벽이다.', '성벽 돌에 라틴어 글자가 새겨져 있다. 퇴역 군인들이 세운 도시라고 한다.', { sol: '성벽 쌓는 솜씨가 군단 공병대 솜씨다. 낯익다.', mer: '이렇게 큰 도시면 장이 크게 서겠다. 그런데 오늘은 조용하다.', med: '성벽 그늘에 이끼와 약초가 자란다.' }],
-  gate: ['성문 위에 로마 독수리 문장이 새겨져 있다.', '성문 기둥에 ‘이 문을 지나는 이는 황제의 평화 안에 있다’는 글귀가 있다.'],
-  tree: ['사이프러스가 하늘로 곧게 뻗어 있다.', '올리브 나무 그늘이 시원하다.', '나뭇가지에 기도 끈 같은 천 조각이 매여 있다.'],
-  vine: ['포도송이가 탐스럽게 달렸다. 따 먹고 싶지만 남의 밭이다.', '포도나무 가지마다 새순이 돋아 있다.', '나는 포도나무요 너희는 가지다…. 그 말씀이 떠오른다.'],
-  temple: ['아우구스투스 황제의 신전. 하얀 기둥이 위풍당당하다.', '신전 벽에 황제의 업적이 길게 새겨져 있다.', '사람들은 여기서 황제를 신이라 부른다. 리스트라에서 바오로를 신이라 부르던 일이 떠오른다.'],
-  hive: ['벌통이다. 웅웅거리는 소리가 난다. 가까이 가지 말자.', '벌통 틈으로 꿀 냄새가 난다.'],
-  aqueduct: ['산에서 물을 끌어오는 수로다. 아치가 끝없이 이어진다.', '수로 위로 물 흐르는 소리가 들린다.'],
-  river: ['안티우스 강. 물살이 제법 세다.', '강가에 빨래하는 사람들의 웃음소리가 들린다.'],
-  stall: ['향료 좌판이다. 계피와 몰약 냄새가 난다.'],
-  mile: ['로마 이정표: ‘페르게까지 …마일’. 다음 길이 남쪽으로 이어진다.'],
-  house0: ['문 앞에 올리브기름 항아리가 놓인 집.'], house1: ['베틀 소리가 나는 집. 베 짜는 여인의 집이다.'], house2: ['창가에 등잔이 놓인 집.'], house3: ['대문에 로마식 문고리가 달린 집.'],
-  house4: ['회당. 문 위에 일곱 가지 등잔대 무늬가 새겨져 있다. 바오로가 처음 말씀을 전했던 곳이다.'],
-  house5: ['율리아의 집. 제자들이 모이는 집이다. 문 옆에 등잔 세 개가 놓여 있다.'],
-  pot: ['기름 항아리. 비어 있다.', '물 항아리다. 시원하다.', '포도주 항아리. 시큼한 냄새가 난다.', '곡식 항아리. 밀이 가득하다.', '항아리 속에 고양이가 웅크려 자고 있다! …야옹.', '금 간 항아리. 질그릇 조각이 떨어져 있다.']
+  wall: ['흙벽돌로 쌓은 성벽. 손으로 문지르니 고운 흙이 묻어난다.', '벽돌마다 지푸라기가 섞여 있다. 단단하게 하려는 것이다.', { sol: '리스트라보다 성벽이 낮다. 로마 군대가 이 길을 지켜 주니 그런가 보다.', mer: '이 흙벽돌 도시는 대상들이 꼭 지나는 길목이다. 장사하기 좋은 자리다.', med: '성벽 그늘에 쑥과 박하가 자란다. 데르베 사람들도 약초를 아는구나.' }],
+  gate: ['성문 탑의 깃발이 바람에 펄럭인다. 리스트라보다 작은 성문이다.', '성문 문턱이 수레바퀴에 닳아 움푹 패였다.'],
+  tree: ['미루나무 잎이 바람에 은빛으로 뒤집힌다.', '나무 그늘에 앉아 잠시 쉬어 간다. 어제 맞은 돌 자국이 욱신거린다.', '나뭇가지에 누가 끈을 매어 놓았다. 그네였나 보다.'],
+  barley: ['보리 이삭이 고개를 숙였다. 곧 거둘 때다.', '보리밭 이랑 사이로 종달새가 날아오른다.', '보리빵 다섯 개와 물고기 두 마리 이야기가 떠오른다.'],
+  fence: ['양 우리다. 양들이 한쪽으로 몰려 있다.', '울타리에 양털이 걸려 있다. 부드럽다.'],
+  khan: ['대상들이 쉬어 가는 숙소. 낙타 방울 소리가 들린다.', '숙소 벽에 여러 나라 말로 낙서가 있다. 알아볼 수 있는 건 그리스 말 몇 마디뿐.'],
+  rock: ['커다란 바위. 햇볕에 데워져 따뜻하다.', '바위 틈으로 작은 도마뱀이 숨는다.', '바위에 올라서니 멀리 타우루스 산맥이 보인다.'],
+  stall: ['좌판이다. 대추야자와 양탄자가 놓여 있다.'],
+  signE: ['표지판: ‘동쪽 → 리스트라 · 이코니온’. 어제 우리가 걸어온 길이다.'],
+  house0: ['대장간 망치 소리가 쩡쩡 울린다.'],
+  house1: ['빵 굽는 화덕 냄새가 난다. 지붕 위로 연기가 오른다.'],
+  house2: ['문 앞에 먼 나라 양탄자가 걸려 있다.'],
+  house3: ['담 너머로 아이들 웃음소리가 들린다.'],
+  house4: [{ sol: '문간에 약초 다발이 걸려 있다.', mer: '문간에 약초 다발이 걸려 있다. 시장에 내면 값이 꽤 나가겠다.', med: '문간에 마른 쑥과 백리향이 걸려 있다. 잘 말렸다. 솜씨 좋은 사람이 사는 집이다.' }],
+  house5: ['가이오의 집. 지붕으로 오르는 사다리가 걸려 있다.'],
+  pot: ['물 항아리다. 시원하다.', '기름 항아리. 안은 비어 있다.', '대추야자 씨가 가득한 항아리. 누가 모아 두었을까?', '곡식 항아리. 보리가 가득하다.', '항아리 속에 고양이가 웅크려 자고 있다! …야옹.', '금 간 항아리. 질그릇 조각이 떨어져 있다.']
 };
 function examine(f) {
   run(async () => {
     gs.seen = gs.seen || {}; const n = gs.seen[f] = (gs.seen[f] || 0) + 1; const base = f.replace(/\d+$/, '');
     if (f === 'ws') return workshopMenu();
+    if (/^stall/.test(f) && gs.step === 'free' && !gs.f.meal) return ECON.shopFlow();
     if (f === 'pool') {
-      if (!gs.side.pool) { gs.side.pool = 1; await say(null, '광장 분수의 물을 떠 마신다. 수로를 타고 산에서 내려온 물이라 차갑다.'); apply({ hp: 1 }); toast('체력 +1'); discover('pool'); }
-      else if (gs.step === 'free' && !gs.side.skin) { gs.side.skin = 1; await say(null, '빈 가죽 주머니에 분숫물을 가득 채웠다.'); invAdd('skin'); }
-      else await say(null, ['분수에 얼굴을 비춰 본다.', '분수 바닥에 로마 동전이 반짝인다.', '분수 가장자리에 앉아 잠시 숨을 돌린다.'][n % 3]);
+      if (!gs.side.pool) { gs.side.pool = 1; await say(null, '샘물을 두 손으로 떠 마신다. 차갑고 달다. 어제부터 걸어온 피로가 조금 풀린다.'); apply({ hp: 1 }); toast('체력 +1'); discover('pool'); }
+      else if (gs.step === 'free' && !gs.side.skin) { gs.side.skin = 1; await say(null, '빈 가죽 주머니에 샘물을 가득 채웠다. 지칠 때 마시자.'); invAdd('skin'); }
+      else await say(null, ['샘물에 얼굴을 비춰 본다. 어제보다 조금 나아 보인다.', '물 위로 소금쟁이가 미끄러진다.', '샘 바닥에 누가 던진 동전이 반짝인다. 소원을 빈 걸까.'][n % 3]);
+    } else if (f === 'mile') { discover('mile'); await say(null, '로마 이정표. ‘리스트라까지 …마일’ 숫자가 반쯤 지워졌다. 어제 이만큼을 걸었구나.' + (org() === 'sol' ? '\n군 시절 이런 이정표 세우는 일도 했었다.' : '')); }
+    else if (f === 'signS') { discover('signS'); await say(null, '표지판: ‘남쪽 → 킬리키아 관문 · 타르수스’. 바오로의 고향으로 가는 지름길이다. 바오로가 아까 이 표지판을 오래 바라보던 게 생각난다.'); }
+    else if (base === 'brush') {
+      const i = +f.slice(5);
+      if (gs.step === 'free' && gs.q.wood === 1 && !gs.side['br' + i]) { gs.side['br' + i] = 1; gs.wood = (gs.wood || 0) + 1; dust(P0.px + 8, P0.py + 8, 8, '#9a8a5a'); tone(500, .06, 'triangle', .04); await say(null, `마른 덤불 가지를 한 묶음 꺾었다. (${gs.wood}/3)`); if (gs.wood >= 3) { gs.q.wood = 2; toast('땔감을 다 모았어요 · 빵 굽는 여인에게 가져가세요'); } }
+      else await say(null, '마른 덤불. 불쏘시개로 좋겠다.');
     }
-    else if (f === 'mile') { discover('mile'); await say(null, LOOK.mile[0]); }
-    else if (base === 'house' && gs.step === 'free' && gs.q.inv === 1 && ['house0', 'house1', 'house3'].includes(f) && !gs.side['knock' + f]) {
-      gs.side['knock' + f] = 1; gs.invN = (gs.invN || 0) + 1; tone(300, .05, 'square', .03); tone(300, .05, 'square', .03, .12);
-      await say(null, { house0: '똑똑. 기름 장수 부부가 문틈으로 고개를 내민다. “오늘 밤이요? …가겠소. 조용히.”', house1: '똑똑. 베 짜는 여인의 딸이 나온다. “어머니께 전할게요. 저도 갈래요!”', house3: '똑똑. 로마식 문이 반쯤 열린다. “사도들이 돌아왔다고? …등잔을 들고 가겠소.”' }[f] + ` (${gs.invN}/3)`);
-      if (gs.invN >= 3) { gs.q.inv = 2; toast('초대를 다 전했어요 · 회당 서기에게 알려 주세요'); }
-    }
-    else if (f === 'house4' && gs.step === 'free' && gs.met.scribe && !gs.f.scroll) { await scrollScene(); }
+    else if (f === 'house5' && gs.step === 'free' && gs.met.gaius && gs.met.mother && !gs.f.dream) { await gaiusDream(); }
     else if (base === 'pot') { const i = +f.slice(3); if (i === 5 && gs.step === 'free' && !gs.side.shard) { gs.side.shard = 1; await say(null, '금 간 항아리 옆에 떨어진 질그릇 조각을 주웠다.'); invAdd('shard'); } else { await say(null, LOOK.pot[i % LOOK.pot.length]); if (i === 4) { tone(700, .12, 'triangle', .03); tone(520, .2, 'triangle', .03, .12); discover('cat'); } } }
-    else if (LOOK[f] || LOOK[base]) { const L = LOOK[f] || LOOK[base]; let line = L[(n - 1) % L.length]; if (typeof line === 'object') line = line[org()]; await say(null, line); if (base === 'hive') discover('hive'); if (base === 'temple') discover('temple'); }
+    else if (LOOK[f] || LOOK[base]) { const L = LOOK[f] || LOOK[base]; let line = L[(n - 1) % L.length]; if (typeof line === 'object') line = line[org()]; await say(null, line); }
   });
 }
-const MAT = { hair: ['염소털', '염소 치는 아이'], thread: ['실', '베 짜는 여인 · 바르나바'], leather: ['가죽', '퇴역 백인대장 · 수로 일꾼'] };
+const MAT = { hair: ['양털', '늙은 양치기 · 약초 할머니'], thread: ['실', '가이오의 어머니 · 바르나바'], leather: ['가죽', '대상 상인 · 대장장이'] };
 function getMat(k, n) { gs.mat = gs.mat || { hair: 0, thread: 0, leather: 0 }; gs.mat[k] += n; toast(`공방 재료 · ${MAT[k][0]} +${n}`); spark(P0.px + 8, P0.py, 8, '#d9cfb8'); tone(660, .06, 'triangle', .04); tone(990, .08, 'triangle', .04, .07); }
 
 /* ---------- 발견과 인물 ---------- */
-const DISC = { pool: '광장 분수의 찬물', mile: '페르게로 가는 이정표', temple: '황제의 신전', hive: '윙윙거리는 벌통', goat: '염소와 눈 맞추기', scroll: '회당의 두루마리', guard: '경비병의 속사정', spice: '숨었던 제자', cat: '항아리 속 고양이' };
+const DISC = { pool: '샘터의 맑은 물', dates: '대상의 대추야자', mile: '로마 이정표', signS: '남쪽 갈림길', camel: '낙타와 눈 맞추기', boy: '꼬마 양치기의 질문', smith: '대장장이의 속마음', gaius: '가이오의 꿈', cat: '항아리 속 고양이' };
 const DISC_N = Object.keys(DISC).length;
 function discover(k) { if (!gs || !DISC[k]) return; gs.disc = gs.disc || {}; if (gs.disc[k]) return; gs.disc[k] = 1; toast(`발견 ${Object.keys(gs.disc).length}/${DISC_N} · ${DISC[k]}`); spark(P0.px + 8, P0.py, 12, '#f0cf86'); }
 const PEOPLE = {
-  paul: ['바오로', '이 도시 회당에서 처음으로 다른 민족들에게 복음을 전하겠다고 선언했다. 쫓겨났던 그 도시로 다시 돌아왔다.', '사도 13,46 · 14,21'],
-  barn: ['바르나바', '‘위로의 아들’. 쫓겨난 도시로 돌아가는 길에도 바오로 곁을 지킨다.', '사도 13,50 · 14,21'],
-  julia: ['집주인 율리아', '남편을 잃고 혼자 사는 여인. 자기 집을 제자들의 모임 자리로 내주었다.', '안티오키아의 제자'],
-  scribe: ['늙은 회당 서기', '평생 회당에서 두루마리를 베껴 온 유다인. 바오로의 첫 설교를 듣고 믿게 되었다.', '사도 13,43'],
-  centurion: ['퇴역 백인대장', '로마 군단에서 물러나 이 식민 도시에 정착한 군인. 말수는 적지만 약속은 꼭 지킨다.', '안티오키아의 제자'],
-  spice: ['향료 장수', '박해가 일어나자 두려워 모임에서 멀어진 제자. 다시 돌아갈 용기를 찾고 있다.', '안티오키아의 제자'],
-  bee: ['양봉하는 노인', '성 밖에서 벌을 치는 노인. 꿀처럼 느긋하다.', '안티오키아 사람'],
-  vine: ['포도밭 처녀', '성 밖 포도밭에서 일하는 처녀. 노래를 잘한다.', '안티오키아 사람'],
-  kid2: ['염소 치는 아이', '강가에서 염소를 치는 아이. 염소들 이름을 다 지어 주었다.', '안티오키아 사람'],
-  weaver: ['베 짜는 여인', '딸과 함께 베를 짜는 여인. 남는 실을 늘 나눠 준다.', '안티오키아 사람'],
-  worker: ['수로 일꾼', '산에서 도시로 물을 끌어오는 수로를 돌보는 일꾼.', '안티오키아 사람'],
-  guard: ['도시 경비병', '성문을 지키는 경비병. 명령과 양심 사이에서 고민한다.', '사도 13,50'],
-  goat1: ['강가의 염소들', '염소 치는 아이의 염소들. 아무거나 씹는다.', '안티오키아의 동물']
+  paul: ['바오로', '리스트라에서 돌에 맞아 쓰러졌다가 다음 날 데르베로 왔다. 그리고 다시 돌을 맞았던 그 길로 되돌아가기로 한다.', '사도 14,19-22'],
+  barn: ['바르나바', '‘위로의 아들’. 다친 바오로 곁을 묵묵히 지키는 동행자.', '사도 4,36 · 14,20'],
+  gaius: ['가이오', '데르베의 젊은이. 처음 만난 사도들을 자기 집에 맞아들였다. 훗날 바오로의 동행자 명단에 이름이 오른다.', '사도 20,4'],
+  mother: ['가이오의 어머니', '아들이 데려온 낯선 손님들을 기꺼이 맞아 준 사람. 오래된 이야기를 많이 알고 있다.', '데르베 사람'],
+  smith: ['대장장이', '샘터 광장에서 바오로에게 따져 묻던 사람. 속으로는 누구보다 궁금했다.', '데르베 사람'],
+  baker: ['빵 굽는 여인', '새벽마다 화덕에 불을 지펴 동네 빵을 굽는다. 땔감이 늘 모자라다.', '데르베 사람'],
+  caravan: ['대상 상인', '낙타를 이끌고 시리아와 킬리키아를 오가는 상인. 세상 소식을 누구보다 빨리 안다.', '먼 길의 나그네'],
+  shep: ['늙은 양치기', '평생 양을 친 노인. 어린 양 한 마리가 바위 언덕으로 달아나 애를 태운다.', '데르베 사람'],
+  boy: ['꼬마 양치기', '양치기 할아버지의 손자. 로마 길 끝에 바다가 있는지 궁금하다.', '데르베 사람'],
+  herbal: ['약초 할머니', '데르베 들판의 약초를 다 아는 할머니. 다친 바오로를 보자마자 쑥부터 찾았다.', '데르베 사람'],
+  guard: ['로마 길 관리인', '로마 군대에서 물러나 이정표와 길을 돌보는 퇴역 군인.', '데르베의 로마 사람'],
+  girl: ['물 긷는 처녀', '하루에도 몇 번씩 샘터에서 물을 긷는다. 샘터의 소문은 다 그녀를 거친다.', '데르베 사람'],
+  camel1: ['대상의 낙타', '먼 길을 걸어온 낙타들. 늘 무언가를 우물거린다.', '먼 길의 동물'],
+  lamb: ['길 잃은 어린 양', '바위 언덕으로 달아났던 어린 양. 찾아 준 사람을 졸졸 따른다.', '루카 15,4-6']
 };
-const pidOf = (id) => (id === 'goat2' ? 'goat1' : id);
+const pidOf = (id) => (id === 'camel2' ? 'camel1' : id);
 /* ---------- 마음(하트) ---------- */
 function affUp(id, n = 1, quiet) {
   if (!gs) return; id = pidOf(id); if (!PEOPLE[id]) return; gs.aff = gs.aff || {};
@@ -481,17 +491,17 @@ function affUp(id, n = 1, quiet) {
 }
 const heartStr = (n) => '♥'.repeat(n) + '♡'.repeat(5 - n);
 const HEART3 = {
-  julia: '남편이 떠난 뒤로 이 집이 너무 컸어요. 그런데 이제는 사람들로 가득 차서, 오히려 좁아요.',
-  scribe: '평생 남의 말을 베껴 썼소. 그런데 그날 처음으로, 그 말씀이 나에게 하는 말로 들렸다오.',
-  centurion: '군대에서는 명령을 따랐소. 이제는 사랑을 따르려 하오. 그게 더 어렵더군.',
-  spice: '도망쳤던 나를 탓하지 않아 줘서 고맙소. 오늘 밤엔 맨 앞자리에 앉겠소.',
-  bee: '벌은 혼자서는 꿀을 못 만든다오. 사람도 그렇지. 그 모임, 나도 한번 가 볼까.',
-  vine: '포도밭에서 일하며 부르던 노래에 오늘 새 가사가 생겼어요. 들어 보실래요?',
-  kid2: '염소 이름 하나를 ‘바르나바’로 바꿨어요! 제일 키 큰 녀석이요!',
-  weaver: '날실만으로는 천이 안 돼요. 씨실이 오가야지요. 당신들이 그 씨실 같아요.',
-  worker: '물은 낮은 데로 흐르지요. 그 사람들이 하는 말도 낮은 데로 흐르더군요.',
-  guard: '명령은 명령이지만… 오늘 밤 성문 쪽은 눈을 감고 있겠소. 그 사람들, 어서 떠나라 하시오.',
-  barn: '{n}, 쫓겨난 도시로 돌아오는 건 나도 처음이오. 당신이 있어 다행이오.'
+  gaius: '{n}님, 저 사실… 오늘 밤 한숨도 못 잘 것 같아요. 세상이 이렇게 넓은 줄 몰랐거든요.',
+  mother: '그 아이가 언젠가 이 집을 떠날 거라는 걸, 오늘 처음 알았어요. 그런데 이상하게 슬프지가 않네요.',
+  smith: '광장에서 내가 한 말, 잊어 주시오. 돌을 맞고도 다시 오는 사람을, 나는 망치로도 못 이길 것 같소.',
+  baker: '빵 반죽은 기다려 줘야 부풀어요. 사람 마음도 그런가 봐요. 오늘 우리 동네가 조금 부풀었어요.',
+  caravan: '사막에서는 물을 나눠 주는 사람이 친구요. 당신은 이야기를 나눠 주었소. 그것도 물이더군.',
+  shep: '아흔아홉 마리를 두고 한 마리를 찾으러 가는 목자 이야기, 그거 내 이야기 같았소. 평생 그렇게 살았거든.',
+  boy: '저 결심했어요! 크면 로마 길 끝까지 걸어가 볼 거예요. 바다가 정말 짠지 확인할래요.',
+  herbal: '내 약초로는 몸을 고치지만, 그 사람 말은 마음을 고치더구먼. 늙은이가 한 수 배웠소.',
+  guard: '삼십 년 길을 지켰지만, 길 위에서 사람을 살리는 일은 오늘 처음 보았소.',
+  girl: '샘터에서 물만 긷던 제가, 오늘은 사람들한테 그분 이야기를 전했어요. 물보다 빨리 퍼지던걸요!',
+  barn: '{n}, 바오로가 돌아가겠다고 할 때 나도 무서웠소. 그런데 당신이 곁에 있으니 마음이 놓이오.'
 };
 /* ---------- 도움말 말풍선 ---------- */
 let tipT = 0;
@@ -522,7 +532,7 @@ function howTo(first) {
     row(c ? '☰' : 'M', false, '수첩', '할 일, 부탁, 재료, 천막 공방, 말씀 카드, 사람 도감을 볼 수 있어요.');
     row('▲ !', false, '길잡이', '노란 화살표와 머리 위 느낌표가 가야 할 곳이에요. 처음엔 빛나는 발자국이 길을 안내해요.');
     box.appendChild(how);
-    const n = el('div', 'note'); n.appendChild(el('div', '', '안티오키아에서 할 일')).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:4px';
+    const n = el('div', 'note'); n.appendChild(el('div', '', '데르베에서 할 일')).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:4px';
     for (const t of ['이야기 속 갈림길에서 ‘나라면?’을 골라요', '마을 사람들을 돕고 친해지며 재료를 모아요', '천막 공방을 키우고, 저녁 식탁을 차려요']) n.appendChild(el('div', '', '· ' + t)).style.fontSize = '14px';
     box.appendChild(n);
     const hb = el('button', 'btn ghost', ''); const up = () => { hb.textContent = `도움 모드 · ${SET.help ? '켜짐' : '꺼짐'} (시간 제한 없음, 길 안내)`; hb.setAttribute('aria-pressed', !!SET.help); }; up(); hb.onclick = () => { SET.help = !SET.help; saveSet(); up(); }; box.appendChild(hb);
@@ -534,13 +544,11 @@ function howTo(first) {
 let guideT = 0;
 function guideTarget() {
   if (!gs || view.action) return null; const st = gs.step, q = gs.q || {};
-  const auto = (st === 'meet' && !gs.tips.guided);
+  const auto = (st === 'preach' && !gs.tips.guided);
   if (!auto && !SET.help) return null;
-  if (st === 'meet') return E.julia;
-  if (st === 'free') {
-    if (q.inv === 1) { const doors = [['house0', 8, 6], ['house1', 25, 6], ['house3', 25, 11]].filter(([k]) => !gs.side['knock' + k]).map(([, x, y]) => ({ x, y })); if (doors.length) return doors.sort((a, b) => dist(P0, a) - dist(P0, b))[0]; }
-    if (q.inv === 2) return E.scribe; if (q.lost === 1) return E.spice; return E.paul;
-  }
+  if (st === 'preach') return E.paul;
+  if (st === 'free') return ECON.guide() || E.paul;
+
   return null;
 }
 function updGuide(dt) {
@@ -549,7 +557,7 @@ function updGuide(dt) {
   if (dist(P0, t) <= 2) { view.guide = null; return; }
   const pth = bfs(P0.x, P0.y, t.x, t.y, Object.assign({}, P0, { ghost: true }), true); view.guide = pth ? pth.slice(0, Math.min(12, pth.length - 1)) : null;
 }
-const SPARK = [['pool', 20, 9], ['mile', 21, 18], ['temple', 17, 6], ['house4', 8, 14], ['ws', 13, 15], ['pot4', 13, 6], ['hive', 2, 19], ['house5', 25, 14]];
+const SPARK = [['pool', 20, 9], ['mile', 21, 23], ['signS', 10, 26], ['signE', 34, 23], ['ws', 9, 15], ['house5', 25, 12], ['pot4', 15, 6], ['khan', 3, 17]];
 function drawSparkles(tnow) {
   if (!gs || busy()) return; const seen = gs.seen || {};
   for (const [k, x, y] of SPARK) { if (seen[k]) continue; const ph = (tnow * 1.3 + x * .7) % 2.2; if (ph > 1) continue; const a = Math.sin(ph * Math.PI), X = x * T + 8, Y = y * T - 2 + Math.round(Math.sin(tnow * 2 + x) * 1);
@@ -558,109 +566,111 @@ function drawSparkles(tnow) {
 /* ---------- 대화 ---------- */
 const TALK = {
   paul: async () => {
-    if (gs.step === 'free') { if (gs.f.meal) return nightScene(); hideDlg(); if (!(await dinnerConfirm())) return say(E.paul, '천천히 하시오. 오늘 하루는 단식하며 기도하는 날이오. 해가 지면 율리아의 집에서 봅시다.'); return mealScene(); }
-    if (gs.step === 'meet') return say(E.paul, '율리아 자매의 집으로 갑시다. 형제들이 기다리고 있을 거요.');
-    return say(E.paul, '쫓겨난 도시라고 버려 둘 수는 없소. 여기에도 형제들이 있으니까.');
+    if (gs.step === 'free') { if (gs.f.meal) return nightScene(); hideDlg(); if (!(await dinnerConfirm())) return say(E.paul, '천천히 하시오. 해 지기 전에만 가이오 집으로 오면 되오.'); return mealScene(); }
+    if (gs.step === 'preach') { if (E.paul.path.length || E.paul.moving || dist(P0, E.paul) > 4) return say(E.paul, '샘터에서 봅시다. 물이 있는 곳에 사람이 모이는 법이오.'); return preachScene(); }
+    return say(E.paul, '어제의 돌보다 오늘 만날 사람들이 더 궁금하오.');
   },
   barn: async () => {
-    if (gs.step === 'meet') return say(E.barn, '이 도시에서 쫓겨날 때 바오로가 발의 먼지를 털었지. 그런데 그 먼지를 다시 밟으러 왔구려.');
+    const f = gs.f;
+    if (gs.step === 'preach') return say(E.barn, '바오로는 괜찮다고만 하오. 저 사람 고집은 아무도 못 꺾지.');
     if (gs.step === 'free') {
-      if (!gs.side.barnThread) { gs.side.barnThread = 1; await say(E.barn, '{n}, 실 한 타래 남았소. 원로들 허리띠라도 하나 만들어 주면 좋겠구려.', 'joy'); getMat('thread', 1); return; }
-      return say(E.barn, ['겉옷으로 바오로를 가려 줘서 고맙소. 경비병이 눈치를 챈 것 같았거든.', '당당히 이름을 밝히다니, 바오로가 할 법한 일을 당신이 했구려.', '수로 옆길이라니, 길눈이 밝구려.'][gs.f.gate] || '오늘은 단식하는 날이오. 배가 고파도 참으시오, 하하.');
+      if (!gs.side.stephen) { gs.side.stephen = 1; await say(E.barn, '{n}, 바오로가 가끔 들려주는 이야기가 있소. 스테파노라는 젊은이가 돌에 맞아 죽으면서 “주님, 이 죄를 저 사람들에게 돌리지 마십시오.” 하고 기도했다는 거요.'); await say(E.barn, '그 자리에 젊은 사울, 그러니까 바오로가 있었다오.', 'sad'); return; }
+      if (!gs.side.barnThread) { gs.side.barnThread = 1; await say(E.barn, '{n}, 바오로 샌들 끈이 다 해졌더이다. 내 짐 속 실 한 타래, 공방에 쓰시오.', 'joy'); getMat('thread', 1); return; }
+      return say(E.barn, ['부축해 줘서 고맙소. 바오로는 고맙다는 말을 잘 못 하는 사람이라 내가 대신 하오.', '그 짐, 바오로 것까지 지고 왔다면서? 어깨 괜찮소?', '길 관리인이랑 그렇게 금방 친해지다니, 재주가 좋구려.'][f.gate] || '오늘은 바람이 좋구려.');
     }
     return say(E.barn, '…….');
   },
-  julia: async (o) => {
-    if (gs.step === 'meet') return meetScene();
-    if (gs.step === 'free') { if (gs.q.lost === 1) return say(o, '향료 장수 좀 찾아 주세요. 광장 남쪽 좌판에 있을 거예요. 그 사람, 원래 누구보다 먼저 오던 사람이에요.'); return say(o, gs.q.lost === 3 ? '향료 장수가 돌아오다니… 정말 고마워요. 오늘 밤 등잔이 하나 더 켜지겠네요.' : '오늘 밤 모임 준비는 제가 할게요. 단식하는 날이라 부엌이 조용하네요.'); }
-    return say(o, '…….');
-  },
-  scribe: async (o) => {
-    if (gs.step === 'meet') return say(o, '선생님들이 돌아오셨다고요? 이 늙은이 눈으로 다시 뵙다니!');
+  gaius: async (o) => {
+    if (gs.step === 'preach') return say(o, '광장에 외지 분들이 오셨다고요? 돌에 맞은 분이 계시다던데….');
     if (gs.step === 'free') {
-      const q = gs.q;
-      if (q.inv === 0) { q.inv = 1; gs.invN = 0; await say(o, '오늘 밤 단식 기도 모임 소식을 조용히 전해야 하오. 기름 장수네, 베 짜는 집, 로마식 문 달린 집. 세 집 문을 두드려 주겠소? 크게 떠들면 안 되오.'); toast('부탁 · 세 집에 모임 소식 전하기', 3.4); return; }
-      if (q.inv === 1) return say(o, `세 집 문을 두드려 주시오. 북쪽 두 집과 동쪽 로마식 문. (지금 ${gs.invN || 0}/3)`);
-      if (q.inv === 2) { q.inv = 3; await say(o, '세 집 모두 온다고? 허허, 오늘 밤 집이 비좁겠구먼.', 'joy'); apply({ com: 1 }); sfx.card(); toast('부탁 완료 · 모임 소식 전하기'); affUp('scribe', 2); await say(o, '수고했소. 우리 집 염소젖이오. 단식 뒤에 빵과 함께 드시오.'); gs.pan.milk = 1; toast('저녁 재료 · 염소젖'); return; }
-      return say(o, gs.f.scroll ? '그 두루마리 구절, 잊지 마시오. 민족들의 빛.' : '회당에 들러 보겠소? 보여 줄 두루마리가 있다오.');
+      if (!gs.side.gaius1) { gs.side.gaius1 = 1; await say(o, '저는 이 도시 밖으로 한 번도 나가 본 적이 없어요. 바오로 선생님은 정말 먼 데서 오셨지요? 다마스쿠스, 예루살렘, 키프로스…. 이름만 들어도 가슴이 뛰어요!'); affUp('gaius', 1); return; }
+      return say(o, gs.met.mother ? '오늘 밤 우리 집 지붕에 올라가 보실래요? 사다리가 있어요. 별이 정말 많거든요.' : '어머니께도 인사해 주세요. 손님 오시는 걸 제일 좋아하세요.');
     }
     return say(o, '…….');
   },
-  centurion: async (o) => {
-    if (gs.step === 'free' && !gs.side.cent) { gs.side.cent = 1; affUp('centurion', 1); await say(o, org() === 'sol' ? '군인이구려. 손을 보니 알겠소. 이 가죽, 군장 고치던 거요. 공방에 쓰시오.' : '말이 많은 사람은 아니오. 이 가죽이나 공방에 쓰시오.'); getMat('leather', 1); return; }
-    return say(o, '로마는 길을 닦았소. 그 사람들은 그 길로 다른 것을 실어 나르더군.');
+  mother: async (o) => {
+    if (gs.step === 'free' && !gs.side.momThread) { gs.side.momThread = 1; await say(o, '천막 짓는 일을 하신다고요? 제가 잣다 남은 실이에요. 가져가세요. 가이오 녀석이 손님들 일이라면 저보다 더 들떠서요.'); getMat('thread', 2); affUp('mother', 1); return; }
+    return say(o, gs.step === 'free' ? '가이오가 저렇게 들뜬 건 처음 봐요. 오늘 밤엔 집이 꽉 차겠네요.' : '외지 분들이 오셨다고요? 우리 집은 늘 열려 있어요.');
   },
-  spice: async (o) => {
-    if (gs.step === 'free' && gs.q.lost === 1) return strengthenScene(o);
-    if (gs.step === 'free' && gs.q.lost === 3) return say(o, '오늘 밤, 내가 맨 앞자리에 앉겠소. 이 계피 향이 모임 방에 가득하게.', 'joy');
-    return say(o, '계피 사러 오셨소? 오늘은… 손님이 없구려.', 'sad');
+  smith: async (o) => {
+    if (gs.step === 'preach') return say(o, '흥. 돌에 맞은 사람이 무슨 할 말이 있다고.');
+    if (gs.step === 'free' && !gs.side.smith) { gs.side.smith = 1; discover('smith'); await say(o, '…솔직히 말하면, 나도 궁금했소. 돌에 맞고도 왜 또 오는지. 이 가죽 조각, 공방에 쓰시오. 말로는 못 하겠고.'); getMat('leather', 1); affUp('smith', 1); return; }
+    return say(o, '망치질은 힘으로만 하는 게 아니오. 리듬이오, 리듬.');
   },
-  bee: async (o) => {
-    if (gs.step === 'free' && !gs.side.honey) { gs.side.honey = 1; affUp('bee', 1); await say(o, '단식하는 날이라고? 그럼 저녁에 이 꿀을 빵에 발라 드시구려. 굶은 뒤의 꿀맛은 하늘 맛이오.'); gs.pan.honey = 1; toast('저녁 재료 · 꿀'); return; }
-    return say(o, '벌한테 쏘이지 않으려면 천천히 움직이시오. 사람한테도 마찬가지지.');
+  baker: async (o) => {
+    if (gs.step !== 'free') return say(o, '빵 사러 오셨어요? 오늘은 화덕 불이 시원찮네요.');
+    const q = gs.q;
+    if (q.wood === 0) { q.wood = 1; gs.wood = 0; await say(o, '아이고, 손님 맞을 빵을 구워야 하는데 땔감이 다 떨어졌어요. 성 밖 들판 덤불에서 마른 가지 세 묶음만 꺾어다 주시겠어요?'); toast('부탁 · 성 밖 덤불에서 땔감 3묶음 모으기', 3.4); return; }
+    if (q.wood === 1) return say(o, `덤불은 성 밖 들판 곳곳에 있어요. (지금 ${gs.wood || 0}/3)`);
+    if (q.wood === 2) { q.wood = 3; dust(o.px + 8, o.py + 8, 10, '#9a8a5a'); await say(o, '세상에, 세 묶음이나! 이제 화덕에 불 지필 수 있겠어요.', 'joy'); apply({ com: 1, hp: org() === 'mer' ? 1 : 0 }); sfx.card(); toast('부탁 완료 · 화덕 땔감'); affUp('baker', 2); await say(o, '이거 받으세요. 렌틸콩이에요. 오늘 저녁 가이오네 상에 죽으로 올리면 좋겠네요.'); gs.pan.lentil = 1; toast('저녁 재료 · 렌틸콩'); return; }
+    return say(o, '화덕에서 빵 냄새 나지요? 다 당신 덕분이에요.');
   },
-  vine: async (o) => {
-    if (gs.step === 'free' && !gs.side.grape) { gs.side.grape = 1; affUp('vine', 1); await say(o, '포도 한 송이 가져가세요! 올해 첫 송이예요. 모임에서 나눠 드세요.'); gs.pan.grape = 1; toast('저녁 재료 · 포도'); return; }
-    return say(o, '포도나무는 가지를 쳐 줘야 열매가 많아요. 아프지만요.');
+  caravan: async (o) => {
+    if (gs.step === 'free' && !gs.side.dates) { gs.side.dates = 1; discover('dates'); await say(o, org() === 'mer' ? '오, 같은 장사꾼이구려! 다마스쿠스 대추야자요. 장사꾼끼리 인정이지. 이 가죽 끈도 덤으로 가져가시오.' : '시리아에서 온 대추야자요. 길손끼리 나눠 먹는 법이지. 이 가죽 끈도 쓸 데가 있으면 가져가시오.'); gs.pan.dates = 1; toast('저녁 재료 · 대추야자'); getMat('leather', 1); affUp('caravan', 1); apply({ com: org() === 'mer' ? 1 : 0 }); return; }
+    return say(o, ['안티오키아에서도 그 바오로라는 사람 이야기를 들었소. 가는 곳마다 소동이라더군.', '내일 아침엔 킬리키아 관문 쪽으로 넘어가오. 길이 험하지.', '낙타는 사흘 물을 안 마셔도 끄떡없소. 사람은 그렇지 않지만.'][(gs.seen.caravanTalk = (gs.seen.caravanTalk || 0) + 1) % 3]);
   },
-  kid2: async (o) => {
-    if (gs.step === 'free' && !gs.side.kidHair) { gs.side.kidHair = 1; affUp('kid2', 1); await say(o, '염소털이요? 많아요! 털갈이하느라 온 데 날려요. 다 가져가세요!'); getMat('hair', 2); return; }
-    return say(o, '저 녀석 이름은 꼬리, 저 녀석은 뿔이에요. 아, 저기 저건 아직 이름이 없어요.');
+  camel1: async (o) => { sfx.moo(); discover('camel'); return say(o, '(낙타가 입을 우물거리며 내려다본다. 속눈썹이 길다.)'); },
+  camel2: async (o) => { sfx.moo(); discover('camel'); return say(o, '(낙타가 고개를 돌린다. 관심 없다는 표정이다.)'); },
+  shep: async (o) => {
+    if (gs.step === 'free') {
+      const q = gs.q;
+      if (q.lamb === 0) { q.lamb = 1; if (gs.ng) await say(o, '이상하지, 오늘 녀석이 또 달아날 것 같은 예감이 들더라니.'); await say(o, '아흔아홉 마리는 우리에 있는데, 어린 녀석 하나가 동쪽 바위 언덕으로 달아났소. 이 늙은 다리로는 바위를 못 타오. 찾아 주겠소?'); E.lamb.vis = true; place(E.lamb, 33, 8, 1); E.lamb.wander = [32, 7, 34, 9]; toast('부탁 · 동쪽 바위 언덕에서 어린 양 찾기', 3.4); return; }
+      if (q.lamb === 1) return say(o, '성 밖으로 나가 동쪽으로, 바위 사이를 살펴보시오.');
+      if (q.lamb === 2) return say(o, '오, 녀석을 데려오는구려!');
+      return say(o, '그 녀석이 이제 당신만 따라다니는구려. 허허.');
+    }
+    return say(o, '양 냄새가 싫지 않으면 언제든 들르시오.');
   },
-  goat1: async (o) => { sfx.moo(); discover('goat'); return say(o, '매에— (옷자락을 씹으려 한다.)'); },
-  goat2: async (o) => { sfx.moo(); discover('goat'); return say(o, '메에— (뿔로 무릎을 툭 친다.)'); },
-  weaver: async (o) => {
-    if (gs.step === 'free' && !gs.side.weave) { gs.side.weave = 1; affUp('weaver', 1); await say(o, '원로들 허리띠를 만든다고요? 그럼 이 실을 써요. 우리 딸이 고른 색이에요.'); getMat('thread', 2); return; }
-    return say(o, '날실과 씨실이 오가야 천이 되지요.');
+  sheep1: async (o) => { sfx.moo(); return say(o, '매에— (풀을 씹으며 쳐다본다.)'); },
+  sheep2: async (o) => { sfx.moo(); return say(o, '메에에— (동료 양 뒤로 숨는다.)'); },
+  lamb: async (o) => {
+    sfx.moo();
+    if (gs.q.lamb === 1) { gs.q.lamb = 2; o.wander = null; o.ghost = true; o.follow = true; await say(o, '메에— (어깨에 메려 하자, 대신 졸졸 따라오기 시작한다.)'); toast('어린 양을 늙은 양치기에게 데려가세요'); return; }
+    return say(o, '메에— (발목에 머리를 비빈다.)');
   },
-  worker: async (o) => {
-    if (gs.step === 'free' && !gs.side.work) { gs.side.work = 1; affUp('worker', 1); await say(o, '수로 막힌 데 메우다 남은 가죽 조각이오. 쓸 데 있으면 가져가시오.'); getMat('leather', 1); return; }
-    return say(o, '이 수로가 없으면 도시가 사흘을 못 버티오. 물은 생명이지.');
+  boy: async (o) => {
+    if (gs.step === 'free' && !gs.side.boy) { gs.side.boy = 1; discover('boy'); affUp('boy', 1); await say(o, '로마 길 끝까지 가면 바다가 나와요? 바다는 진짜로 짜요?'); await say('me', { sol: '(군 시절 바닷가 진지에서 바닷물을 마셨다가 혼난 기억이 난다.) 짜다마다.', mer: '(키프로스 배를 타던 시절이 떠오른다.) 바다는 짜고, 넓고, 무섭고, 아름답단다.', med: '바닷물은 짜서 상처를 씻을 때 쓰기도 한단다.' }[org()]); return say(o, '언젠가 저도 꼭 볼 거예요!'); }
+    return say(o, '할아버지 양들 중에 제일 말 안 듣는 게 그 어린 녀석이에요.');
+  },
+  herbal: async (o) => {
+    if (gs.step === 'free' && !gs.side.herbal) { gs.side.herbal = 1; await say(o, org() === 'med' ? '오, 의원이시구려! 그럼 이 쑥이 뭔지 알겠구먼. 그 대머리 양반 상처에 붙여 주시오. 그리고 이 양털, 실 잣다 남은 거요.' : '그 대머리 양반 상처에 이 쑥을 붙여 주시오. 그리고 실 잣다 남은 양털 한 줌, 가져가구려.'); invAdd('herb', 1, true); getMat('hair', 1); affUp('herbal', 1); return; }
+    return say(o, '데르베 들판엔 약초가 많다오. 눈 밝은 사람한테만 보이지.');
   },
   guard: async (o) => {
-    if (gs.step === 'free' && !gs.side.guard) { gs.side.guard = 1; discover('guard'); affUp('guard', 1); return say(o, org() === 'sol' ? '…같은 밥 먹은 사람한테만 말하오. 시의 높은 양반들이 그 사도들을 찾고 있소. 오늘 밤이 지나면 떠나는 게 좋을 거요.' : '…나는 명령을 받으면 따라야 하오. 그 사람들, 오래 머물지 않는 게 좋을 거요.'); }
-    return say(o, '성문 근처에서 얼쩡거리지 마시오.');
+    if (org() === 'sol' && !gs.side.guardSol) { gs.side.guardSol = 1; affUp('guard', 1); return say(o, '퇴역 군인이시구려! 걸음걸이만 봐도 알지. 이 길은 내가 지키니, 데르베에선 편히 쉬다 가시오.', 'joy'); }
+    return say(o, gs.step === 'free' ? '로마 길은 평화의 길이오. 우리가 지키는 동안은 말이오.' : '데르베에 온 걸 환영하오, 길손.');
   },
-  c1: async (o) => say(o, '사도들이 정말 돌아오셨어요!'), c2: async (o) => say(o, '쫓겨났던 그 밤 이후로 매일 기도했어요.'),
-  c3: async (o) => say(o, '오늘 밤 모임에 꼭 오세요.'), c4: async (o) => say(o, '(조용히 고개를 끄덕인다.)')
+  girl: async (o) => say(o, gs.step === 'free' ? '샘물이 오늘따라 차가워요. 그 바오로라는 분, 상처에 찬물 찜질이라도 해 드려야겠어요.' : '샘터에서 무슨 일이 있나 봐요. 사람들이 몰려가요!'),
+  c1: async (o) => say(o, '돌에 맞고 하루 만에 걸어왔다고? 대단한 사람이네.'),
+  c2: async (o) => say(o, '리스트라에서 신이라 불렸다던데, 진짜예요?'),
+  c3: async (o) => say(o, '샘터에서 이렇게 사람이 모인 건 처음이오.'),
+  c4: async (o) => say(o, '(조용히 귀를 기울이고 있다.)')
 };
-async function strengthenScene(o) {
-  view.cine = true; face(o, P0);
-  const k = await choose('3-2'); gs.f.lost = k; hideDlg();
-  if (k === 0) { await say('me', '바오로는 리스트라에서 돌에 맞아 쓰러졌소. 그런데 다음 날 일어나 걸었소. 그리고 지금 이 도시에 다시 와 있소.'); await say(o, '…돌에 맞고도요? 그런데도 돌아왔다고요?', 'surprise'); }
-  if (k === 1) { await say('me', '두려운 게 당연하오. 나도 무섭소. 그래도 우리 같이 가 봅시다.'); await say(o, '…당신도 무섭다니. 이상하게 그 말이 위로가 되는구려.', 'sad'); }
-  if (k === 2) { dust(o.px + 8, o.py + 12, 8, '#c0733a'); await say(null, '아무 말 없이 함께 향료 자루를 묶고 좌판을 정리한다. 해가 기울 무렵, 그가 먼저 입을 연다.'); await say(o, '…오늘 밤 모임, 몇 시라고 했소?'); }
-  await say(o, '고맙소. 오늘 밤 가겠소. 이 계피는… 모임 방에 향을 피우라고 드리는 거요.', 'joy');
-  invAdd('spice'); gs.q.lost = 3; discover('spice'); affUp('spice', 2); affUp('julia', 1, true);
-  await result('3-2', k, org() === 'med' && k === 1 ? '의원의 눈으로 보니 그의 손이 떨리고 있었다. 마음의 병이었다.' : '', org() === 'med' && k === 1 ? { com: 3, note: '의원의 눈' } : {});
-  await cardOverlay('3-2');
-}
-/* 숨은 이야기: 회당의 두루마리 */
-function scrollScene() {
-  gs.f.scroll = 1; let iv = 0;
+/* 숨은 이야기: 가이오의 지붕 위 꿈 */
+function gaiusDream() {
+  gs.f.dream = 1; let iv = 0;
   return overlay((box, close) => {
-    box.appendChild(el('div', 'mut', '회당 안')).style.cssText = 'color:var(--gold);font-weight:700';
-    const c = document.createElement('canvas'); c.width = 160; c.height = 96; c.className = 'pix'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', '어두운 회당 안, 늙은 서기가 등잔 아래에서 커다란 두루마리를 펼쳐 보이는 장면');
+    box.appendChild(el('div', 'mut', '가이오의 집 지붕 위')).style.cssText = 'color:var(--gold);font-weight:700';
+    const c = document.createElement('canvas'); c.width = 160; c.height = 96; c.className = 'pix'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', '별이 쏟아지는 밤, 흙지붕 위에 가이오와 내가 나란히 앉아 먼 길을 바라보는 장면');
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     const paint = (t) => {
-      g.fillStyle = '#3a2e26'; g.fillRect(0, 0, 160, 96); g.fillStyle = '#4a3a2c'; for (let x = 0; x < 160; x += 20) g.fillRect(x, 0, 2, 60);
-      g.fillStyle = '#5c4835'; g.fillRect(0, 60, 160, 36);
-      g.fillStyle = '#c9a14e'; g.fillRect(78, 14, 2, 30); for (const d of [-12, -8, -4, 4, 8, 12]) { g.fillRect(78 + d, 18, 2, 14); } g.fillRect(64, 32, 30, 2);
-      for (const d of [-12, -8, -4, 0, 4, 8, 12]) { const f = Math.floor(t * 9 + d) % 2; g.fillStyle = '#f0a43a'; g.fillRect(78 + d, 15 - f, 2, 3); }
-      g.fillStyle = '#efe4cf'; g.fillRect(40, 62, 80, 12); g.fillStyle = '#c9b58f'; g.fillRect(38, 60, 4, 16); g.fillRect(118, 60, 4, 16); g.fillStyle = '#5a4a3e'; for (let k = 0; k < 6; k++) g.fillRect(46 + k * 12, 65, 9, 1), g.fillRect(46 + k * 12, 68, 7, 1);
-      g.drawImage(ART.sprite(SPEC.scribe, 0, 0), 20, 50); g.drawImage(ART.sprite(SPEC.me, 0, 0), 128, 52);
-      g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(79, 20, 2, 79, 20, 70); gr.addColorStop(0, `rgba(255,170,80,${.32 + Math.sin(t * 11) * .03})`); gr.addColorStop(1, 'rgba(255,140,60,0)'); g.fillStyle = gr; g.fillRect(0, 0, 160, 96); g.globalCompositeOperation = 'source-over';
+      const gr = g.createLinearGradient(0, 0, 0, 70); gr.addColorStop(0, '#0d1630'); gr.addColorStop(1, '#2a3a6a'); g.fillStyle = gr; g.fillRect(0, 0, 160, 96);
+      for (let i = 0; i < 70; i++) { const x = (i * 53) % 160, y = (i * 31) % 60; if (Math.sin(t * 3 + i) > -.3) { g.fillStyle = i % 7 ? '#e9e3f0' : '#ffe9a8'; g.fillRect(x, y, 1, 1); } }
+      const sx = (t * 18) % 220 - 30; g.fillStyle = 'rgba(255,250,230,.8)'; g.fillRect(Math.round(sx), 18 + Math.round(sx * .1), 6, 1);
+      g.fillStyle = '#3a3256'; for (let x = 0; x < 160; x++) { const h = 58 + Math.round(Math.sin(x * .05) * 4 + Math.sin(x * .13) * 2); g.fillRect(x, h, 1, 70 - h); }
+      g.fillStyle = '#c99a68'; g.fillRect(0, 70, 160, 26); g.fillStyle = '#a97a4c'; g.fillRect(0, 70, 160, 2); for (let k = 0; k < 30; k++) { g.fillStyle = k % 2 ? '#b88a5a' : '#d8ac7c'; g.fillRect((k * 37) % 160, 74 + (k * 13) % 20, 2, 1); }
+      g.fillStyle = '#d9c38f'; for (let x = 0; x < 160; x += 2) g.fillRect(x, 64 + Math.round(Math.sin(x * .08) * 1), 1, 1);
+      g.drawImage(ART.sprite(SPEC.gaius, 3, 0), 64, 56); g.drawImage(ART.sprite(SPEC.me, 3, 0), 82, 56);
     };
     paint(0); if (!RM.matches) { const t0 = performance.now(); iv = setInterval(() => paint((performance.now() - t0) / 1000), 110); }
     box.appendChild(c);
-    const L = [['늙은 서기', '그날 안식일에, 바오로 선생은 바로 이 구절을 읽었소. 이사야 예언서라오.'], ['늙은 서기', '“나는 너를 민족들의 빛으로 세워, 땅끝까지 구원을 이르게 하리라.”'], ['늙은 서기', '유다인만이 아니라 모든 민족이라니. 그 말에 이방인들이 기뻐 뛰었고, 나도 울었소.'], [null, '서기가 두루마리를 조심스레 말아 품에 안는다. 등잔대의 일곱 불꽃이 흔들린다.']];
+    const L = [['가이오', '저 길 끝에는 뭐가 있을까요? 저는 데르베 밖으로 한 번도 나가 본 적이 없어요.'], ['나', { sol: '군대를 따라 꽤 멀리 가 봤지만, 이 길이 어디로 이어질지는 나도 모르겠네.', mer: '시장이 있고, 바다가 있고, 너 같은 사람들이 있지.', med: '아픈 사람들이 있고, 그 사람들을 기다리는 집들이 있단다.' }[org()]], ['가이오', '언젠가 꼭… 저도 저 길을 걸어 보고 싶어요. 바오로 선생님처럼요.'], [null, '그날 밤 별똥별 하나가 동쪽 하늘로 길게 떨어졌다.']];
     const nm = el('div', '', ''); nm.style.cssText = 'font-weight:700;color:var(--gold);min-height:22px'; box.appendChild(nm);
     const tx = el('p', '', ''); tx.style.cssText = "font-family:'Noto Serif KR',serif;line-height:1.75;min-height:56px"; tx.setAttribute('aria-live', 'polite'); box.appendChild(tx);
-    box.appendChild(el('p', 'mut', '사도 13,44-48 · 이사 49,6')).style.fontSize = '13px';
-    let i = 0; const show = () => { const [n, t] = L[i]; nm.textContent = n || ''; tx.textContent = t; b.textContent = i === L.length - 1 ? '계속' : '다음'; };
+    let i = 0; const show = () => { const [n, t] = L[i]; nm.textContent = n === '나' ? myName() : n || ''; tx.textContent = fill(t); b.textContent = i === L.length - 1 ? '계속' : '다음'; };
     const b = el('button', 'btn', '다음'); box.appendChild(b); show();
     b.onclick = () => { if (i < L.length - 1) { i++; show(); sfx.ok(); } else { clearInterval(iv); close(); } };
-  }).then(async () => { discover('scroll'); affUp('scribe', 2, true); apply({ faith: 1 }); await cardOverlay('light'); });
+  }).then(async () => { discover('gaius'); affUp('gaius', 2, true); apply({ com: 1 }); await cardOverlay('gaius'); });
 }
 
 /* ---------- 이야기 ---------- */
@@ -669,18 +679,29 @@ function setWorld(step) {
   for (const e of ents) { e.ghost = false; e.lying = false; e.mark = false; e.path = []; e.bub = null; e.paused = 0; }
   for (const id of ['c1', 'c2', 'c3', 'c4']) E[id].vis = false;
   P0.sp = SPEC.me;
-  setTint(step === 'arrive' || step === 'meet' ? 'dusk' : 'day', true); mood(step === 'arrive' || step === 'meet' ? 'night' : 'day');
-  place(E.julia, 25, 15, 0); place(E.scribe, 8, 15, 0); place(E.spice, 21, 13, 0); place(E.guard, 20, 17, 0); place(E.worker, 32, 20, 1); place(E.bee, 3, 23, 0);
-  if (step === 'arrive') { place(P0, 17, 22, 3); place(E.paul, 16, 22, 3); place(E.barn, 18, 22, 3); }
-  if (step === 'meet') { place(E.paul, 24, 15, 0); place(E.barn, 26, 15, 0); E.julia.mark = true; }
-  if (step === 'free') { place(E.paul, 17, 11, 0); place(E.barn, 15, 11, 0); E.paul.mark = true; setTint('day', true); }
-  if (step === 'dawn') { setTint('dawn', true); place(E.paul, 28, 11, 1); place(E.barn, 27, 11, 2); place(E.guard, 18, 18, 3); }
+  setTint('day', true); mood('day');
+  place(E.gaius, 25, 13, 0); place(E.mother, 26, 13, 0); place(E.shep, 28, 23, 1); place(E.guard, 20, 22, 0); place(E.herbal, 7, 13, 0);
+  if (step === 'arrive') { place(P0, 33, 24, 1); place(E.paul, 32, 24, 1); place(E.barn, 34, 24, 1); }
+  if (step === 'preach' || step === 'free') { place(E.paul, 17, 10, 0); place(E.barn, 15, 11, 0); E.paul.mark = true; }
+  if (step === 'dawn') { setTint('dawn', true); place(E.paul, 30, 24, 2); place(E.barn, 31, 24, 2); place(E.gaius, 25, 13, 0); place(E.mother, 26, 13, 0); }
   if (gs.pos && gs.pos.step === step) place(P0, gs.pos.x, gs.pos.y, gs.pos.dir);
-  else if (step === 'dawn') place(P0, 17, 12, 3);
+  else if (step === 'dawn') place(P0, 17, 18, 3);
   gs.pan = gs.pan || {};
-  gs.q = gs.q || { lost: 0, inv: 0 };
+  const q = gs.q || (gs.q = { lamb: 0, wood: 0 });
+  E.lamb.follow = false; E.lamb.vis = q.lamb >= 1;
+  if (q.lamb === 2 && step !== 'free') q.lamb = 1;
+  if (q.lamb === 1) { place(E.lamb, 33, 8, 1); E.lamb.wander = [32, 7, 34, 9]; }
+  if (q.lamb === 2) { place(E.lamb, P0.x, Math.min(MH - 1, P0.y + 1), 3); E.lamb.follow = true; E.lamb.ghost = true; E.lamb.wander = null; }
+  if (q.lamb === 3) { place(E.lamb, 27, 23, 1); E.lamb.wander = [26, 23, 30, 23]; }
   buildPicks();
   hud();
+}
+async function lambDone() {
+  const g = E.lamb; g.follow = false; g.ghost = false; gs.q.lamb = 3; face(E.shep, g); hop(g); sfx.moo(); spark(g.px + 8, g.py + 4, 12);
+  await say(E.shep, '이 녀석! 어디까지 갔었느냐! …찾았다, 찾았어.', 'surprise');
+  await say(E.shep, '{n}, 잃은 양을 찾으면 이웃을 불러 잔치를 한다지. 오늘 저녁 상에 이 양젖 치즈를 올리시오. 깎아 둔 양털도 가져가고.');
+  apply({ com: 1, faith: 1 }); sfx.card(); toast('부탁 완료 · 길 잃은 어린 양'); affUp('shep', 2); affUp('lamb', 1); affUp('boy', 1, true);
+  gs.pan.cheese = 1; toast('저녁 재료 · 양젖 치즈'); getMat('hair', 2); g.wander = [26, 23, 30, 23];
 }
 
 /* ---------- 물건과 보따리 ---------- */
@@ -704,16 +725,16 @@ function invAdd(k, n = 1, quiet) { gs.inv = gs.inv || {}; gs.inv[k] = (gs.inv[k]
 const invN = (k) => (gs && gs.inv && gs.inv[k]) || 0;
 function invTake(k, n = 1) { gs.inv[k] -= n; if (gs.inv[k] <= 0) delete gs.inv[k]; }
 const LETTER = {
-  julia: '{n}님, 우리 집 마당 등잔은 매일 밤 켜져요. 원로들이 돌아가며 기름을 채운답니다.', scribe: '두루마리 한 줄을 새로 베꼈소. “민족들의 빛.” 그대 이름도 그 옆에 적어 두고 싶구려.', centurion: '군대식으로 짧게 쓰오. 잘 지내시오. 기도하오.',
-  spice: '맨 앞자리에 앉는 게 이제 습관이 됐소. 계피 향이 아직도 모임 방에 남아 있소.', bee: '올해 꿀이 유난히 달다오. 단식이 끝나면 또 들르구려.', vine: '포도밭 노래에 새 가사를 붙였어요. 다음에 오시면 불러 드릴게요!',
-  kid2: '{call}! 염소 ‘바르나바’가 새끼를 낳았어요! 이름 지어 주러 오세요!', weaver: '새 천에 등잔 무늬를 넣었어요. 오늘 밤 모임 방에 걸 거예요.', worker: '수로 물이 오늘따라 맑구려. 그대 생각이 나서 몇 자 적소.',
-  guard: '…그날 밤 강가엔 아무도 없었소. 알고 있었지. 잘 가시오.', barn: '{n}, 쫓겨난 도시에 원로가 섰소. 당신 덕도 크오.'
+  gaius: '{n}님! 어머니가 그러시는데, 제가 요즘 밤마다 지붕에 올라간대요. 길 끝을 보느라고요.', mother: '가이오가 당신 이야기를 매일 해요. 우리 집 문은 언제나 열려 있어요.', smith: '망치질하다가 문득 그 바오로라는 사람 생각이 나오. 이상한 일이지.',
+  baker: '화덕에 불이 잘 붙어요. 빵 한 덩이 남겨 둘 테니 꼭 들르세요.', caravan: '킬리키아 관문을 넘다가 당신 생각이 났소. 길에서 또 만납시다, 친구.', shep: '그 어린 녀석이 요즘 울타리 밖을 안 넘보오. 다 당신 덕이오.',
+  boy: '{call}! 할아버지가 바다 이야기 또 해 달래요. 언제 와요?', herbal: '쑥은 마르기 전에 붙여야 잘 듣는다오. 그 대머리 양반한테 꼭 전하구려.', guard: '이정표 숫자를 새로 새겼소. 이제 리스트라까지 몇 마일인지 똑똑히 보이오.',
+  girl: '샘터에서 당신 이야기가 아직도 돌아다녀요. 물보다 빨리요!', barn: '{n}, 바오로가 당신 덕에 웃었소. 흔치 않은 일이오.', lamb: '(어린 양이 편지를 물고 왔다. 침이 묻어 있다.) 메에.'
 };
 function letter(pid) { gs.letters = gs.letters || []; if (gs.letters.some((l) => l.from === pid)) return; const call = gs.me && gs.me.g === 'f' ? '누나' : '아저씨'; gs.letters.push({ from: pid, text: fill(LETTER[pid] || '고마웠어요.').replace('{call}', call), read: false }); setTimeout(() => toast(`✉ ${PEOPLE[pid][0]}에게서 편지가 왔어요 (수첩)`, 3), 900); }
 /* 땅에서 줍기 (날마다 바뀜) */
 let PICKS = [];
 function buildPicks() {
-  PICKS = []; if (!gs) return; gs.picked = gs.picked || {}; const seed = daySeed(), cand = { out: [], plaza: [], market: [] };
+  PICKS = []; if (!gs || (typeof NO_PICKS !== 'undefined' && NO_PICKS)) return; gs.picked = gs.picked || {}; const seed = daySeed(), cand = { out: [], plaza: [], market: [] };
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { if (ART.solid[y * MW + x]) continue; const t = ART.ter[y][x]; const z = CFG.pickZone(x, y, t); if (z) cand[z].push([x, y]); }
   let i = 0; for (const [z, n] of [['out', 6], ['plaza', 2], ['market', 2]]) for (let j = 0; j < n; j++, i++) { const L = cand[z]; if (!L.length) continue; const [x, y] = L[Math.floor(dh(seed, i * 7 + 1) * L.length)]; const pool = DATA.PICK_ZONE[z]; const k2 = pool[Math.floor(dh(seed, i * 13 + 5) * pool.length)]; const id = dayKey() + ':' + i; if (!gs.picked[id] && !PICKS.some((p) => p.x === x && p.y === y)) PICKS.push({ x, y, k: k2, id }); }
 }
@@ -741,8 +762,9 @@ const relicsHeld = () => Object.keys(gs.inv || {}).filter((k) => DATA.RELICS[k] 
 function talkOpts(pid) {
   const o = [['talk', '이야기 나누기']]; if (!gs || gs.step !== 'free') return o;
   if (DATA.LIKES[pid] && !(gs.gifted || {})[pid] && giftable().length) o.push(['gift', '선물하기']);
-  if (pid === 'spice' && gs.q.lost === 3) o.push(['trade', '물물교환']);
-  if (pid === 'scribe') o.push(['museum', '기억 상자 보기' + (relicsHeld().length ? ' (기증할 물건 있음)' : '')]);
+  if (pid === 'caravan' && gs.side.dates) o.push(['trade', '물물교환']);
+  if (pid === 'mother') o.push(['museum', '기억 상자 보기' + (relicsHeld().length ? ' (기증할 물건 있음)' : '')]);
+  ECON.opts(pid, o);
   return o;
 }
 function itemPicker(title, keys, note) {
@@ -762,20 +784,20 @@ async function giftFlow(o, pid) {
 function barter() {
   const seed = daySeed(), offers = []; const pool = DATA.BARTER.map((x, i) => [x, i]); for (let i = 0; i < 3 && pool.length; i++) offers.push(pool.splice(Math.floor(dh(seed, i * 3 + 2) * pool.length), 1)[0]);
   return overlay((box, close) => {
-    box.appendChild(el('div', 'mut', '향료 좌판 · 오늘의 교환')).style.cssText = 'color:var(--gold);font-weight:700';
+    box.appendChild(el('div', 'mut', '대상 숙소 · 오늘의 교환')).style.cssText = 'color:var(--gold);font-weight:700';
     box.appendChild(el('h2', '', '물물교환')).style.fontSize = '22px'; box.appendChild(el('p', 'mut', '돈 대신 물건을 바꿔요. 교환 목록은 날마다 바뀌어요.'));
     const list = el('div', 'list');
     const draw = () => { list.innerHTML = ''; offers.forEach(([[[gk, gn], [rk, rn]], idx]) => { const id = dayKey() + ':' + idx, done = gs.traded[id]; const r = el('div', 'note'); r.style.cssText = 'display:flex;align-items:center;gap:8px';
       r.appendChild(matIcon(gk)).style.cssText = 'width:28px;height:28px;image-rendering:pixelated'; r.appendChild(el('span', '', `${IT[gk].n} ${gn}`)); r.appendChild(el('span', 'mut', '→')); r.appendChild(matIcon(rk)).style.cssText = 'width:28px;height:28px;image-rendering:pixelated'; r.appendChild(el('span', '', `${IT[rk].n} ${rn}`));
       const b = el('button', 'tab', done ? '완료' : '바꾸기'); b.style.cssText = 'flex:none;margin-left:auto;padding:0 10px'; b.disabled = done || invN(gk) < gn; if (b.disabled) b.style.opacity = '.45';
-      b.onclick = () => { invTake(gk, gn); invAdd(rk, rn, true); gs.traded[id] = 1; sfx.card(); affUp('spice', 1, true); draw(); }; r.appendChild(b); list.appendChild(r); }); };
+      b.onclick = () => { invTake(gk, gn); invAdd(rk, rn, true); gs.traded[id] = 1; sfx.card(); affUp('caravan', 1, true); draw(); }; r.appendChild(b); list.appendChild(r); }); };
     draw(); box.appendChild(list); const c = el('button', 'btn', '닫기'); c.onclick = () => close(); box.appendChild(c);
   });
 }
 const museumHas = (k) => (gs && gs.museum && gs.museum[k]) || !!meta().museum?.[k];
 function museum(canGive) {
   return overlay((box, close) => {
-    box.appendChild(el('div', 'mut', '회당 서기가 지켜 주는')).style.cssText = 'color:var(--gold);font-weight:700';
+    box.appendChild(el('div', 'mut', '가이오 어머니가 지켜 주는')).style.cssText = 'color:var(--gold);font-weight:700';
     const n = Object.keys(DATA.RELICS).filter(museumHas).length;
     box.appendChild(el('h2', '', `기억 상자 · ${n} / ${Object.keys(DATA.RELICS).length}`)).style.fontSize = '22px';
     box.appendChild(el('p', 'mut', '성경 이야기가 깃든 물건을 기증하면 이야기가 열려요. 기억 상자는 다음 여정에도 남아요.'));
@@ -783,15 +805,15 @@ function museum(canGive) {
       const r = el('div', 'note'); r.style.cssText = 'display:flex;gap:10px;align-items:flex-start';
       const has = museumHas(k), ic = matIcon(k); ic.style.cssText = `width:36px;height:36px;image-rendering:pixelated;flex:none;${has ? '' : 'filter:brightness(0) opacity(.35)'}`; r.appendChild(ic);
       const t = el('div'); if (has) { t.appendChild(el('b', '', IT[k].n + ' ')); t.appendChild(el('span', 'cite', cite)).style.fontSize = '13px'; t.appendChild(el('p', '', txt)).style.cssText = 'font-size:14px;margin:2px 0'; }
-      else { t.appendChild(el('b', 'mut', '빈 자리')); if (canGive && invN(k)) { const b = el('button', 'tab', `${IT[k].n} 기증하기`); b.style.cssText = 'display:block;margin-top:4px;padding:0 10px'; b.onclick = () => { invTake(k); gs.museum[k] = 1; const M = meta(); M.museum = Object.assign({}, M.museum, { [k]: 1 }); saveMeta(M); sfx.card(); affUp('scribe', 1, true); close('again'); }; t.appendChild(b); } else t.appendChild(el('div', 'mut', '마을 어딘가에서 찾아보세요')).style.fontSize = '13px'; }
+      else { t.appendChild(el('b', 'mut', '빈 자리')); if (canGive && invN(k)) { const b = el('button', 'tab', `${IT[k].n} 기증하기`); b.style.cssText = 'display:block;margin-top:4px;padding:0 10px'; b.onclick = () => { invTake(k); gs.museum[k] = 1; const M = meta(); M.museum = Object.assign({}, M.museum, { [k]: 1 }); saveMeta(M); sfx.card(); affUp('mother', 1, true); close('again'); }; t.appendChild(b); } else t.appendChild(el('div', 'mut', '마을 어딘가에서 찾아보세요')).style.fontSize = '13px'; }
       r.appendChild(t); box.appendChild(r);
     }
     const c = el('button', 'btn', '닫기'); c.onclick = () => close(); box.appendChild(c);
   });
 }
 async function museumFlow() {
-  if (!gs.side.museumIntro) { gs.side.museumIntro = 1; await say(E.scribe, '기억 상자라… 두루마리를 지키는 게 내 일이니, 이 상자도 내가 지켜 드리리다. 성경 이야기가 깃든 물건을 가져오시오.'); hideDlg(); }
-  for (;;) { const before = Object.keys(DATA.RELICS).filter(museumHas).length; const v = await museum(true); const after = Object.keys(DATA.RELICS).filter(museumHas).length; if (after > before) { const k = Object.keys(gs.museum).pop(); await say(E.scribe, `${IT[k].n}이로구려. 이 물건에는 이런 이야기가 있다오. ${DATA.RELICS[k][1]} (${DATA.RELICS[k][0]})`); hideDlg(); if (after === Object.keys(DATA.RELICS).length && !gs.f.museumDone) { gs.f.museumDone = 1; apply({ faith: 2 }); banner('기억 상자 완성', '성경 속 물건 ' + Object.keys(DATA.RELICS).length + '가지'); letter('scribe'); } } if (v !== 'again') return; }
+  if (!gs.side.museumIntro) { gs.side.museumIntro = 1; await say(E.mother, '리스트라에서 온 기억 상자라고요? 그 할머니 이야기는 들었어요. 이 상자는 제가 이어서 지켜 드릴게요. 성경 이야기가 깃든 물건을 가져오세요.'); hideDlg(); }
+  for (;;) { const before = Object.keys(DATA.RELICS).filter(museumHas).length; const v = await museum(true); const after = Object.keys(DATA.RELICS).filter(museumHas).length; if (after > before) { const k = Object.keys(gs.museum).pop(); await say(E.mother, `${IT[k].n}이네요. 이 물건에는 이런 이야기가 있다오. ${DATA.RELICS[k][1]} (${DATA.RELICS[k][0]})`); hideDlg(); if (after === Object.keys(DATA.RELICS).length && !gs.f.museumDone) { gs.f.museumDone = 1; apply({ faith: 2 }); banner('기억 상자 완성', '성경 속 물건 ' + Object.keys(DATA.RELICS).length + '가지'); letter('mother'); } } if (v !== 'again') return; }
 }
 function useItem(k) {
   if (k === 'herb' || k === 'skin') { if (gs.hp >= 5) { toast('체력이 이미 가득해요'); return false; } invTake(k); apply({ hp: 1 }); tone(660, .08, 'triangle', .05); return true; }
@@ -800,13 +822,139 @@ function useItem(k) {
 function setWear(k) { const sl = IT[k].slot; gs.wear = gs.wear || {}; gs.wear[sl] = gs.wear[sl] === k ? null : k; buildMe(); if (gs.step !== 'free' || !(gs.f.zeus === 2 && !gs.side.kidW)) P0.sp = SPEC.me; spark(P0.px + 8, P0.py, 10, '#f7d27a'); tone(880, .06, 'triangle', .04); }
 /* 날마다: 첫 방문 선물 */
 function dailyCheck() { const M = meta(); if (M.lastDay !== dayKey()) { M.lastDay = dayKey(); saveMeta(M); if (gs) gs.daily = 1; } }
-function updDaily() { if (!gs || gs.step !== 'free' || gs.daily !== 1 || busy()) return; gs.daily = 2; invAdd('cake', 1, true); gs.letters = gs.letters || []; gs.letters.push({ from: 'town', text: '오늘도 안티오키아에 와 주어 고맙습니다. 제자들이 꿀과자를 하나 넣어 두었어요. (날마다 처음 오면 작은 선물이 있어요)', read: false }); toast('✉ 오늘의 선물 · 꿀과자 (수첩 편지함)', 3.2); }
+function updDaily() { if (!gs || gs.step !== 'free' || gs.daily !== 1 || busy()) return; gs.daily = 2; invAdd('cake', 1, true); gs.letters = gs.letters || []; gs.letters.push({ from: 'town', text: '오늘도 데르베에 와 주어 고맙습니다. 샘터 사람들이 꿀과자를 하나 넣어 두었어요. (날마다 처음 오면 작은 선물이 있어요)', read: false }); toast('✉ 오늘의 선물 · 꿀과자 (수첩 편지함)', 3.2); }
+
+/* ---------- 놀이 모듈: 들은 말씀 ---------- */
+const EMBED = /[?&]embed=1/.test(location.search), EMBED_NEW = /[?&]new=1/.test(location.search);
+const EC = DATA.ECON || { ep: '' }, LR = DATA.LEARN;
+const NO_PICKS = true;
+const nmOf = (k) => (PEOPLE[k] ? PEOPLE[k][0] : E[k] ? E[k].name : k);
+const ECON = {
+  css: false,
+  init() { if (!gs) return; gs.heard = gs.heard || {}; gs.asked = gs.asked || {}; if (LR.doneQ && gs.q && !gs.f.doneQ) { gs.f.doneQ = 1; Object.assign(gs.q, LR.doneQ); } },
+  heard() { return Object.keys((gs && gs.heard) || {}).length; },
+  total() { return Object.keys(LR.ask).length; },
+  solved() { return Object.keys(LR.ask).filter((k) => gs.asked[k] === 2).length; },
+  learn(k, quiet) {
+    this.init(); if (gs.heard[k] || !LR.heard[k]) return; gs.heard[k] = 1; const [t, , c] = LR.heard[k];
+    if (!quiet) { toast(`들은 말씀 +1 · 「${t}」 ${c}`, 3.2); tone(784, .07, 'triangle', .04); tone(1175, .1, 'triangle', .04, .08); if (P0) spark(P0.px + 8, P0.py, 10, '#f7d27a'); }
+    hud();
+  },
+  pending() { this.init(); const ex = (LR.extra || []).filter((x) => x.when(gs) && E[x.id] && E[x.id].vis).map((x) => x.id); return ex.concat(Object.keys(LR.ask).filter((k) => gs.asked[k] !== 2 && E[k] && E[k].vis && (!LR.ask[k].need || gs.heard[LR.ask[k].ans]))); },
+  next() {
+    this.init(); const p = this.pending();
+    if (p.length) { const near = p.map((k) => E[k]).sort((a, b) => dist(P0, a) - dist(P0, b))[0]; return `머리 위에 두루마리가 뜬 ${nmOf(near.id)}에게 말 걸기`; }
+    const hid = Object.keys(LR.ask).find((k) => gs.asked[k] !== 2 && LR.ask[k].need && !gs.heard[LR.ask[k].ans]);
+    if (hid && LR.ask[hid].clue) return LR.ask[hid].clue;
+    return '광장의 바오로에게 가서 저녁 이야기 나눔 시작하기';
+  },
+  hud() {
+    if (!this.css) { this.css = true; const st = document.createElement('style'); st.textContent = '#todo{align-self:flex-start;max-width:100%;background:rgba(15,36,51,.86);border:1px solid rgba(226,182,92,.35);border-radius:10px;padding:4px 10px;font-size:12.5px;color:var(--sand);display:none;flex-direction:column;gap:2px;line-height:1.35}#todo.on{display:flex}#todo .tr{display:flex;gap:10px;flex-wrap:wrap}#todo .nx{color:#ffe2a8}#todo .ok{color:#9fd48a}.wcard{display:flex;flex-direction:column;gap:2px;text-align:left;background:#f4ecdd;color:#2a2420;border:2px solid #c9a14e;border-radius:12px;padding:10px 12px;width:100%}.wcard b{font-family:\'Noto Serif KR\',serif;font-size:16px;color:#8a3a2a}.wcard span{font-size:14px;line-height:1.55}.wcard small{color:#7a6a5a;font-size:12px}.wcard.no{opacity:.55}.rq{display:flex;gap:10px;align-items:center}.rq canvas{width:48px;height:52px;image-rendering:pixelated;flex:none;background:#2a4a3a;border-radius:10px}.ropt{display:flex;flex-direction:column;gap:8px}.ropt .btn{white-space:normal;line-height:1.4;padding:10px 14px;height:auto;min-height:48px}'; document.head.appendChild(st); const d = document.createElement('div'); d.id = 'todo'; d.setAttribute('role', 'status'); $('hud').appendChild(d); }
+    const d = $('todo'); if (!d) return;
+    if (!gs || gs.step !== 'free' || gs.f.dinner || gs.f.meal || view.title) { d.classList.remove('on'); return; }
+    this.init(); if (!gs.f.matGiven) { gs.f.matGiven = 1; gs.mat = { hair: Math.max(3, gs.mat.hair || 0), thread: Math.max(3, gs.mat.thread || 0), leather: Math.max(3, gs.mat.leather || 0) }; }
+    const s = this.solved(), t = this.total();
+    d.innerHTML = ''; const r = el('div', 'tr'); r.appendChild(el('span', '', `들은 말씀 ${this.heard()}`)); r.appendChild(el('span', s === t ? 'ok' : '', `말씀 나눈 사람 ${s}/${t}`)); d.appendChild(r);
+    d.appendChild(el('div', 'nx', '다음 · ' + this.next())); d.classList.add('on');
+  },
+  guide() { const p = this.pending(); if (p.length) return p.map((k) => E[k]).sort((a, b) => dist(P0, a) - dist(P0, b))[0]; return null; },
+  opts(pid, o) {
+    for (let i = o.length - 1; i >= 0; i--) if (['gift', 'trade', 'museum'].includes(o[i][0])) o.splice(i, 1);
+    if (!gs || gs.step !== 'free' || gs.f.dinner || gs.f.meal) return; this.init();
+    if (LR.teach && LR.teach[pid]) this.learn(LR.teach[pid]);
+    const a = LR.ask[pid]; if (a && gs.asked[pid] !== 2 && (!a.need || gs.heard[a.ans])) o.unshift(['econ:ask', '고민 들어 주기']);
+  },
+  async talk(o, pid) { if (!gs || gs.step !== 'free' || gs.f.dinner || gs.f.meal || !LR.talk || !LR.talk[pid]) return false; await say(o, LR.talk[pid]); return true; },
+  async act(sel, o, pid) { if (sel === 'econ:ask') return this.askFlow(o, pid); },
+  pickWord(title, sub) {
+    return overlay((box, close) => {
+      box.appendChild(el('div', 'mut', '들은 말씀 건네기')).style.cssText = 'color:var(--gold);font-weight:700';
+      box.appendChild(el('h2', '', title)).style.fontSize = '19px'; if (sub) box.appendChild(el('p', 'mut', sub));
+      Object.keys(LR.heard).filter((k) => gs.heard[k]).forEach((k) => { const [t, full, c] = LR.heard[k]; const b = el('button', 'wcard'); b.appendChild(el('b', '', t)); b.appendChild(el('span', '', full)); b.appendChild(el('small', '', c)); b.onclick = () => close(k); box.appendChild(b); });
+      const c = el('button', 'btn ghost', '조금 더 생각해 보기'); c.onclick = () => close(null); box.appendChild(c);
+    });
+  },
+  async askFlow(o, pid) {
+    const a = LR.ask[pid]; this.init();
+    if (!gs.asked[pid]) { gs.asked[pid] = 1; }
+    window.__askPid = pid; await say(o, a.q); hideDlg();
+    let tries = 0;
+    for (;;) {
+      const k = await this.pickWord(`${nmOf(pid)}에게 어떤 말씀을 건넬까요?`, `“${a.q.length > 46 ? a.q.slice(0, 44) + '…' : a.q}”`);
+      if (!k) { await say(o, '…천천히 생각해 보고 다시 와 주시오.'); return; }
+      const [, full, cite] = LR.heard[k];
+      await say('me', `${full} (${cite})`);
+      if (k === a.ans) {
+        gs.asked[pid] = 2; await say(o, a.good, 'joy'); affUp(pid, 1); apply(tries ? { com: 1 } : { com: 1, faith: 1 }); sfx.card(); spark(o.px + 8, o.py, 18, '#f7d27a');
+        toast(`말씀 나눔 ${this.solved()}/${this.total()} · ${nmOf(pid)}`, 3); if (a.after) await say(o, a.after); hideDlg(); save(); return;
+      }
+      tries++; await say(o, a.bad || '음…. 좋은 말씀이지만, 내 물음에 대한 답은 아닌 것 같소.', 'sad');
+      await say(null, '(힌트) ' + a.hint); hideDlg();
+    }
+  },
+  draw(tnow) {
+    if (!gs || gs.step !== 'free' || gs.f.dinner || gs.f.meal || view.title) return; const bob = Math.round(Math.sin(tnow * 3) * 1.5);
+    for (const k of this.pending()) { const e = E[k]; const X = e.px + 8, Y = e.py - 12 + bob; ctx.fillStyle = 'rgba(20,30,44,.88)'; ctx.fillRect(X - 7, Y - 13, 14, 13); ctx.fillStyle = '#e2b65c'; ctx.fillRect(X - 7, Y - 13, 14, 1); ctx.fillRect(X - 2, Y, 4, 2); ctx.drawImage(ART.food('scroll'), X - 5, Y - 11); }
+  },
+  journal(L) { const s = this.solved(); if (s) L.push(`오늘 들은 말씀으로 ${s}명의 물음에 답했다. ${Object.keys(LR.ask).filter((k) => gs.asked[k] === 2).map((k) => nmOf(k)).join(', ')}.`); },
+  confirmNote(box) { const p = this.pending(); if (!p.length) return; const x = el('p', '', `아직 물음에 답하지 못한 사람: ${p.map((k) => nmOf(k)).join(', ')}. 저녁 이야기 나눔에는 말씀을 나눈 사람들이 함께 와요.`); x.style.cssText = 'font-size:14px;color:#ffe2a8'; box.appendChild(x); },
+  async shopFlow() { await say(null, (LOOK.stall || ['좌판이다.'])[0]); },
+  noteTab(body) {
+    this.init(); const n = el('div', 'note'); n.appendChild(el('div', '', `들은 말씀 ${this.heard()} / ${Object.keys(LR.heard).length}`)).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px';
+    for (const [k, [t, full, c]] of Object.entries(LR.heard)) { const w = el('div', 'wcard' + (gs.heard[k] ? '' : ' no')); w.style.marginBottom = '6px'; if (gs.heard[k]) { w.appendChild(el('b', '', t)); w.appendChild(el('span', '', full)); w.appendChild(el('small', '', c)); } else { w.appendChild(el('b', '', '아직 듣지 못한 말씀')); w.appendChild(el('small', '', '이야기 속에서, 또는 누군가에게서 듣게 돼요')); } n.appendChild(w); }
+    body.appendChild(n);
+    const a = el('div', 'note'); a.appendChild(el('div', '', `말씀 나눔 ${this.solved()} / ${this.total()}`)).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px'; const l = el('div', 'list');
+    for (const k of Object.keys(LR.ask)) { const st = gs.asked[k] || 0, it = el('div', 'it' + (st === 2 ? '' : ' off')); it.appendChild(el('span', 'dot')); const d = el('div'); d.appendChild(el('b', '', nmOf(k) + ' ')); d.appendChild(el('span', '', st === 2 ? '말씀을 나눴어요' : gs.step === 'free' ? (LR.ask[k].need && !gs.heard[LR.ask[k].ans] ? '먼저 들어야 할 말씀이 있어요' : '물음이 있어요') : '자유 시간에 만날 수 있어요')); it.appendChild(d); l.appendChild(it); }
+    a.appendChild(l); body.appendChild(a);
+  },
+  endWords(box) {
+    const ks = Object.keys(LR.heard).filter((k) => gs.heard && gs.heard[k]); if (!ks.length) return;
+    const n = el('div', 'note'); n.appendChild(el('div', '', '이 도시에서 마음에 새긴 말씀')).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px';
+    ks.forEach((k) => { const [, full, c] = LR.heard[k]; const r = el('div'); r.style.cssText = 'font-size:14px;line-height:1.55;margin-bottom:6px'; r.appendChild(el('span', '', full + ' ')); r.appendChild(el('b', '', c)).style.cssText = 'color:var(--gold);font-size:12px;white-space:nowrap'; n.appendChild(r); });
+    const miss = Object.keys(LR.heard).length - ks.length; if (miss) n.appendChild(el('div', 'mut', `아직 듣지 못한 말씀이 ${miss}개 있어요.`)).style.fontSize = '13px';
+    box.appendChild(n);
+  },
+  made() {}, wsNote() {},
+  night() {
+    const guests = [...(LR.hosts || []), ...Object.keys(LR.ask).filter((k) => gs.asked[k] === 2)].filter((k, i, A) => A.indexOf(k) === i && E[k]);
+    const Q = LR.recall.map((q) => Object.assign({}, q, { by: guests.includes(q.by) ? q.by : LR.hosts[0] }));
+    let i = 0, score = 0;
+    return overlay((box, close) => {
+      box.appendChild(el('div', 'mut', LR.nightKick)).style.cssText = 'color:var(--gold);font-weight:700';
+      box.appendChild(el('h2', '', LR.nightTitle)).style.fontSize = '22px';
+      const intro = el('p', 'mut', `오늘 함께 앉은 사람 ${guests.length + 3}명. 사람들이 오늘 있었던 일을 물어요. 직접 보고 들은 대로 답해 주세요.`); box.appendChild(intro);
+      const body = el('div'); body.style.cssText = 'display:flex;flex-direction:column;gap:10px'; box.appendChild(body);
+      const show = () => {
+        body.innerHTML = ''; const q = Q[i], e = E[q.by];
+        const row = el('div', 'rq'); const cv = document.createElement('canvas'); cv.width = 24; cv.height = 26; cv.getContext('2d').drawImage(ART.sprite(e.sp, 0, 0), 4, 2); row.appendChild(cv);
+        const tx = el('div'); tx.appendChild(el('b', '', `${nmOf(q.by)} · ${i + 1}/${Q.length}`)).style.cssText = 'display:block;color:var(--gold);font-size:14px'; tx.appendChild(el('span', '', q.q)).style.cssText = "font-family:'Noto Serif KR',serif;font-size:16px;line-height:1.6"; row.appendChild(tx); body.appendChild(row);
+        const opts = el('div', 'ropt'); const ord = q.o.map((t, k) => [t, k]).sort((a, b) => dh(daySeed() + i * 7, a[1] + 3) - dh(daySeed() + i * 7, b[1] + 3));
+        const fb = el('p', '', ''); fb.setAttribute('role', 'status'); fb.style.cssText = 'margin:0;font-size:15px';
+        ord.forEach(([t, k]) => { const b = el('button', 'btn ghost', t); b.onclick = () => {
+          const ok = k === 0; if (ok) { score++; sfx.ok(); } else tone(220, .15, 'square', .03);
+          opts.querySelectorAll('button').forEach((x) => { x.disabled = true; if (x === b) x.style.borderColor = ok ? '#9fd48a' : '#e48a6a'; });
+          fb.innerHTML = ''; fb.appendChild(el('b', '', ok ? '맞아요! ' : `실제로는 “${q.o[0]}” `)).style.color = ok ? '#9fd48a' : '#ffe2a8'; fb.appendChild(document.createTextNode(`${q.why} (${q.c})`));
+          const nx = el('button', 'btn', i < Q.length - 1 ? '다음 사람' : '이야기 나눔 마치기'); nx.onclick = () => { if (i < Q.length - 1) { i++; show(); } else close({ happy: guests.length + 3, ok: 0, ids: guests, score, total: Q.length }); }; opts.appendChild(fb); opts.appendChild(nx); nx.focus();
+        }; opts.appendChild(b); });
+        body.appendChild(opts);
+      };
+      show();
+    }).then((r) => { gs.nightScore = r.score; if (r.score >= r.total - 1) apply({ faith: 1 }); toast(`오늘 일을 ${r.score}/${r.total} 바르게 전했어요`, 3); return r; });
+  }
+};
+function embedEnd(box) {
+  try { parent.postMessage({ paul: 'clear', ep: EC.ep }, '*'); } catch (e) {}
+  box.querySelectorAll('a').forEach((a) => a.remove());
+  const last = EC.ep === 'return';
+  const b = el('button', 'btn', last ? '여정 지도로 돌아가기' : '다음 도시로 떠나기 →'); b.onclick = () => { try { parent.postMessage({ paul: 'next', ep: EC.ep }, '*'); } catch (e) {} };
+  box.insertBefore(b, box.children[3] || null);
+}
 
 /* ---------- 천막 공방 ---------- */
 const RECIPE = [
-  { name: '밤 기도용 등잔 심지', need: { thread: 1, hair: 1 }, marks: 6, speed: 46, desc: '밤새 꺼지지 않을 등잔 심지를 꼰다.', reward: '믿음 +1 · 작은 기름병(기억 상자 물건)' },
-  { name: '원로들의 허리띠', need: { leather: 1, thread: 1 }, marks: 7, speed: 56, desc: '새로 세울 원로들이 맬 소박한 허리띠.', reward: '공동체 +1 · 꿀과자' },
-  { name: '율리아 집 마당 차양', need: { hair: 1, thread: 1, leather: 1 }, marks: 8, speed: 66, desc: '오늘 밤 모임 사람들과 앞으로 모일 이들을 위한 차양.', reward: '숨은 말씀 카드 · 저녁 손님이 오래 기다리고, 새벽에 체력 +1' }
+  { name: '바오로의 샌들 수선', need: { leather: 1, thread: 1 }, marks: 6, speed: 46, desc: '돌길을 걸어온 바오로의 샌들 끈이 다 해졌다. 새 끈을 단다.', reward: '믿음 +1 · 낡은 샌들 끈(기억 상자 물건)' },
+  { name: '여행용 물주머니', need: { hair: 1, thread: 1 }, marks: 7, speed: 56, desc: '돌아가는 먼 길에 쓸 물주머니를 양털 천으로 감싸 꿰맨다.', reward: '공동체 +1 · 물주머니 2개' },
+  { name: '가이오 집 마당 천막', need: { hair: 1, thread: 1, leather: 1 }, marks: 8, speed: 66, desc: '오늘 밤 모임 손님들과, 앞으로 이 집에 모일 사람들을 위한 천막.', reward: '숨은 말씀 카드 · 저녁 손님이 오래 기다리고, 새벽에 체력 +1' }
 ];
 const matIcon = (k, size = 10) => { const c = document.createElement('canvas'); c.width = c.height = 10; c.getContext('2d').drawImage(ART.food(k), 0, 0); return c; };
 function wsPreview(lv) {
@@ -817,9 +965,9 @@ function wsPreview(lv) {
 async function workshopMenu() {
   if (!gs.f.wsIntro) {
     gs.f.wsIntro = 1; view.cine = true;
-    await say(null, '성문 옆, 낡은 돗자리와 부러진 바느질 틀이 놓인 빈 공방이다.');
-    await say(E.barn, '{n}, 오늘 밤 원로들을 세우려면 등잔도, 허리띠도 필요하오. 이 공방 좀 써 봅시다.', 'joy');
-    await say('me', '(염소털과 실, 가죽이 있으면 만들 수 있겠다.)');
+    await say(null, '성벽 아래, 낡은 돗자리와 부러진 바느질 틀이 놓인 빈 공방이다.');
+    await say(E.barn, '{n}, 여기도 빈 공방이 있구려! 바오로 샌들 끈이 다 해졌던데, 손 좀 봐 줄 수 있겠소? 리스트라에서 익힌 솜씨 한번 봅시다.', 'joy');
+    await say('me', '(양털과 실, 가죽이 있으면 고칠 수 있겠다.)');
     hideDlg(); view.cine = false;
   }
   for (;;) {
@@ -830,7 +978,7 @@ async function workshopMenu() {
       box.appendChild(wsPreview(lv));
       const mats = el('div', 'mats'); for (const k of ['hair', 'thread', 'leather']) { const d = el('div'); d.appendChild(matIcon(k)); d.appendChild(el('b', '', String(gs.mat[k] || 0))); d.appendChild(el('span', '', MAT[k][0])); mats.appendChild(d); } box.appendChild(mats);
       const steps = el('div', 'list'); RECIPE.forEach((r, i) => { const it = el('div', 'it' + (i < lv ? '' : ' off')); it.appendChild(el('span', 'dot')); const d = el('div'); d.appendChild(el('b', '', `${i + 1}단계 · ${r.name} `)); d.appendChild(el('span', '', i < lv ? '완성 ' + '★'.repeat((gs.wsStars || [])[i] || 1) : r.reward)); it.appendChild(d); steps.appendChild(it); }); box.appendChild(steps);
-      if (lv >= 3) { box.appendChild(el('p', '', '율리아의 마당에 차양이 섰다. 오늘 밤 원로들이 이 그늘에서 세워질 것이다.')).style.fontFamily = "'Noto Serif KR',serif";
+      if (lv >= 3) { box.appendChild(el('p', '', '가이오네 마당에 천막이 섰다. 오늘 밤 손님들이 이 그늘에 모일 것이다.')).style.fontFamily = "'Noto Serif KR',serif";
         const dn = el('div', 'note'); dn.appendChild(el('div', '', '천막 꾸미기')).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px'; dn.appendChild(el('div', 'mut', '보따리에 있는 물건으로 천막을 꾸며요. 누를 때마다 바뀌어요.')).style.fontSize = '13px';
         const sr = el('div', 'mats'); sr.style.gridTemplateColumns = 'repeat(4,minmax(0,1fr))'; const own = Object.keys(gs.inv || {}).filter((k) => ['relic', 'gift', 'token'].includes(IT[k].c));
         ['왼쪽 줄', '오른쪽 줄', '앞 왼쪽', '앞 오른쪽'].forEach((lab, i) => { const b = el('button', ''); b.style.cssText = 'background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;min-height:64px';
@@ -839,7 +987,7 @@ async function workshopMenu() {
         dn.appendChild(sr); box.appendChild(dn); }
       else {
         const r = RECIPE[lv], n = el('div', 'note');
-        n.appendChild(el('div', '', `다음 작품 · ${r.name}`)).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold)'; n.appendChild(el('div', '', r.desc)).style.fontSize = '14px';
+        n.appendChild(el('div', '', `다음 작품 · ${r.name}`)).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold)'; n.appendChild(el('div', '', r.desc)).style.fontSize = '14px'; ECON.wsNote(n, lv);
         const lack = Object.entries(r.need).filter(([k, v]) => (gs.mat[k] || 0) < v);
         n.appendChild(el('div', 'mut', '필요: ' + Object.entries(r.need).map(([k, v]) => `${MAT[k][0]} ${gs.mat[k] || 0}/${v}`).join(' · '))).style.marginTop = '4px';
         if (lack.length) n.appendChild(el('div', 'mut', '구할 곳: ' + lack.map(([k]) => `${MAT[k][0]}(${MAT[k][1]})`).join(', '))).style.fontSize = '13px';
@@ -853,12 +1001,12 @@ async function workshopMenu() {
     const r = RECIPE[gs.ws || 0], res = await stitchGame(r);
     if (!res) continue;
     for (const [k, n] of Object.entries(r.need)) gs.mat[k] -= n;
-    gs.ws = (gs.ws || 0) + 1; gs.wsStars = gs.wsStars || []; gs.wsStars.push(res.stars);
-    sfx.card(); fx.white = .25; dust(ART.ws.x * T + 24, ART.ws.y * T + 12, 16, '#d9cfb8'); spark(ART.ws.x * T + 24, ART.ws.y * T, 24, '#f7d27a'); pillar(ART.ws.x * T + 24, ART.ws.y * T + 12, [255, 220, 140], 1.8); buzz(30);
+    gs.ws = (gs.ws || 0) + 1; gs.wsStars = gs.wsStars || []; gs.wsStars.push(res.stars); ECON.made(gs.ws - 1);
+    sfx.card(); fx.white = .25; dust(9 * T + 8, 15 * T + 12, 16, '#d9cfb8'); spark(9 * T + 8, 15 * T, 24, '#f7d27a'); pillar(9 * T + 8, 15 * T + 12, [255, 220, 140], 1.8); buzz(30);
     banner(`천막 공방 ${gs.ws}단계`, r.name);
-    if (gs.ws === 1) { apply({ faith: 1 + (res.stars === 3 ? 1 : 0) }); await say(E.barn, '이 심지면 밤새 꺼지지 않겠소. 율리아가 기름병도 하나 주더이다.', 'joy'); hideDlg(); invAdd('oilflask'); }
-    if (gs.ws === 2) { apply({ com: 1 + (res.stars === 3 ? 1 : 0) }); await say(null, '소박한 가죽 허리띠 세 개를 완성했다. 율리아가 고맙다며 꿀과자를 쥐여 준다.'); hideDlg(); invAdd('cake'); }
-    if (gs.ws === 3) { if (res.stars === 3) apply({ faith: 1 }); await say(E.barn, '마당에 차양이 섰구려. 오늘 밤 원로들이 이 그늘 아래서 세워지겠소.', 'joy'); hideDlg(); await cardOverlay('flock'); }
+    if (gs.ws === 1) { apply({ faith: 1 + (res.stars === 3 ? 1 : 0) }); await say(E.barn, '오, 새 끈이구려! 바오로가 이걸 신으면 다시 천 리를 걷겠소. 낡은 끈은 기념으로 가지시오.', 'joy'); hideDlg(); invAdd('sandal'); }
+    if (gs.ws === 2) { apply({ com: 1 + (res.stars === 3 ? 1 : 0) }); await say(null, '양털 천으로 감싼 물주머니 두 개를 완성했다. 먼 길에 요긴하겠다.'); hideDlg(); invAdd('skin', 2); }
+    if (gs.ws === 3) { if (res.stars === 3) apply({ faith: 1 }); await say(E.barn, '가이오네 마당에 천막이 섰구려. 우리가 떠나도 이 천막 아래 사람들이 모일 거요.', 'joy'); hideDlg(); await cardOverlay('burden'); }
     hideDlg(); save(); return;
   }
 }
@@ -910,43 +1058,48 @@ function journal(r) {
   const f = gs.f, q = gs.q || {}, met = Object.keys(gs.met || {}).length, tot = Object.keys(PEOPLE).length, aff = gs.aff || {};
   const best = Object.entries(aff).sort((a, b) => b[1] - a[1])[0];
   const L = [];
-  L.push(`쫓겨났던 도시로 돌아온 날. 오늘 ${met}명의 얼굴을 새로 알게 되었다.`);
-  L.push(['성문에서 겉옷으로 바오로의 얼굴을 가려 주었다.', '성문에서 당당히 이름을 밝혔다. 경비병의 눈빛이 흔들렸다.', '수로 옆길로 돌아 성에 들어왔다.'][f.gate] || '');
-  if (q.lost === 3) L.push('숨어 있던 향료 장수를 다시 모임으로 이끌었다. 그가 맨 앞자리에 앉겠다고 했다.');
-  if (q.inv === 3) L.push('세 집 문을 두드려 오늘 밤 모임 소식을 조용히 전했다.');
-  if (gs.ws >= 3) L.push('공방에서 율리아의 마당에 칠 차양을 완성했다.'); else if (gs.ws > 0) L.push(`공방에서 등잔 심지를 꼬았다. (${gs.ws}단계)`);
-  if (f.scroll) L.push('회당에서 늙은 서기가 이사야의 두루마리를 보여 주었다. 민족들의 빛.');
-  L.push('하루 종일 단식하며 기도했다. 배가 고팠지만, 이상하게 마음은 가벼웠다.');
-  L.push(r.happy >= 6 ? `해가 지고, ${r.happy}명이 율리아의 집에 둘러앉아 단식을 마치는 빵을 나눴다.` : `해가 지고, ${r.happy + r.ok}명이 끝까지 함께 빵을 나눴다.`);
+  L.push(`데르베에서의 하루. 오늘 ${met}명의 얼굴을 새로 알게 되었다.`);
+  L.push(['성문 앞에서 바오로를 부축했다. 생각보다 가벼웠다.', '바오로의 짐까지 지고 성문을 들어섰다. 어깨가 아직 얼얼하다.', '로마 길 관리인 덕분에 묵을 곳을 금방 찾았다.'][f.gate] || '');
+  L.push(['샘터에서 나는 다시 일어선 바오로를 증언했다.', '샘터에서 따져 묻던 대장장이와 이야기를 나눴다. 그도 사실은 궁금했던 것이다.', '샘터에서 말없이 기도했다. 바오로의 목소리가 점점 힘을 얻었다.'][f.preach] || '');
+  if (q.lamb === 3) L.push('바위 언덕에서 길 잃은 어린 양을 찾았다. 늙은 양치기가 아이처럼 기뻐했다.');
+  if (q.wood === 3) L.push('빵 굽는 여인에게 땔감을 모아다 주었다. 화덕에서 빵 냄새가 났다.');
+  if (gs.ws >= 3) L.push('공방에서 가이오네 마당에 칠 천막을 완성했다.'); else if (gs.ws > 0) L.push(`공방에서 바오로의 샌들 끈을 고쳤다. (${gs.ws}단계)`);
+  if (f.dream) L.push('가이오와 지붕에 올라 별을 보았다. 그는 먼 길을 꿈꾸고 있었다.');
+  ECON.journal(L);
+  L.push(r.happy >= 6 ? `가이오의 집에 ${r.happy}명이 웃으며 둘러앉았다. 대장장이와 대상 상인이 한 상에서 빵을 나눴다.` : `모임은 조금 서툴렀지만, ${r.happy + r.ok}명이 끝까지 함께했다.`);
   if (best && best[1] >= 2) L.push(`오늘 가장 가까워진 사람은 ${PEOPLE[best[0]][0]}. (${heartStr(best[1])})`);
-  L.push('바오로가 등잔을 하나 더 켜라고 한다. 오늘 밤 원로를 세운다고 한다.');
+  L.push('바오로가 마당에서 바르나바를 부른다. 무언가 중요한 이야기를 하려는 얼굴이다.');
   return overlay((box, close) => {
     box.appendChild(el('div', 'mut', '하루를 마치며')).style.cssText = 'color:var(--gold);font-weight:700';
-    const j = el('div', 'journal'); j.appendChild(el('h3', '', fill('{n}의 일지 · 피시디아 안티오키아에서'))); for (const t of L.filter(Boolean)) j.appendChild(el('p', '', t)).style.margin = '0 0 6px'; box.appendChild(j);
+    const j = el('div', 'journal'); j.appendChild(el('h3', '', fill('{n}의 일지 · 데르베에서'))); for (const t of L.filter(Boolean)) j.appendChild(el('p', '', t)).style.margin = '0 0 6px'; box.appendChild(j);
     const st = el('div', 'stats'); const hearts = Object.values(aff).reduce((a, b) => a + b, 0);
-    [[met + '/' + tot, '만난 사람'], [hearts, '마음 ♥'], [((q.lost === 3) + (q.inv === 3)) + '/2', '부탁'], [(gs.ws || 0) + '/3', '공방']].forEach(([v, l]) => { const d = el('div'); d.appendChild(el('b', '', String(v))); d.appendChild(el('small', '', l)); st.appendChild(d); }); box.appendChild(st);
-    const b = el('button', 'btn', '일지를 덮고 기도 자리로'); b.onclick = () => close(); box.appendChild(b);
+    [[met + '/' + tot, '만난 사람'], [ECON.heard(), '들은 말씀'], [ECON.solved() + '/' + ECON.total(), '말씀 나눔'], [(gs.nightScore || 0) + '/' + DATA.LEARN.recall.length, '저녁 나눔']].forEach(([v, l]) => { const d = el('div'); d.appendChild(el('b', '', String(v))); d.appendChild(el('small', '', l)); st.appendChild(d); }); box.appendChild(st);
+    const b = el('button', 'btn', '일지를 덮고 마당으로'); b.onclick = () => close(); box.appendChild(b);
   });
 }
-/* ---------- 회상: 몇 달 전 회당 ---------- */
+/* ---------- 회상: 예루살렘 성 밖 ---------- */
 function flashback() {
-  const LINES = [[null, '몇 달 전, 이 도시의 회당. 안식일.'], ['바오로', '형제 여러분, 하느님께서 조상들에게 하신 약속을 예수님을 다시 살리심으로 이루어 주셨습니다.'], [null, '다음 안식일, 온 도시가 말씀을 들으러 모여들었다. 그러자 시기하는 이들이 들고일어났다.'], ['바오로', '이제 우리는 다른 민족들에게로 갑니다.'], [null, '결국 두 사도는 쫓겨났다. 그들은 발의 먼지를 털고 떠났지만, 남은 제자들은 기쁨과 성령으로 가득 찼다.']];
+  const LINES = [[null, '몇 해 전, 예루살렘 성 밖.'], ['젊은 사울', '(사람들이 벗어 던진 겉옷을 지키고 서 있다. 이 일이 옳다고 믿었다.)'], ['스테파노', '주님, 제 영을 받아 주십시오.'], ['스테파노', '주님, 이 죄를 저들에게 돌리지 마십시오.'], [null, '사울은 그 기도를 끝내 잊지 못했다. 그리고 오늘, 돌에 맞은 바오로가 같은 마음으로 돌을 던진 도시로 돌아가려 한다.']];
   let iv = 0, i = 0;
   return overlay((box, close) => {
     box.appendChild(el('div', 'mut', '회상')).style.cssText = 'color:var(--gold);font-weight:700';
-    const c = document.createElement('canvas'); c.width = 160; c.height = 96; c.className = 'pix fb'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', '빛바랜 기억 속, 회당 안을 가득 메운 사람들 앞에서 바오로가 말씀을 전하는 장면');
+    const c = document.createElement('canvas'); c.width = 160; c.height = 96; c.className = 'pix fb'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', '빛바랜 기억 속, 성벽 밖에서 무릎 꿇고 기도하는 스테파노와 겉옷 더미 곁에 선 젊은 사울');
     box.appendChild(c);
     const nm = el('div', '', ''); nm.style.cssText = 'font-weight:700;color:var(--gold);min-height:22px'; box.appendChild(nm);
     const tx = el('p', '', ''); tx.style.cssText = "font-family:'Noto Serif KR',serif;line-height:1.75;min-height:56px"; tx.setAttribute('aria-live', 'polite'); box.appendChild(tx);
-    box.appendChild(el('p', 'mut', '사도 13,14-52')).style.fontSize = '13px';
+    box.appendChild(el('p', 'mut', '사도 7,55-60 · 22,20')).style.fontSize = '13px';
     const b = el('button', 'btn', '다음'); box.appendChild(b);
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     const paint = (t) => {
-      g.fillStyle = '#4a3a2c'; g.fillRect(0, 0, 160, 96); g.fillStyle = '#5c4835'; for (let x = 0; x < 160; x += 20) g.fillRect(x, 0, 3, 56);
-      g.fillStyle = '#6b5440'; g.fillRect(0, 56, 160, 40);
-      g.fillStyle = '#c9a14e'; g.fillRect(78, 10, 2, 22); g.fillRect(70, 28, 18, 2);
-      g.drawImage(ART.sprite(SPEC.paul, 0, 0), 72, 34);
-      for (let k = 0; k < 9; k++) g.drawImage(ART.sprite([SPEC.man, SPEC.wom, SPEC.old, SPEC.man2, SPEC.scribe][k % 5], 3, 0), 6 + k * 17, 64 + (k % 2) * 6);
+      g.fillStyle = '#d9c8a8'; g.fillRect(0, 0, 160, 96);
+      g.fillStyle = '#b8a07a'; g.fillRect(0, 10, 160, 30); for (let x = 0; x < 160; x += 12) { g.fillStyle = '#a88f6a'; g.fillRect(x, 10, 1, 30); } for (let x = 0; x < 160; x += 8) { g.fillStyle = '#c9b48e'; g.fillRect(x, 6, 5, 4); }
+      g.fillStyle = '#c9b090'; g.fillRect(0, 40, 160, 56);
+      const a = .25 + Math.sin(t * 2) * .08; g.fillStyle = `rgba(255,250,220,${a})`; g.beginPath(); g.moveTo(70, 0); g.lineTo(96, 0); g.lineTo(92, 70); g.lineTo(74, 70); g.fill();
+      g.drawImage(ART.sprite(SPEC.steph, 3, 0), 75, 52);
+      for (const [x, d] of [[34, 2], [48, 2], [112, 1], [126, 1], [120, 1]]) g.drawImage(ART.sprite(SPEC.man2, d, 0), x, 46 + (x % 3));
+      g.fillStyle = '#7a6a5a'; g.fillRect(14, 66, 14, 6); g.fillStyle = '#5a4a3e'; g.fillRect(16, 63, 10, 4); g.fillStyle = '#8a5a7a'; g.fillRect(18, 61, 8, 3);
+      g.drawImage(ART.sprite(SPEC.saul, 2, 0), 22, 52);
+      for (let k = 0; k < 4; k++) { const p = ((t * .6 + k * .25) % 1); const x = 50 + (75 - 50) * p, y = 50 - Math.sin(p * Math.PI) * 16 + p * 8; g.fillStyle = '#6a5a4a'; g.fillRect(Math.round(x), Math.round(y), 2, 2); }
       for (let k = 0; k < 70; k++) { g.fillStyle = `rgba(255,240,210,${Math.random() * .08})`; g.fillRect(Math.random() * 160 | 0, Math.random() * 96 | 0, 1, 1); }
       const vg = g.createRadialGradient(80, 50, 20, 80, 50, 95); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(30,15,5,.6)'); g.fillStyle = vg; g.fillRect(0, 0, 160, 96);
     };
@@ -957,41 +1110,41 @@ function flashback() {
 }
 /* ---------- 저녁 전 확인 ---------- */
 function dinnerConfirm() {
-  const pan = ['grape', 'honey', 'milk'].filter((k) => gs.pan[k]).length, q = gs.q || {}, nq = (q.lost === 3) + (q.inv === 3);
+  const pan = ['dates', 'cheese', 'lentil'].filter((k) => gs.pan[k]).length, q = gs.q || {}, nq = (q.lamb === 3) + (q.wood === 3);
   return overlay((box, close) => {
     box.appendChild(el('div', 'mut', '해가 기울고 있어요')).style.cssText = 'color:var(--gold);font-weight:700';
-    box.appendChild(el('h2', '', '저녁 식탁을 시작할까요?')).style.fontSize = '22px';
-    box.appendChild(el('p', 'mut', '시작하면 오늘 낮 시간이 끝나요. 남은 부탁과 공방 일은 할 수 없게 돼요.'));
-    const st = el('div', 'stats'); [[pan + '/3', '저녁 재료'], [nq + '/2', '부탁'], [(gs.ws || 0) + '/3', '공방'], [Object.keys(gs.met || {}).length + '/' + Object.keys(PEOPLE).length, '만난 사람']].forEach(([v, l]) => { const d = el('div'); d.appendChild(el('b', '', String(v))); d.appendChild(el('small', '', l)); st.appendChild(d); }); box.appendChild(st);
-    const a = el('button', 'btn', '저녁 식탁 시작'); a.onclick = () => close(true); box.appendChild(a);
+    box.appendChild(el('h2', '', '저녁 이야기 나눔을 시작할까요?')).style.fontSize = '22px';
+    ECON.confirmNote(box); box.appendChild(el('p', 'mut', '시작하면 오늘 낮 시간이 끝나요. 남은 말씀 나눔과 공방 일은 할 수 없게 돼요.'));
+    const st = el('div', 'stats'); [[ECON.heard(), '들은 말씀'], [ECON.solved() + '/' + ECON.total(), '말씀 나눔'], [(gs.ws || 0) + '/3', '공방'], [Object.keys(gs.met || {}).length + '/' + Object.keys(PEOPLE).length, '만난 사람']].forEach(([v, l]) => { const d = el('div'); d.appendChild(el('b', '', String(v))); d.appendChild(el('small', '', l)); st.appendChild(d); }); box.appendChild(st);
+    const a = el('button', 'btn', '저녁 이야기 나눔 시작'); a.onclick = () => close(true); box.appendChild(a);
     const b = el('button', 'btn ghost', '조금 더 둘러보기'); b.onclick = () => close(false); box.appendChild(b);
   });
 }
 /* ---------- 저녁 식탁 ---------- */
-const FOODS = [['bread', '빵'], ['water', '물'], ['grape', '포도'], ['honey', '꿀'], ['milk', '염소젖']];
+const FOODS = [['bread', '빵'], ['water', '물'], ['dates', '대추야자'], ['cheese', '양젖 치즈'], ['lentil', '렌틸콩']];
 const FOOD_NAME = Object.fromEntries(FOODS);
 const FOOD_IMG = Object.fromEntries(FOODS.map(([k]) => [k, ART.food(k)]));
 function dinnerGame() {
   const G = [
-    [SPEC.scribe, '늙은 회당 서기', ['bread', 'milk'], '하루를 굶고 먹는 빵이 이렇게 단 줄 처음 알았소.'],
-    [SPEC.centurion, '퇴역 백인대장', ['bread', 'water'], '군대 배급보다 백배 낫소.'],
-    [SPEC.spice, '향료 장수', ['grape'], '도망쳤던 내가 이 상에 앉다니… 포도가 왜 이리 다오.'],
-    [SPEC.bee, '양봉하는 노인', ['honey', 'bread'], '내 꿀이 사도들 상에 오르다니, 벌들한테 자랑해야겠구먼.'],
-    [SPEC.vine, '포도밭 처녀', ['grape', 'water'], '오늘 밤 노래는 제가 부를게요!'],
-    [SPEC.kid2, '염소 치는 아이', ['milk', 'honey'], '꿀에 염소젖! 이게 천국 맛이에요!'],
-    [SPEC.weaver, '베 짜는 여인', ['bread', 'grape'], '딸이 졸라서 왔는데, 제가 더 좋네요.'],
-    [SPEC.worker, '수로 일꾼', ['water', 'milk'], '물은 내가 끌어왔으니 오늘은 얻어 마셔도 되겠지.']
-  ].map(([spc, name, want, line], i) => ({ spc, name, want, line, id: ['scribe', 'centurion', 'spice', 'bee', 'vine', 'kid2', 'weaver', 'worker'][i] }));
-  const have = { bread: 1, water: 1, grape: gs.pan.grape ? 1 : 0, honey: gs.pan.honey ? 1 : 0, milk: gs.pan.milk ? 1 : 0 };
+    [SPEC.smith, '대장장이', ['bread', 'lentil'], '돌에 맞고도 웃는 사람은 처음 보오. 오늘은 내가 졌소.'],
+    [SPEC.baker, '빵 굽는 여인', ['water', 'dates'], '제가 구운 빵을 남이 차린 상에서 먹으니 더 맛있네요!'],
+    [SPEC.caravan, '대상 상인', ['dates'], '사막을 건너며 별을 세던 밤보다 오늘 밤이 더 밝구려.'],
+    [SPEC.shep, '늙은 양치기', ['cheese', 'bread'], '한 마리를 찾으러 아흔아홉 마리를 두고 간다는 그 이야기, 꼭 내 이야기 같았소.'],
+    [SPEC.boy, '꼬마 양치기', ['dates', 'cheese'], '대추야자다! 할아버지 몫도 남겨 둘래요.'],
+    [SPEC.herbal, '약초 할머니', ['lentil', 'water'], '이 늙은이 약초보다 그분 말씀이 더 잘 듣는구먼.'],
+    [SPEC.guard, '로마 길 관리인', ['bread', 'water'], '로마 길을 삼십 년 지켰는데, 이런 길손들은 처음이오.'],
+    [SPEC.girl, '물 긷는 처녀', ['cheese'], '샘터에서 물만 긷다가, 오늘은 사람 이야기를 길어 왔어요.']
+  ].map(([spc, name, want, line], i) => ({ spc, name, want, line, id: ['smith', 'baker', 'caravan', 'shep', 'boy', 'herbal', 'guard', 'girl'][i] }));
+  const have = { bread: 1, water: 1, dates: gs.pan.dates ? 1 : 0, cheese: gs.pan.cheese ? 1 : 0, lentil: gs.pan.lentil ? 1 : 0 };
   const PAT = 24 * ((gs.ws || 0) >= 3 ? 1.35 : 1) * (SET.help ? 1.6 : 1), SX = [36, 80, 124], T0 = SET.help ? 140 : 90, ids = [];
   let raf = 0, last = 0, time = T0, hinted = false, queue = G.slice(), seats = [null, null, null], nextAt = .5, tray = [], happy = 0, ok = 0, left = 0, started = false, ended = false, parts = [];
   return overlay((box, close) => {
     box.classList.add('din');
-    const head = el('div'); head.appendChild(el('div', 'mut', '마태 6,17')).style.cssText = 'color:var(--gold);font-weight:700'; head.appendChild(el('h2', '', '단식을 마치는 저녁')).style.fontSize = '24px'; box.appendChild(head);
+    const head = el('div'); head.appendChild(el('div', 'mut', '루카 14,13')).style.cssText = 'color:var(--gold);font-weight:700'; head.appendChild(el('h2', '', '가이오 집의 첫 모임')).style.fontSize = '24px'; box.appendChild(head);
     const intro = el('div'); intro.style.cssText = 'display:flex;flex-direction:column;gap:10px';
     intro.appendChild(el('p', '', '손님이 오면 머리 위에 먹고 싶은 음식이 떠요. 아래에서 음식을 골라 쟁반에 담고, 손님 자리를 눌러 대접하세요. 기다리다 지치면 손님이 돌아가요.'));
     const miss = FOODS.filter(([k]) => !have[k]).map(([, n]) => n);
-    if ((gs.ws || 0) >= 3) intro.appendChild(el('p', '', '공방에서 친 마당 차양 덕분에 손님들이 더 오래 기다려요.')).style.color = 'var(--com)';
+    if ((gs.ws || 0) >= 3) intro.appendChild(el('p', '', '공방에서 친 마당 천막 덕분에 손님들이 더 오래 기다려요.')).style.color = 'var(--com)';
     intro.appendChild(el('p', 'mut', miss.length ? `오늘 모으지 못한 재료: ${miss.join(', ')}. 이 음식을 찾는 손님에게는 있는 것만이라도 정성껏 내 보세요.` : '오늘은 재료를 모두 모았어요. 모든 손님을 기쁘게 할 수 있어요!'));
     const sb = el('button', 'btn', '저녁 시작'); intro.appendChild(sb); box.appendChild(intro);
     const game = el('div'); game.style.cssText = 'display:none;flex-direction:column;gap:10px';
@@ -1096,7 +1249,7 @@ function zoneHit(z) { if (z.ent) return dist(P0, E[z.ent]) <= 1; if (z.near) ret
 function zonePos(z) { if (z.ent) return [E[z.ent].px + 8, E[z.ent].py + 8]; if (z.near) return [z.near[0] * T + 8, z.near[1] * T + 8]; const [a, b, c, d] = z.rect; return [(a + c + 1) / 2 * T, (b + d + 1) / 2 * T]; }
 function actionChoice() {
   return new Promise((res) => {
-    for (const id of ['c1', 'c2', 'c3', 'c4', 'barn', 'julia', 'scribe', 'guard', 'centurion', 'spice', 'weaver']) if (E[id]) E[id].ghost = true;
+    for (const id of ['c1', 'c2', 'c3', 'c4', 'barn', 'lamb', 'boy', 'guard', 'girl', 'gaius', 'mother']) if (E[id]) E[id].ghost = true;
     view.cine = false; view.focus = null;
     const A = { t: CFG.actTime, T: CFG.actTime, res, done: false, paused: false, help: !!SET.help };
     view.action = A;
@@ -1110,186 +1263,183 @@ function actionChoice() {
 function finishAction(k) { const A = view.action; if (!A || A.done) return; A.done = true; view.action = null; $('act').classList.remove('show'); tapPath = null; held = -1; keyHeld = []; view.cine = true; sfx.pick(); buzz(40); A.res(k); }
 function checkpoint(step) { setWorld(step); gs.pos = { step, x: P0.x, y: P0.y, dir: P0.dir }; save(); }
 
-function montage() {
-  return overlay((box, close) => {
-    box.appendChild(el('div', 'mut', '돌아가는 길 · 사도 14,21')).style.cssText = 'color:var(--gold);font-weight:700';
-    box.appendChild(el('h2', '', '왔던 길을 되짚어')).style.fontSize = '22px';
-    const j = el('div', 'journal');
-    for (const [h, t] of [['리스트라', '돌을 맞았던 성문을 다시 지났다. 일어선 사람이 맨 먼저 달려 나왔다. 에우니케의 집에서 티모테오가 두루마리를 들고 기다리고 있었다.'], ['이코니온', '쫓겨났던 도시. 남은 제자들이 몰래 모여 있었다. 바오로는 그들의 손을 하나하나 잡아 주었다.'], ['피시디아 안티오키아', '그리고 이제, 처음으로 “다른 민족들에게 가겠다”고 선언했던 그 도시로.']]) { j.appendChild(el('h3', '', h)).style.cssText = 'margin:6px 0 2px;font-size:16px'; j.appendChild(el('p', '', t)).style.margin = '0 0 6px'; }
-    box.appendChild(j);
-    const b = el('button', 'btn', '안티오키아 성문으로'); b.onclick = () => close(); box.appendChild(b);
-  });
-}
 async function intro() {
-  view.cine = true; view.place = '안티오키아 성 밖';
-  await montage();
-  banner('피시디아 안티오키아', '로마 식민 도시 · 사도 14,21'); await sleep(1600);
-  await say(null, '해 질 녘. 몇 달 전, 이 도시의 유력한 이들이 바오로와 바르나바를 쫓아냈다.');
-  await say(E.barn, '{h}, 저 성문 경비병… 우리를 알아보는 것 같소.', 'surprise');
-  if (gs.ng) await say(E.barn, '…이상하오. 이 성문 앞에 전에도 이렇게 서 있었던 것 같구려.');
-  await say(E.paul, '숨으러 온 것이 아니오. 형제들을 만나러 왔소.');
-  await say('me', { sol: '(경비병의 손이 칼자루로 간다. 군인의 눈으로 보면, 아직은 망설이는 손이다.)', mer: '(장사꾼의 눈으로 보면, 저 경비병은 아직 값을 매기는 중이다.)', med: '(바오로의 상처가 아직 다 아물지 않았다. 여기서 또 다치면 안 된다.)' }[org()]);
-  hideDlg(); face(E.guard, E.paul); bubble(E.guard, '…저 대머리?', 1.8); await sleep(900);
-  const k = await choose('3-1'); gs.f.gate = k; hideDlg();
-  if (k === 0) { face(P0, E.paul); hop(P0); await say('me', '(겉옷을 벗어 바오로의 어깨와 머리에 둘러 준다.)'); bubble(E.guard, '…지나가시오.', 1.6); affUp('paul', 1, true); }
-  if (k === 1) { await walkTo(P0, 19, 18, { ghost: true, face: 0 }); face(E.guard, P0); await say('me', '우리는 숨지 않소. 이분은 바오로, 이분은 바르나바요.'); await say(E.guard, '…그 이름, 시의 어른들 귀에 들어가면 곤란할 텐데.', 'surprise'); await say(E.guard, '오늘 밤은 못 들은 걸로 하겠소. 어서 들어가시오.'); affUp('guard', 1, true); }
-  if (k === 2) { await say('me', '(수로 쪽 옆길을 가리킨다. 성벽 그늘을 따라 조용히 들어간다.)'); affUp('barn', 1, true); }
-  await result('3-1', k, org() === 'sol' && k === 1 ? '경비병이 군대식 경례를 슬쩍 한다. 같은 군단 출신이었다.' : '', org() === 'sol' && k === 1 ? { hp: 0, faith: 2, note: '같은 군단' } : {});
-  await cardOverlay('3-1');
-  walkTo(E.paul, 24, 15, { ghost: true, face: 0 }); walkTo(E.barn, 26, 15, { ghost: true, face: 0 });
-  gs.step = 'meet'; gs.tut = 1; E.julia.mark = true; hud();
-  setTimeout(() => tip('move', coarse() ? '방향 버튼으로 걸어 보세요. 빛나는 발자국을 따라 율리아의 집으로 가요!' : '방향키(또는 WASD)로 걸어 보세요. 빛나는 발자국을 따라 율리아의 집으로 가요!', coarse() ? $('dpad') : null), 400);
-}
-async function meetScene() {
-  gs.tips.guided = 1; view.guide = null; hideTip();
-  view.cine = true; view.focus = E.julia; E.julia.mark = false; face(P0, E.julia);
-  ['c1', 'c2', 'c3', 'c4'].forEach((id, i) => { const c = E[id]; c.vis = true; c.wander = null; place(c, [23, 27, 22, 28][i], 15, 0); });
-  await say(E.julia, '선생님들! 정말… 정말 돌아오셨군요!', 'surprise');
-  bubble(E.c1, '사도들이다!', 1.6); bubble(E.c2, '살아 계셨어!', 1.6); petals(E.paul.px + 8, E.paul.py, 10); await sleep(900);
-  place(E.scribe, 23, 14, 2); await say(E.scribe, '그날 회당에서 선생님이 하신 말씀을, 이 늙은이는 하루도 잊은 적이 없습니다.');
-  hideDlg(); await flashback();
-  await say(E.paul, '형제자매 여러분, 우리가 하느님 나라에 들어가려면 많은 환난을 겪어야 합니다. 그러니 믿음에 머물러 있으십시오.');
-  await say(E.julia, '그런데… 향료 장수가 그 뒤로 모임에 나오지 않아요. 사람들이 몰려오던 날 무서웠나 봐요.', 'sad');
-  gs.q.lost = 1; toast('부탁 · 숨어 버린 향료 장수를 찾아가기', 3.4);
-  await say(E.paul, '내일은 하루 단식하며 기도합시다. 그리고 저녁에 이 집에서 원로들을 세웁시다.');
+  view.cine = true; view.place = '데르베 성 밖';
+  banner('데르베', '리카오니아 남쪽 끝 · 사도 14,20');
+  await sleep(1600);
+  await say(null, '리스트라에서 돌에 맞은 다음 날. 하루를 꼬박 걸어 데르베로 가는 길이다.');
+  await say(E.barn, '{h}, 저기 데르베 성벽이 보이오. 흙벽돌 도시라더니 정말 온통 흙빛이구려.');
+  if (gs.ng) await say(E.barn, '…이상하오, {n}. 이 길도 전에 함께 걸은 것만 같구려.', 'surprise');
+  await say(E.paul, '…조금만 더 가면 되오. 괜찮소.', 'sad');
+  await say(E.paul, '주님께서 말씀하셨소. “내 은총이 너에게 넉넉하다. 나의 힘은 약한 데에서 완전히 드러난다.”'); ECON.learn('grace');
+  await say('me', { sol: '(어제 그가 쓰러지던 모습이 눈에 선하다. 전장에서도 저렇게 맞고 일어나는 사람은 드물었다.)', mer: '(어제는 신이라 불리던 사람이 오늘은 절뚝이며 걷는다. 세상 인심이 하루 만에 뒤집혔다.)', med: '(걸음걸이를 보니 갈비뼈에 금이 갔을지도 모른다. 쉬어야 할 몸이다.)' }[org()]);
   hideDlg();
-  ['c1', 'c2', 'c3', 'c4'].forEach((id) => (E[id].vis = false)); place(E.scribe, 8, 15, 0);
-  await fadeTo(1, 800); setTint('day', true); mood('day');
-  gs.step = 'free'; place(E.paul, 17, 11, 0); place(E.barn, 15, 11, 0); E.paul.mark = true; place(P0, 23, 15, 3); hud();
-  await fadeTo(0, 800); banner('이튿날', '단식하며 기도하는 날');
-  gs.pos = { step: 'free', x: P0.x, y: P0.y, dir: P0.dir }; save();
-  toast('자유 시간 · 저녁 재료와 공방 재료를 모아 보세요', 3.4);
-  setTimeout(() => tip('free', '자유 시간이에요! 안티오키아 사람들을 돕고 친해지며 저녁 재료(포도·꿀·염소젖)와 공방 재료를 모아요. 수첩(☰)에서 언제든 확인할 수 있어요.', $('menuBtn')), 600);
+  walkTo(E.paul, 18, 20, { ghost: true, speed: 2.4, face: 3 }); walkTo(E.barn, 19, 20, { ghost: true, speed: 2.6, face: 3 });
+  await walkTo(P0, 17, 21, { ghost: true, speed: 2.6, face: 3 });
+  await sleep(500);
+  const k = await choose('2-1'); gs.f.gate = k; hideDlg();
+  if (k === 0) { face(P0, E.paul); hop(P0); await say('me', '(그의 팔을 내 어깨에 두른다. 생각보다 가볍다.)'); await say(E.paul, '…고맙소.', 'joy'); affUp('paul', 1, true); }
+  if (k === 1) { hop(P0); dust(P0.px + 8, P0.py + 12, 8); await say('me', '(바오로의 짐까지 등에 진다. 무겁다. 그런데 그가 지고 온 것에 비하면 가볍다.)'); affUp('barn', 1, true); }
+  if (k === 2) { await walkTo(P0, 19, 21, { ghost: true, face: 0 }); face(E.guard, P0); await say(E.guard, org() === 'sol' ? '오, 군대 밥 먹은 사람이구려! 묵을 곳이라면 샘터 옆 가이오네 집이 늘 문을 열어 두지. 내가 기별해 두겠소.' : '묵을 곳이라면 샘터 옆 가이오네 집이 늘 문을 열어 두지. 우선 샘터 광장으로 가 보시오.', 'joy'); affUp('guard', 1, true); }
+  await result('2-1', k, org() === 'sol' && k === 2 ? '같은 군대 출신이라는 말에 관리인이 활짝 웃는다.' : '', org() === 'sol' && k === 2 ? { com: 2, note: '군대 동기' } : {});
+  await cardOverlay('2-1');
+  walkTo(E.paul, 17, 10, { ghost: true, face: 0 }); walkTo(E.barn, 15, 11, { ghost: true, face: 0 });
+  gs.step = 'preach'; gs.tut = 1; E.paul.mark = true; hud();
+  setTimeout(() => tip('move', coarse() ? '방향 버튼으로 걸어 보세요. 가고 싶은 곳을 화면에서 눌러도 그곳까지 걸어가요. 빛나는 발자국을 따라가요!' : '방향키(또는 WASD)로 걸어 보세요. 클릭한 곳까지 걸어가기도 해요. 빛나는 발자국을 따라가요!', coarse() ? $('dpad') : null), 400);
+}
+async function preachScene() {
+  gs.tips.guided = 1; view.guide = null; hideTip();
+  view.cine = true; view.focus = E.paul; E.paul.mark = false; face(P0, E.paul); E.paul.dir = 0;
+  ['c1', 'c2', 'c3', 'c4'].forEach((id, i) => { const c = E[id]; c.vis = true; c.wander = null; place(c, [13, 22, 14, 21][i], [13, 13, 8, 8][i], 0); walkTo(c, [15, 19, 16, 19][i], [12, 12, 13, 13][i], { ghost: true, face: 3 }); });
+  place(E.smith, 14, 9, 2); E.smith.wander = null; walkTo(E.smith, 15, 10, { ghost: true, face: 2 });
+  await sleep(1200);
+  await say(E.paul, '여러분, 하느님께서는 하늘에서 비를 내리시고 열매 맺는 절기를 주시어, 여러분의 마음을 기쁨으로 채워 주시는 분입니다.'); ECON.learn('rain');
+  await say(E.paul, '그 하느님께서 조상들에게 하신 약속을, 예수님을 다시 살리시어 우리에게 이루어 주셨습니다.'); ECON.learn('promise');
+  await say(E.paul, '이분을 통하여 여러분에게 죄의 용서가 선포되었습니다!'); ECON.learn('forgive');
+  await say(E.smith, '어제 리스트라에서 돌에 맞았다는 사람이 무슨 기쁜 소식이오?', 'angry');
+  const k = await choose('2-2'); gs.f.preach = k; hideDlg();
+  if (k === 0) { await walkTo(P0, 17, 11, { ghost: true, face: 3 }); await say('me', '이분은 어제 돌에 맞아 쓰러졌다가, 제 발로 다시 일어났소! 내가 이 눈으로 똑똑히 보았소!'); bubble(E.c1, '정말이오?', 1.6); bubble(E.c2, '세상에…', 1.6); affUp('paul', 1, true); }
+  if (k === 1) { await walkTo(P0, 15, 11, { ghost: true, face: 1 }); face(E.smith, P0); await say('me', '…돌에 맞은 사람이 왜 또 말씀을 전하는지, 궁금하지 않소?'); await say(E.smith, '…궁금하긴 하오. 그러니까 따지는 거지.'); affUp('smith', 2, true); }
+  if (k === 2) { await say(null, '눈을 감고 기도한다. 바오로의 목소리가 조금씩 힘을 얻는다.'); spark(E.paul.px + 8, E.paul.py, 16); affUp('paul', 1, true); }
+  await say(E.paul, '돌은 몸을 상하게 할 수 있어도, 이 기쁜 소식을 멈추게 할 수는 없습니다.', 'joy');
+  await say(E.paul, '우리는 사방으로 짓눌려도 억눌리지 않고, 맞아 쓰러져도 멸망하지 않습니다.'); ECON.learn('crushed');
+  pillar(E.paul.px + 8, E.paul.py + 14, [255, 230, 170], 2); fx.white = .2;
+  place(E.gaius, 18, 13, 3); walkTo(E.gaius, 18, 11, { ghost: true, face: 3 }); await sleep(900);
+  await say(E.gaius, '제 이름은 가이오입니다! 오늘 밤 저희 집에서 그 이야기를 더 들려주십시오. 샘터 바로 옆이에요!', 'joy');
+  await say(E.paul, '고맙소, 가이오. 기꺼이 가겠소.', 'joy');
+  await result('2-2', k, org() === 'med' && k === 2 ? '기도를 마치고 약초 할머니에게 쑥을 얻어 바오로의 상처에 붙였다.' : '', org() === 'med' && k === 2 ? { hp: 1, faith: 2, note: '의원의 손' } : {});
+  await cardOverlay('2-2');
+  ['c1', 'c2', 'c3', 'c4'].forEach((id, i) => walkTo(E[id], [13, 22, 14, 21][i], 13, { ghost: true }));
+  walkTo(E.gaius, 25, 13, { ghost: true, face: 0 }); walkTo(E.smith, 10, 6, { ghost: true });
+  await sleep(1500);
+  ['c1', 'c2', 'c3', 'c4'].forEach((id) => (E[id].vis = false)); E.smith.wander = [8, 6, 15, 7];
+  gs.step = 'free'; E.paul.mark = true; hud(); gs.pos = { step: 'free', x: P0.x, y: P0.y, dir: P0.dir }; save();
+  toast('자유 시간 · 오늘 들은 말씀으로 사람들의 물음에 답해 보세요', 3.4);
+  setTimeout(() => tip('free', '자유 시간이에요! 머리 위에 두루마리가 뜬 사람들이 저마다 물음을 안고 있어요. 말을 걸고, 오늘 들은 말씀 가운데 알맞은 것을 건네 보세요. 들은 말씀은 수첩(☰)에 모여요.', $('menuBtn')), 600);
 }
 async function mealScene() {
   view.cine = true; E.paul.mark = false; face(P0, E.paul);
-  await say(E.paul, '{n}, 해가 지면 단식을 마치고 빵을 나눕시다. 율리아 자매 집 상 차리는 일을 맡아 주겠소?', 'joy');
-  const got = ['grape', 'honey', 'milk'].filter((k) => gs.pan[k]).map((k) => FOOD_NAME[k]);
-  await say('me', got.length ? `(오늘 모은 ${got.join(', ')}도 내놓자.)` : '(빵과 물밖에 없지만… 정성껏 차려 보자.)');
+  await say(E.paul, '{n}, 오늘 저녁 가이오의 집에서 데르베 사람들과 빵을 나누기로 했소. 상 차리는 일을 맡아 주겠소?', 'joy');
+  await say('me', '(오늘 보고 들은 것을 차근차근 떠올려 보자.)');
   hideDlg(); setTint('dusk'); mood('night');
   await fadeTo(1, 700);
-  const r = await dinnerGame();
+  const r = LR ? await ECON.night() : await dinnerGame();
   gs.f.meal = 1; gs.f.dinnerHappy = r.happy;
   await fadeTo(0, 700);
   apply({ com: Math.min(4, Math.ceil(r.happy / 2)), faith: r.happy >= 6 ? 1 : 0 });
-  await say(null, r.happy >= 6 ? '하루를 굶은 사람들이 빵을 나누며 웃는다. 숨었던 향료 장수의 계피 향이 방 안에 가득하다.' : '몇몇은 일찍 돌아갔지만, 남은 이들은 끝까지 자리를 지켰다. 바오로가 빵을 들어 감사의 기도를 바친다.');
-  await cardOverlay('meal3');
+  await say(null, r.happy >= 6 ? '가이오의 집이 사람으로 가득 찼다. 대장장이와 대상 상인이 한 상에 앉아 웃는다. 바오로가 빵을 들어 감사의 기도를 바치고 떼어 나눈다.' : '몇몇은 일찍 돌아갔지만, 남은 이들은 끝까지 자리를 지켰다. 바오로가 빵을 들어 감사의 기도를 바치고 떼어 나눈다.');
+  await cardOverlay('meal2');
   (r.ids || []).forEach((id) => affUp(id, 1, true)); if (r.happy >= 6) affUp('paul', 1, true);
   await journal(r);
   return nightScene();
 }
 async function nightScene() {
   view.cine = true; setTint('night'); mood('night');
-  place(E.paul, 25, 16 - 1, 3); place(E.barn, 24, 15, 3); place(E.julia, 26, 15, 3); place(E.scribe, 23, 15, 1); place(E.centurion, 27, 15, 1); E.centurion.wander = null; place(P0, 23, 14, 2);
-  if (gs.q.lost === 3) { place(E.spice, 22, 15, 2); }
+  place(E.paul, 25, 14, 3); place(E.barn, 24, 14, 3); place(E.gaius, 26, 14, 3); place(E.mother, 26, 13, 0); place(P0, 25, 15, 3);
   view.focus = E.paul; await sleep(900);
-  await say(null, '등잔불 아래, 하루를 굶으며 기도한 제자들이 율리아의 집 마당에 둘러앉았다.');
-  await say(E.paul, '{n}, 우리가 떠나도 이 공동체를 돌볼 원로들이 필요하오. 어떤 사람을 세우면 좋겠소?');
-  const k = await choose('3-3'); gs.f.night = k; hideDlg();
-  const who = gs.q.lost === 3 ? '늙은 회당 서기와 퇴역 백인대장, 그리고 향료 장수' : '늙은 회당 서기와 퇴역 백인대장';
-  await say(E.paul, ['말씀을 깊이 아는 사람이라… 좋소. 말씀이 공동체의 뼈대가 되니까.', '오래 지켜 온 사람이라… 좋소. 환난을 견딘 사람이 남을 붙들어 줄 수 있지.', '낮은 자리에서 섬긴 사람이라… 그렇소. 주님께서도 그렇게 하셨소.'][k]);
-  await say(null, `바오로와 바르나바가 ${who}에게 손을 얹는다. 모두 함께 단식하며 기도한 뒤, 그들을 주님께 맡긴다.`);
-  pillar(E.paul.px + 8, E.paul.py + 14, [255, 220, 150], 2.6); spark(E.paul.px + 8, E.paul.py, 24, '#f7d27a'); fx.white = .25;
-  await say(E.paul, '주님, 이들이 믿게 된 주님께 이들을 맡겨 드립니다.', 'joy');
-  if (gs.q.lost === 3) await say(E.spice, '도망쳤던 내가… 이 자리에 서다니.', 'sad');
-  await say(E.julia, '이 등잔 심지, 오늘 밤 함께 밝힌 거예요. 가져가세요. 우리를 잊지 마시라고요.', 'joy');
-  invAdd('wick');
-  await result('3-3', k, '', {});
+  await say(null, '모임이 끝나고, 가이오의 집 마당에 별이 쏟아진다.');
+  await say(E.paul, '{n}, 바르나바. 내일 우리는 왔던 길로 돌아갈 거요. 리스트라, 이코니온, 그리고 피시디아 안티오키아로.');
+  await say(E.barn, '돌을 던진 그 도시로 말이오?', 'surprise');
+  await say(E.paul, '그곳에 남겨 두고 온 형제들이 있소. 그들이 혼자 환난을 견디게 둘 수는 없소.');
+  await say('me', { sol: '(후퇴한 길로 다시 진군하겠다는 말이다. 군대에서도 그런 명령은 드물었다.)', mer: '(손해 볼 걸 뻔히 알면서 같은 길을 되짚는 장사꾼은 없다. 그런데 이 사람은….)', med: '(상처가 아물려면 열흘은 쉬어야 한다. 그런데 그는 내일 떠나겠다고 한다.)' }[org()]);
+  await say(E.paul, '…나도 한때, 돌을 던지는 사람들 곁에 서 있었소.', 'sad');
+  hideDlg(); await flashback();
+  await say(E.paul, '그날 스테파노는 돌을 맞으며 우리를 위해 기도했소. 그 얼굴을 한 번도 잊은 적이 없소. 그러니 나도 돌아가야 하오.');
+  await say(E.gaius, '선생님! 저도 데려가 주십시오!', 'surprise');
+  const k = await choose('2-3'); gs.f.night = k; hideDlg();
+  if (k === 0) { await say('me', '가이오, 같이 가자!'); await say(E.paul, '가이오, 그 마음 고맙소. 하지만 지금은 아니오. 이곳 형제들에게 그대가 필요하오. 때가 오면 내가 꼭 부르겠소.'); }
+  if (k === 1) { await say('me', '가이오, 여기 남아서 형제들을 지켜 줘. 우리가 없을 때 이 집이 교회가 될 거야.'); await say(E.gaius, '…네. 제가 여기서 지키겠습니다. 그리고 언젠가 꼭 따라가겠습니다.'); affUp('gaius', 1, true); }
+  if (k === 2) { await say(E.paul, '가이오, 지금은 이곳에서 형제들을 돌보시오. 때가 오면, 그대가 걸을 길이 따로 있을 거요.'); }
+  await say(E.gaius, '…그럼 이걸 가져가 주세요. 어머니가 꼬아 주신 매듭 끈이에요. 저 대신 그 길을 걸어 주세요.', 'sad');
+  invAdd('knot');
+  await result('2-3', k, '', {});
   await fadeTo(1, 1200);
   gs.pos = null; checkpoint('dawn'); await sleep(300);
   await fadeTo(0, 1200);
   return dawnScene();
 }
 async function dawnScene() {
-  view.cine = true; banner('새벽', '경비병들의 횃불'); await sleep(1400);
-  bubble(E.guard, '사도들이 어디 있느냐!', 2.2); await sleep(900);
-  await say(null, SC['3-4'].text + '\n지금, 직접 움직여 고르세요.');
+  view.cine = true; banner('새벽', '데르베 성 밖 · 갈림길'); await sleep(1400);
+  await say(null, SC['2-4'].text + '\n지금, 직접 움직여 고르세요.');
   hideDlg();
   const k0 = await actionChoice(); const k = k0 === 3 ? 0 : k0; gs.f.dawn = k; gs.f.frozen = k0 === 3 ? 1 : 0;
   view.focus = E.paul;
-  if (k0 === 3) { await say(null, '발이 떨어지지 않았다. 바르나바가 다가와 손목을 잡아끈다.'); await say(E.barn, '가는 길은 하나요, {n}. 어서!'); }
-  else if (k === 0) { face(P0, E.paul); await say(E.paul, '고맙소, {n}. 형제들은 이제 주님께 맡겼소. 갑시다.', 'joy'); affUp('paul', 2, true); }
-  else if (k === 1) { face(E.guard, P0); await say('me', '여보시오! 사도들을 찾소? 이쪽 강가로 가는 걸 봤소!'); await say(E.guard, (gs.aff.guard || 0) >= 2 ? '…알겠소. 강가로 가 보지. (그가 슬쩍 눈을 찡긋한다.)' : '강가라고? 가자!', 'surprise'); affUp('guard', 1, true); }
-  else { face(E.julia, P0); await say(E.julia, '{n}님까지 남으시면 사도들 짐은 누가 져요? 여긴 우리가 지킬게요. 원로들도 세웠잖아요!', 'joy'); affUp('julia', 1, true); }
-  const mod = gs.ws >= 3 ? { hp: (parseCost(SC['3-4'].ch[k][1]).hp || 0) + 1, note: '율리아 집 차양 아래서 푹 잤다' } : {};
-  await result('3-4', k, gs.f.frozen ? '망설였지만, 결국 바오로 곁에 섰다.' : '', Object.assign(gs.f.frozen ? { txt: '망설이다 결국 바오로 곁에 섰다' } : {}, mod));
-  await cardOverlay('3-4');
+  if (k0 === 3) { await say(null, '한참을 서 있었다. 바르나바가 다가와 어깨를 툭 친다.'); await say(E.barn, '가는 길은 하나요, {n}. 같이 갑시다.'); await walkTo(P0, 29, 24, { ghost: true, speed: 5, face: 2 }); }
+  else if (k === 0) { face(P0, E.paul); await say(E.paul, '고맙소, {n}. 함께 갑시다.', 'joy'); affUp('paul', 2, true); }
+  else if (k === 1) { bubble(E.paul, '{n}!'.replace('{n}', myName()), 1.6); await sleep(600); await say(E.paul, '{n}, 그 길이 우리 집으로 가는 가장 빠른 길이라는 걸 나도 아오. 하지만 리스트라에는 지금 혼자 떨고 있을 형제들이 있소.'); await say('me', '(그의 말이 맞다. 발걸음을 돌린다.)'); await walkTo(P0, 29, 24, { ghost: true, speed: 6, face: 2 }); }
+  else { face(E.gaius, P0); await say(E.gaius, '{n}님까지 남으시면, 바오로 선생님 짐은 누가 집니까? 저는 여기서 기다릴게요. 어서 가세요!', 'joy'); affUp('gaius', 1, true); await say('me', '(가이오의 등을 한 번 두드리고, 동쪽 길로 달린다.)'); await walkTo(P0, 29, 24, { ghost: true, speed: 6, face: 2 }); }
+  const mod = gs.ws >= 3 ? { hp: (parseCost(SC['2-4'].ch[k][1]).hp || 0) + 1, note: '가이오 집 천막에서 푹 잤다' } : {};
+  await result('2-4', k, gs.f.frozen ? '발이 떨어지지 않았지만, 결국 동쪽 길에 섰다.' : '', Object.assign(gs.f.frozen ? { txt: '망설이다 결국 동쪽 길에 섰다' } : {}, mod));
+  await cardOverlay('2-4');
   setTint('day'); mood('day');
-  place(E.julia, 18, 18, 3); place(E.scribe, 17, 18, 3); bubble(E.julia, '주님이 함께하시길!', 2.4); bubble(E.scribe, '민족들의 빛!', 2.4);
-  place(E.paul, 17, 20, 0); place(E.barn, 18, 20, 0); place(P0, 17, 21, 0);
-  walkTo(E.paul, 17, 31, { ghost: true, speed: 2.4 }); walkTo(E.barn, 18, 31, { ghost: true, speed: 2.4 }); walkTo(P0, 17, 30, { ghost: true, speed: 2.4 });
+  place(E.gaius, 22, 23, 2); place(E.mother, 21, 22, 2); bubble(E.gaius, '꼭 다시 와요!', 2.4); bubble(E.mother, '주님이 지켜 주시길!', 2.4);
+  walkTo(E.paul, 35, 24, { ghost: true, speed: 2.4 }); walkTo(E.barn, 35, 24, { ghost: true, speed: 2.4 }); walkTo(P0, 34, 24, { ghost: true, speed: 2.4 });
   await sleep(4200);
   gs.step = 'end'; gs.done = true; save();
   await endScreen();
 }
 function monologue() {
   const f = gs.f;
-  const pre = { sol: '군대에서는 점령한 도시에 수비대를 남겼다. ', mer: '장사꾼은 단골을 남기고 떠난다. ', med: '의원은 환자 곁에 돌볼 사람을 남기고 떠난다. ' }[org()];
-  const a = f.frozen ? '새벽, 나는 또 망설였다. 그래도 결국 그 사람 곁에 섰다.' : f.dawn === 1 ? '경비병들을 강가로 이끌고 달리며, 처음으로 누군가를 위해 시선을 받아 냈다.' : f.dawn === 2 ? '율리아가 등을 떠밀었다. 지키는 사람은 이미 세워져 있었다.' : '동쪽 성벽 아래에서 바오로와 나란히 섰다. 뒤를 돌아보니 등잔 심지 하나가 아직 타고 있었다.';
-  const b = f.scroll ? ' 민족들의 빛. 늙은 서기가 읽어 준 그 구절이 귓가에 맴돈다.' : '';
-  return pre + '바오로는 사람을 남기지 않았다. 주님께 맡겼다. ' + a + b + ' 이제 남쪽, 바다로 간다.';
+  const pre = { sol: '군대에서는 후퇴한 길로 다시 진군하는 일이 드물었다. ', mer: '장사꾼은 손해 볼 길을 되짚지 않는다. ', med: '상처가 아물기도 전에 다시 길을 나서는 환자는 처음이다. ' }[org()];
+  const a = f.frozen ? '갈림길에서 나는 오래 망설였다. 그래도 결국 그 사람 곁에 섰다.' : f.dawn === 1 ? '나는 쉬운 길을 물었고, 그는 사람이 있는 길을 가리켰다.' : f.dawn === 2 ? '가이오가 등을 떠밀어 주었다. 남는 사람도 길을 걷는 사람이라는 걸 배웠다.' : '동쪽 길에 서자, 바오로가 고맙다고 했다. 그 말이 오래 남는다.';
+  const b = f.dream ? ' 지붕 위에서 별을 세던 가이오의 눈빛이 자꾸 떠오른다.' : '';
+  return pre + a + b + ' 돌을 맞았던 그 길을, 이번에는 그와 함께 거꾸로 걷는다.';
 }
 function endScreen() {
   const f = gs.f;
-  const picks = [['성문 앞', ['겉옷으로 바오로를 가려 주었다', '당당히 이름을 밝혔다', '수로 옆길로 돌아 들어갔다'][f.gate]], ['향료 좌판', ['리스트라 이야기를 들려주었다', '나도 무섭다고 솔직히 말했다', '말없이 좌판을 함께 정리했다'][f.lost]], ['원로 세우기', ['말씀을 깊이 아는 사람을 말했다', '오래 지켜 온 사람을 말했다', '낮은 자리에서 섬긴 사람을 말했다'][f.night]], ['새벽', ['바오로와 함께 떠났다', '경비병의 시선을 끌었다', '공동체 곁에 남으려 했다'][f.dawn]]].filter((p) => p[1]);
-  if (f.scroll) picks.push(['숨은 이야기', '회당에서 이사야의 두루마리를 보았다']);
+  const picks = [['성문 앞', ['바오로를 부축했다', '바오로의 짐까지 대신 졌다', '길 관리인에게 묵을 곳을 물었다'][f.gate]], ['샘터 광장', ['다시 일어선 바오로를 증언했다', '대장장이와 이야기를 나누었다', '말없이 기도했다'][f.preach]], ['가이오의 집', ['가이오에게 함께 가자고 했다', '가이오에게 이곳을 지켜 달라고 했다', '바오로의 대답을 기다렸다'][f.night]], ['새벽 갈림길', ['바오로와 함께 동쪽 길에 섰다', '남쪽 지름길을 물었다', '가이오의 집 앞에 남으려 했다'][f.dawn]]].filter((p) => p[1]);
+  if (f.dream) picks.push(['숨은 이야기', '가이오와 지붕 위에서 별을 보았다']);
   const nd = Object.keys(gs.disc || {}).length, mins = Math.max(1, Math.round((gs.time || 0) / 60));
-  const TITLE = f.frozen ? '마지막에 따라나선 사람' : f.dawn === 0 ? '길을 여는 사람' : f.dawn === 1 ? '시선을 끄는 사람' : '공동체를 지키려 한 사람';
-  const nq = (gs.q && gs.q.lost === 3 ? 1 : 0) + (gs.q && gs.q.inv === 3 ? 1 : 0);
-  const M = meta(); if (!gs.f.metaSaved) { gs.f.metaSaved = 1; M.clears++; M.titles[TITLE] = 1; M.antioch = (M.antioch || 0) + 1; M.me = gs.me; M.path = Object.assign({}, M.path, { antioch: TITLE });
-    const own = Object.keys(gs.inv || {}); M.carry = { tokens: Array.from(new Set([...(M.carry && M.carry.tokens || []), ...own.filter((k) => IT[k] && IT[k].c === 'token')])), wear: Array.from(new Set([...(M.carry && M.carry.wear || []), ...own.filter((k) => IT[k] && IT[k].c === 'wear')])), city: 'antioch' };
-    const best = Object.entries(gs.aff || {}).filter(([k]) => LETTER[k]).sort((a, b) => b[1] - a[1])[0]; if (best) M.letter = { from: PEOPLE[best[0]][0], text: fill('{n}, 원로들이 매주 모임을 이끌어요. 등잔은 하나도 꺼지지 않았어요. 언젠가 다시 오시면, 그때는 숨지 않고 성문 앞에서 맞이할게요.'), read: false };
+  const TITLE = f.frozen ? '망설이다 따라나선 사람' : f.dawn === 0 ? '다시 돌아가는 사람' : f.dawn === 1 ? '쉬운 길을 물어본 사람' : '남는 이의 축복을 받은 사람';
+  const nq = (gs.q && gs.q.lamb === 3 ? 1 : 0) + (gs.q && gs.q.wood === 3 ? 1 : 0);
+  const M = meta(); if (!gs.f.metaSaved) { gs.f.metaSaved = 1; M.clears++; M.titles[TITLE] = 1; M.path = Object.assign({}, M.path, { derbe: TITLE }); M.derbe = (M.derbe || 0) + 1; M.me = gs.me;
+    const own = Object.keys(gs.inv || {}); M.carry = { tokens: Array.from(new Set([...(M.carry && M.carry.tokens || []), ...own.filter((k) => IT[k] && IT[k].c === 'token')])), wear: Array.from(new Set([...(M.carry && M.carry.wear || []), ...own.filter((k) => IT[k] && IT[k].c === 'wear')])), city: 'derbe' };
+    const best = Object.entries(gs.aff || {}).filter(([k]) => LETTER[k]).sort((a, b) => b[1] - a[1])[0]; if (best) M.letter = { from: PEOPLE[best[0]][0], text: fill('{n}, 지금쯤 어느 길 위에 있나요? 데르베의 샘터는 오늘도 맑아요. 당신이 앉았던 자리에 누가 앉을 때마다 당신 이야기를 해요. 언제든 다시 들러 주세요.'), read: false };
     saveMeta(M); save(); }
   const nm = Object.keys(gs.met || {}).length, np = Object.keys(PEOPLE).length, hs = Object.values(gs.aff || {}).reduce((a, b) => a + b, 0);
   const nmu = Object.keys(DATA.RELICS).filter(museumHas).length, NR = Object.keys(DATA.RELICS).length;
-  const text = `[바오로의 길 · 피시디아 안티오키아 편]\n${myName()} · ${ORIGIN[org()][0]} · 칭호 ‘${TITLE}’\n공동체 ${gs.com} · 믿음 ${gs.faith} · 체력 ${gs.hp}/5 · 말씀 카드 ${gs.cards.length}/${CARD_TOTAL} · 발견 ${nd}/${DISC_N} · 부탁 ${nq}/2 · 천막 공방 ${gs.ws || 0}/3 · 사람 도감 ${nm}/${np} · 마음 ♥${hs} · 기억 상자 ${nmu}/${NR}\n${picks.map((p) => '- ' + p[0] + ': ' + p[1]).join('\n')}\n"${monologue()}"`;
+  const text = `[바오로의 길 · 데르베 편]\n${myName()} · ${ORIGIN[org()][0]} · 칭호 ‘${TITLE}’\n공동체 ${gs.com} · 믿음 ${gs.faith} · 체력 ${gs.hp}/5 · 말씀 카드 ${gs.cards.length}/${CARD_TOTAL} · 들은 말씀 ${ECON.heard()}/${Object.keys(DATA.LEARN.heard).length} · 말씀 나눔 ${ECON.solved()}/${ECON.total()} · 천막 공방 ${gs.ws || 0}/3 · 사람 도감 ${nm}/${np} · 마음 ♥${hs} · 기억 상자 ${nmu}/${NR}\n${picks.map((p) => '- ' + p[0] + ': ' + p[1]).join('\n')}\n"${monologue()}"`;
   return overlay((box, close) => {
-    const hd = el('div'); hd.appendChild(el('div', 'mut', '피시디아 안티오키아 편 완료 · 사도 14,21-25')).style.cssText = 'color:var(--gold);font-weight:700'; hd.appendChild(el('h2', '', '작전 보고서')).style.fontSize = '28px'; box.appendChild(hd);
+    const hd = el('div'); hd.appendChild(el('div', 'mut', '데르베 편 완료 · 사도 14,20-22')).style.cssText = 'color:var(--gold);font-weight:700'; hd.appendChild(el('h2', '', '작전 보고서')).style.fontSize = '28px'; box.appendChild(hd);
     box.appendChild(el('div', 'badge', `칭호 · ${TITLE}`));
     box.appendChild(el('p', 'mut', `${myName()} · ${ORIGIN[org()][0]}`)).style.marginTop = '-6px';
     const st = el('div', 'stats'); [[gs.com, '공동체'], [gs.faith, '믿음'], [gs.hp + '/5', '체력'], [gs.cards.length + '/' + CARD_TOTAL, '말씀 카드']].forEach(([v, l]) => { const d = el('div'); d.appendChild(el('b', '', String(v))); d.appendChild(el('small', '', l)); st.appendChild(d); }); box.appendChild(st);
     const n = el('div', 'note'); n.appendChild(el('div', '', '나의 선택')).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:4px';
     picks.forEach(([a, b]) => { const r = el('div'); r.style.cssText = 'display:flex;gap:8px;font-size:14px'; r.appendChild(el('span', '', a)).style.cssText = 'color:var(--mute);width:78px;flex:none'; r.appendChild(el('span', '', b)); n.appendChild(r); }); box.appendChild(n);
-    box.appendChild(el('p', 'mut', `발견 ${nd} / ${DISC_N} · 부탁 ${nq} / 2 · 천막 공방 ${gs.ws || 0} / 3 · 사람 도감 ${nm} / ${np} · 마음 ♥${hs} · 기억 상자 ${nmu} / ${NR} · 플레이 시간 약 ${mins}분`));
-    const ALLT = ['길을 여는 사람', '시선을 끄는 사람', '공동체를 지키려 한 사람', '마지막에 따라나선 사람'];
-    const tc = el('div', 'chipsT'); ALLT.forEach((t) => tc.appendChild(el('span', M.titles[t] ? '' : 'off', M.titles[t] ? t : '???'))); box.appendChild(el('div', 'mut', `안티오키아 칭호 ${ALLT.filter((t) => M.titles[t]).length} / 4 · 다른 선택으로 다시 걸어 보세요`)).style.textAlign = 'center'; box.appendChild(tc);
+    box.appendChild(el('p', 'mut', `들은 말씀 ${ECON.heard()} / ${Object.keys(DATA.LEARN.heard).length} · 말씀 나눔 ${ECON.solved()} / ${ECON.total()} · 저녁 나눔 ${gs.nightScore || 0} / ${DATA.LEARN.recall.length} · 천막 공방 ${gs.ws || 0} / 3 · 플레이 시간 약 ${mins}분`)); ECON.endWords(box);
+    const ALLT = ['다시 돌아가는 사람', '쉬운 길을 물어본 사람', '남는 이의 축복을 받은 사람', '망설이다 따라나선 사람'];
+    const tc = el('div', 'chipsT'); ALLT.forEach((t) => tc.appendChild(el('span', M.titles[t] ? '' : 'off', M.titles[t] ? t : '???'))); box.appendChild(el('div', 'mut', `데르베 칭호 ${ALLT.filter((t) => M.titles[t]).length} / 4 · 다른 선택으로 다시 걸어 보세요`)).style.textAlign = 'center'; box.appendChild(tc);
     if (M.carry && M.carry.tokens.length) box.appendChild(el('p', 'mut', '다음 길로 가져가는 순례의 징표: ' + M.carry.tokens.map((k) => IT[k] ? IT[k].n : k).join(', '))).style.cssText = 'font-size:13px;color:var(--gold)';
     box.appendChild(el('p', '', monologue())).style.cssText = "font-family:'Noto Serif KR',serif;line-height:1.8";
-    if (!f.scroll) box.appendChild(el('p', 'mut', '숨은 이야기를 놓쳤어요. 늙은 서기를 만난 뒤, 회당을 살펴보세요.'));
-    const nx = el('a', 'btn', '마지막 이야기: 안티오키아 귀환 편으로 →'); nx.href = NEXT_URL(); nx.target = /^\/game/.test(location.pathname) ? '_self' : '_blank'; nx.style.cssText = 'display:flex;align-items:center;justify-content:center;text-decoration:none'; box.appendChild(nx);
-    box.appendChild(el('p', 'mut', '말씀: 사도행전 13,14-52 · 14,21-25')).style.cssText = 'font-size:12px;text-align:center';
+    if (!f.dream) box.appendChild(el('p', 'mut', '숨은 이야기를 놓쳤어요. 가이오와 어머니를 만난 뒤, 가이오의 집을 살펴보세요.'));
+    { const nx = el('a', 'btn', '다음 이야기: 피시디아 안티오키아 편으로 →'); nx.href = /^\/game/.test(location.pathname) ? '/game/antioch/' + location.search : 'https://claude.ai/artifact/Fg6PZckjgoDjzmWRkMyEcC'; nx.target = /^\/game/.test(location.pathname) ? '_self' : '_blank'; nx.style.cssText = 'display:flex;align-items:center;justify-content:center;text-decoration:none'; box.appendChild(nx); }
+    box.appendChild(el('p', 'mut', '말씀: 사도행전 14,20-22 · 20,4 · 7,58-60')).style.cssText = 'font-size:12px;text-align:center';
     const msg = el('p', 'mut', ''); msg.setAttribute('role', 'status'); msg.style.textAlign = 'center';
-    const a = el('button', 'btn ghost', '결과 복사하기'); a.onclick = async () => { try { await navigator.clipboard.writeText(text); msg.textContent = '복사했습니다. 동기에게 붙여 넣어 보내 보세요.'; } catch (e) { msg.textContent = '복사가 막혀 있어요. 화면을 캡처해 보내 주세요.'; } };
+    const a = el('button', 'btn', '결과 복사하기'); a.onclick = async () => { try { await navigator.clipboard.writeText(text); msg.textContent = '복사했습니다. 동기에게 붙여 넣어 보내 보세요.'; } catch (e) { msg.textContent = '복사가 막혀 있어요. 화면을 캡처해 보내 주세요.'; } };
     const b = el('button', 'btn ghost', '처음부터 다시 걷기'); b.onclick = () => { close(); newGame(); };
-    box.appendChild(a); box.appendChild(msg); box.appendChild(b);
-    if (/^\/game/.test(location.pathname)) { const h = el('a', 'btn ghost', '← 데르베 편으로'); h.href = '/game/derbe/' + location.search; h.style.cssText = 'display:flex;align-items:center;justify-content:center;text-decoration:none'; box.appendChild(h); }
+    box.appendChild(a); box.appendChild(msg); box.appendChild(b); if (EMBED) embedEnd(box);
+    if (/^\/game/.test(location.pathname)) { const h = el('a', 'btn ghost', '← 리스트라 편으로'); h.href = '/game/' + location.search; h.style.cssText = 'display:flex;align-items:center;justify-content:center;text-decoration:none'; box.appendChild(h); }
   });
 }
 
 /* ---------- 메뉴 ---------- */
 /* ---------- 메뉴 ---------- */
-/* ---------- 메뉴 ---------- */
 const fmtTime = (sec) => { const m = Math.floor((sec || 0) / 60); return m < 1 ? '1분 미만' : m + '분'; };
 function tabNote(body, close) {
   const o = el('div', 'note'); o.appendChild(el('div', '', '지금 할 일')).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold)'; o.appendChild(el('div', '', OBJ[gs.step] || '')); body.appendChild(o);
-  const qn = el('div', 'note'); qn.appendChild(el('div', '', '부탁')).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px';
-  const ql = el('div', 'list'), q = gs.q || {};
-  const QS = [['lost', '숨어 버린 제자', ['율리아의 집 모임에서 소식을 들어요', '광장 남쪽 향료 좌판의 향료 장수를 찾아가기', '', '완료']], ['inv', '조용한 초대', ['늙은 회당 서기에게 말을 걸어 보세요', `세 집 문을 두드려 모임 소식 전하기 (${gs.invN || 0}/3)`, '회당 서기에게 알리기', '완료']]];
-  for (const [k, t, st] of QS) { const v = q[k] || 0, it = el('div', 'it' + (v === 3 ? '' : ' off')); it.appendChild(el('span', 'dot')); const d = el('div'); d.appendChild(el('b', '', t + ' ')); d.appendChild(el('span', '', v === 0 && gs.step !== 'free' ? '마을이 조용해지면 생겨요' : st[v])); it.appendChild(d); ql.appendChild(it); }
-  qn.appendChild(ql); body.appendChild(qn);
+  ECON.noteTab(body);
   const L = gs.letters || []; if (L.length) { const ln = el('div', 'note'); ln.appendChild(el('div', '', `편지함 · ${L.length}통` + (L.some((x) => !x.read) ? ' (새 편지)' : ''))).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px';
-    L.slice().reverse().forEach((x) => { const d = document.createElement('details'); d.style.cssText = 'border-top:1px solid var(--line);padding:6px 0'; const sm = document.createElement('summary'); sm.textContent = '✉ ' + (x.from === 'town' ? '안티오키아 제자들' : PEOPLE[x.from] ? PEOPLE[x.from][0] : x.from) + (x.read ? '' : ' · 새 편지'); sm.style.cssText = 'cursor:pointer;font-size:14px'; d.appendChild(sm); d.appendChild(el('p', '', x.text)).style.cssText = "font-family:'Noto Serif KR',serif;font-size:14px;line-height:1.7;margin:6px 0 0"; d.addEventListener('toggle', () => { x.read = true; }); ln.appendChild(d); }); body.appendChild(ln); }
+    L.slice().reverse().forEach((x) => { const d = document.createElement('details'); d.style.cssText = 'border-top:1px solid var(--line);padding:6px 0'; const sm = document.createElement('summary'); sm.textContent = '✉ ' + (x.from === 'town' ? '데르베 사람들' : PEOPLE[x.from] ? PEOPLE[x.from][0] : x.from) + (x.read ? '' : ' · 새 편지'); sm.style.cssText = 'cursor:pointer;font-size:14px'; d.appendChild(sm); d.appendChild(el('p', '', x.text)).style.cssText = "font-family:'Noto Serif KR',serif;font-size:14px;line-height:1.7;margin:6px 0 0"; d.addEventListener('toggle', () => { x.read = true; }); ln.appendChild(d); }); body.appendChild(ln); }
   const wn = el('div', 'note'); wn.appendChild(el('div', '', `천막 공방 · ${gs.ws || 0} / 3단계`)).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px';
   const mats = el('div', 'mats'); for (const k of ['hair', 'thread', 'leather']) { const d = el('div'); d.appendChild(matIcon(k)); d.appendChild(el('b', '', String((gs.mat || {})[k] || 0))); d.appendChild(el('span', '', MAT[k][0])); mats.appendChild(d); } wn.appendChild(mats);
   wn.appendChild(el('div', 'mut', (gs.ws || 0) >= 3 ? '공방이 완성되었어요.' : gs.f.wsIntro ? `다음: ${RECIPE[gs.ws || 0].name} · 재료 구할 곳: 염소털(${MAT.hair[1]}), 실(${MAT.thread[1]}), 가죽(${MAT.leather[1]})` : '마을 서쪽, 시장 아래에 빈 공방이 있어요.')).style.cssText = 'font-size:13px;margin-top:6px';
   body.appendChild(wn);
-  const pan = gs.pan || {}; body.appendChild(el('p', 'mut', '저녁 재료: 빵, 물' + ['grape', 'honey', 'milk'].filter((k) => pan[k]).map((k) => ', ' + FOOD_NAME[k]).join('') + (gs.f.dinner ? ' · 저녁 식탁을 마쳤어요' : '')));
   const c = el('div', 'note'); c.appendChild(el('div', '', `말씀 카드 ${gs.cards.length} / ${CARD_TOTAL}`)).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px';
   const cl = el('div', 'list');
   for (const id of Object.keys(CARDS)) { const has = gs.cards.includes(id), it = el('div', 'it' + (has ? '' : ' off')); it.appendChild(el('span', 'dot')); const t = el('div'); if (has) { t.appendChild(el('b', '', CARDS[id].cite + ' ')); t.appendChild(el('span', '', CARDS[id].title)); t.appendChild(el('div', 'mut', CARDS[id].sum)); } else t.textContent = CARD_HINT[id] || '이야기를 따라가면 얻어요'; it.appendChild(t); cl.appendChild(it); }
   c.appendChild(cl); body.appendChild(c);
   const d = el('div', 'note'); const nd = Object.keys(gs.disc || {}).length;
-  d.appendChild(el('div', '', `안티오키아에서 발견한 것 ${nd} / ${DISC_N}`)).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px';
+  d.appendChild(el('div', '', `데르베에서 발견한 것 ${nd} / ${DISC_N}`)).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px';
   const dl = el('div', 'list');
   for (const [k, v] of Object.entries(DISC)) { const has = gs.disc && gs.disc[k], it = el('div', 'it' + (has ? '' : ' off')); it.appendChild(el('span', 'dot')); it.appendChild(el('span', '', has ? v : '아직 발견하지 못했어요')); dl.appendChild(it); }
   d.appendChild(dl); body.appendChild(d);
@@ -1304,17 +1454,17 @@ function tabBag(body, close, show) {
   const g = el('div', 'bag'), det = el('div', 'note'); det.style.display = 'none';
   keys.forEach((k) => { const b = el('button', 'bi' + (Object.values(w).includes(k) ? ' on' : '')); b.appendChild(matIcon(k)); b.appendChild(el('b', '', IT[k].n)); b.appendChild(el('small', '', '×' + inv[k]));
     b.onclick = () => { det.style.display = ''; det.innerHTML = ''; det.appendChild(el('b', '', IT[k].n)); det.appendChild(el('p', '', IT[k].d)).style.cssText = 'font-size:14px;margin:4px 0';
-      const cat = { gift: '선물로 좋아요', relic: DATA.RELICS[k] ? (museumHas(k) ? '기억 상자에 기증한 물건' : '회당 서기에게 기억 상자로 기증할 수 있어요') : '', use: '쓸 수 있어요', wear: '입을 수 있어요', token: '지나온 도시를 기억하는 순례의 징표 · 다음 길로 가져가요' }[IT[k].c]; if (cat) det.appendChild(el('div', 'mut', cat)).style.fontSize = '13px';
+      const cat = { gift: '선물로 좋아요', relic: DATA.RELICS[k] ? (museumHas(k) ? '기억 상자에 기증한 물건' : '가이오 어머니의 기억 상자에 기증할 수 있어요') : '', use: '쓸 수 있어요', wear: '입을 수 있어요', token: '지나온 도시를 기억하는 순례의 징표 · 다음 길로 가져가요' }[IT[k].c]; if (cat) det.appendChild(el('div', 'mut', cat)).style.fontSize = '13px';
       if (IT[k].c === 'use') { const a = el('button', 'btn', '쓰기'); a.style.marginTop = '8px'; a.onclick = () => { if (useItem(k)) show('bag'); }; det.appendChild(a); }
       if (IT[k].c === 'wear') { const a = el('button', 'btn', Object.values(w).includes(k) ? '벗기' : '입기'); a.style.marginTop = '8px'; a.onclick = () => { setWear(k); show('bag'); }; det.appendChild(a); }
     }; g.appendChild(b); });
   body.appendChild(g); body.appendChild(det);
   const pan = gs.pan || {}, m = gs.mat || {};
-  body.appendChild(el('p', 'mut', '저녁 재료: 빵, 물' + ['grape', 'honey', 'milk'].filter((k) => pan[k]).map((k) => ', ' + FOOD_NAME[k]).join('') + ` · 공방 재료: 염소털 ${m.hair || 0}, 실 ${m.thread || 0}, 가죽 ${m.leather || 0}`)).style.fontSize = '13px';
+  body.appendChild(el('p', 'mut', '저녁 재료: 빵, 물' + ['dates', 'cheese', 'lentil'].filter((k) => pan[k]).map((k) => ', ' + FOOD_NAME[k]).join('') + ` · 공방 재료: 염소털 ${m.hair || 0}, 실 ${m.thread || 0}, 가죽 ${m.leather || 0}`)).style.fontSize = '13px';
 }
 function tabBox(body) {
   const n = Object.keys(DATA.RELICS).filter(museumHas).length;
-  body.appendChild(el('p', 'mut', `기억 상자 ${n} / ${Object.keys(DATA.RELICS).length}. 성경 이야기가 깃든 물건을 늙은 회당 서기에게 가져가 기증하세요. 지난 도시에서 기증한 물건도 그대로 남아 있어요.`));
+  body.appendChild(el('p', 'mut', `기억 상자 ${n} / ${Object.keys(DATA.RELICS).length}. 성경 이야기가 깃든 물건을 가이오의 어머니께 가져가 기증하세요. 리스트라에서 기증한 물건도 그대로 남아 있어요.`));
   for (const [k, [cite, txt]] of Object.entries(DATA.RELICS)) { const has = museumHas(k), r = el('div', 'note'); r.style.cssText = 'display:flex;gap:10px;align-items:flex-start'; const ic = matIcon(k); ic.style.cssText = `width:36px;height:36px;image-rendering:pixelated;flex:none;${has ? '' : 'filter:brightness(0) opacity(.35)'}`; r.appendChild(ic); const t = el('div'); if (has) { t.appendChild(el('b', '', IT[k].n + ' ')); t.appendChild(el('span', 'cite', cite)).style.fontSize = '13px'; t.appendChild(el('p', '', txt)).style.cssText = 'font-size:14px;margin:2px 0'; } else t.appendChild(el('b', 'mut', invN(k) ? `${IT[k].n} · 보따리에 있어요` : '아직 비어 있어요')); r.appendChild(t); body.appendChild(r); }
 }
 function tabPeople(body) {
@@ -1415,14 +1565,14 @@ async function title() {
   try { await Promise.race([document.fonts.ready, sleep(1500)]); } catch (e) {}
   wrap.classList.add('ttl'); view.title = true;
   const M = meta();
-  const v = await overlay((box, close) => {
-    box.appendChild(el('p', '', '쫓겨났던 도시로 바오로와 함께 되돌아가는 길동무가 되어 보세요. 숨은 제자, 단식과 기도, 그리고 원로를 세우는 밤이 기다리고 있어요.')).style.fontSize = '15px';
-    box.appendChild(el('p', 'mut', '사도행전 14,21-25 · 약 20분 · 소리를 켜면 더 좋아요')).style.fontSize = '13px';
+  const v = EMBED ? (can && !EMBED_NEW ? 'cont' : 'new') : await overlay((box, close) => {
+    box.appendChild(el('p', '', '돌에 맞은 다음 날, 바오로와 함께 데르베에 닿은 길동무가 되어 보세요. 새 친구 가이오와 샘터 사람들, 그리고 갈림길이 기다리고 있어요.')).style.fontSize = '15px';
+    box.appendChild(el('p', 'mut', '사도행전 14,20-22 · 약 20분 · 소리를 켜면 더 좋아요')).style.fontSize = '13px';
     const W = DATA.WORDS[daySeed() % DATA.WORDS.length]; box.appendChild(el('p', '', `오늘의 말씀 · ${W[1]} (${W[0]})`)).style.cssText = "font-family:'Noto Serif KR',serif;font-size:13px;color:#ffe2a8";
     if (SEASON) box.appendChild(el('div', 'mut', SEASON.msg)).style.cssText = 'font-size:13px;color:var(--gold)';
     if (M.letter && !M.letter.read) { const lb = el('button', 'btn ghost', `✉ ${M.letter.from}에게서 편지가 와 있어요`); lb.onclick = () => { const p2 = el('div', 'journal'); p2.appendChild(el('h3', '', M.letter.from + '의 편지')); p2.appendChild(el('p', '', M.letter.text)).style.margin = '0'; lb.replaceWith(p2); M.letter.read = true; saveMeta(M); }; box.appendChild(lb); }
-    if (M.antioch) { const dl = el('a', 'btn ghost', '안티오키아 귀환 편 이어서 하기 →'); dl.href = NEXT_URL(); dl.target = /^\/game/.test(location.pathname) ? '_self' : '_blank'; dl.style.cssText = 'display:flex;align-items:center;justify-content:center;text-decoration:none'; box.appendChild(dl); }
-    if (M.clears) { const ALLT = ['길을 여는 사람', '시선을 끄는 사람', '공동체를 지키려 한 사람', '마지막에 따라나선 사람']; box.appendChild(el('div', 'mut', `걸어 본 여정 ${M.clears}번 · 모은 칭호 ${ALLT.filter((t) => M.titles[t]).length} / 4`)).style.cssText = 'font-size:13px;color:var(--gold)'; const tc = el('div', 'chipsT'); tc.style.justifyContent = 'flex-start'; ALLT.forEach((t) => tc.appendChild(el('span', M.titles[t] ? '' : 'off', M.titles[t] ? t : '???'))); box.appendChild(tc); }
+    if (M.derbe) { const dl = el('a', 'btn ghost', '피시디아 안티오키아 편 이어서 하기 →'); dl.href = /^\/game/.test(location.pathname) ? '/game/antioch/' + location.search : 'https://claude.ai/artifact/Fg6PZckjgoDjzmWRkMyEcC'; dl.target = /^\/game/.test(location.pathname) ? '_self' : '_blank'; dl.style.cssText = 'display:flex;align-items:center;justify-content:center;text-decoration:none'; box.appendChild(dl); }
+    if (M.clears) { const ALLT = ['다시 돌아가는 사람', '쉬운 길을 물어본 사람', '남는 이의 축복을 받은 사람', '망설이다 따라나선 사람']; box.appendChild(el('div', 'mut', `걸어 본 여정 ${M.clears}번 · 모은 칭호 ${ALLT.filter((t) => M.titles[t]).length} / 4`)).style.cssText = 'font-size:13px;color:var(--gold)'; const tc = el('div', 'chipsT'); tc.style.justifyContent = 'flex-start'; ALLT.forEach((t) => tc.appendChild(el('span', M.titles[t] ? '' : 'off', M.titles[t] ? t : '???'))); box.appendChild(tc); }
     if (can) { const a = el('button', 'btn', '이어서 하기'); a.onclick = () => close('cont'); box.appendChild(a); }
     const b = el('button', can ? 'btn ghost' : 'btn', can ? '처음부터 시작' : '여정 시작하기'); b.onclick = () => close('new'); box.appendChild(b);
     if (/^\/game/.test(location.pathname)) { const h = el('a', 'mut', '← 성당 홈으로'); h.href = '/' + location.search; h.style.cssText = 'text-align:center;font-size:14px;color:var(--mute);padding:6px'; box.appendChild(h); }
@@ -1435,7 +1585,7 @@ async function title() {
 async function newGame() {
   gs = null; view.demo = true; hud();
   const M0 = meta(); let me = null, carried = null;
-  if (M0.me) { const v = await overlay((box, close) => { box.appendChild(el('div', 'mut', '이어 하기')).style.cssText = 'color:var(--gold);font-weight:700'; box.appendChild(el('h2', '', '지난 여정의 동행자로 이어서 걸을까요?')).style.fontSize = '22px';
+  if (M0.me) { const v = EMBED ? true : await overlay((box, close) => { box.appendChild(el('div', 'mut', '이어 하기')).style.cssText = 'color:var(--gold);font-weight:700'; box.appendChild(el('h2', '', '리스트라의 동행자로 이어서 걸을까요?')).style.fontSize = '22px';
       const pv = document.createElement('canvas'); pv.width = 24; pv.height = 26; pv.style.cssText = 'width:72px;height:78px;image-rendering:pixelated;background:#7c9b4a;border-radius:12px;align-self:center'; pv.getContext('2d').drawImage(ART.sprite(meSpec(M0.me), 0, 0), 4, 3); box.appendChild(pv);
       box.appendChild(el('p', '', `${M0.me.name} · ${ORIGIN[M0.me.o][0]}`)).style.textAlign = 'center';
       if (M0.carry && (M0.carry.tokens.length || M0.carry.wear.length)) box.appendChild(el('p', 'mut', '가져가는 물건: ' + [...M0.carry.tokens, ...M0.carry.wear].map((k) => IT[k] ? IT[k].n : k).join(', '))).style.textAlign = 'center';
@@ -1443,8 +1593,8 @@ async function newGame() {
     if (v) { me = M0.me; carried = M0.carry; } }
   if (!me) me = await createChar(); audioWake();
   gs = freshGS(); gs.me = me; gs.ng = meta().clears || 0; Object.assign(gs, ORIGIN[me.o][2]); buildMe();
-  await howTo(true); view.demo = false; initCritters(); { const M = meta(); M.lastDay = null; saveMeta(M); } dailyCheck();
-  fx.fade = 0; fx.fadeTo = 0; view.place = null; TQ.length = 0; ['c1', 'c2', 'c3', 'c4'].forEach((id) => { E[id].wander = null; }); E.centurion.wander = [19, 11, 23, 13];
+  if (!EMBED || EC.ep === 'lystra') await howTo(true); view.demo = false; initCritters(); { const M = meta(); M.lastDay = null; saveMeta(M); } dailyCheck();
+  fx.fade = 0; fx.fadeTo = 0; view.place = null; TQ.length = 0; ['c1', 'c2', 'c3', 'c4'].forEach((id) => { E[id].wander = null; }); E.lamb.vis = false; E.smith.wander = [8, 6, 15, 7];
   P0.sp = SPEC.me; if (carried) { for (const k of [...(carried.wear || []), ...(carried.tokens || [])]) if (IT[k]) invAdd(k, 1, true); }
   setWorld('arrive'); save(); run(intro);
 }
@@ -1500,11 +1650,11 @@ function bubble0(c) { c.say = 1; }
 let chatT = 9;
 function updChatter(dt) {
   if (!gs || busy() || gs.step !== 'free') return; chatT -= dt; if (chatT > 0) return; chatT = rnd(10, 16);
-  const near = ['scribe', 'centurion', 'bee', 'vine', 'kid2', 'weaver', 'worker', 'julia'].map((id) => E[id]).filter((e) => e && e.vis && !e.bub && dist(e, P0) <= 6 && dist(e, P0) >= 2);
+  const near = ['smith', 'baker', 'caravan', 'shep', 'boy', 'herbal', 'guard', 'girl', 'mother'].map((id) => E[id]).filter((e) => e && e.vis && !e.bub && dist(e, P0) <= 6 && dist(e, P0) >= 2);
   const e = near[Math.floor(Math.random() * near.length)]; if (!e) return;
-  const L = ['사도들이 돌아왔대요… 쉿.', '오늘은 단식하는 날이에요.', '분숫물이 시원하구먼.', '수로에 물이 넘치네.'];
-  if (gs.ws >= 1) L.push('등잔 심지를 꼬는 솜씨가 좋던걸!'); if (gs.ws >= 2) L.push('원로들 허리띠를 만든다며?'); if (gs.ws >= 3) L.push('율리아네 마당에 차양이 섰대요!');
-  if (gs.q && gs.q.lost === 3) L.push('향료 장수가 돌아왔대!'); if (gs.q && gs.q.inv === 3) L.push('오늘 밤 모임, 소식 들었소?'); if ((gs.aff[pidOf(e.id)] || 0) >= 2) L.push(fill('{n}, 또 보네요!'));
+  const L = ['돌에 맞고도 걸어왔다네!', '오늘 저녁 가이오네 집에 간대요.', '샘물이 오늘따라 달구먼.', '낙타 방울 소리가 들리네.'];
+  if (gs.ws >= 1) L.push('바오로라는 양반 샌들 끈이 새것이던데?'); if (gs.ws >= 2) L.push('그 물주머니, 솜씨가 좋던걸!'); if (gs.ws >= 3) L.push('가이오네 마당에 천막이 섰대요!');
+  if (gs.q && gs.q.lamb === 3) L.push('그 어린 양 찾았다며?'); if (gs.q && gs.q.wood === 3) L.push('빵 냄새 좋다!'); if ((gs.aff[pidOf(e.id)] || 0) >= 2) L.push(fill('{n}, 또 보네요!'));
   bubble(e, L[Math.floor(Math.random() * L.length)], 2.6);
 }
 function drawSeason(tnow, dark, layer) {
@@ -1583,7 +1733,8 @@ function update(dt) {
   }
   // 이야기 자동 진행
   if (gs && !busy()) {
-    if (gs.step === 'meet' && dist(P0, E.julia) <= 2) run(meetScene);
+    if (gs.step === 'preach' && !E.paul.path.length && !E.paul.moving && dist(P0, E.paul) <= 3 && P0.y <= 13) run(preachScene);
+    else if (gs.step === 'free' && gs.q && gs.q.lamb === 2 && (dist(E.lamb, E.shep) <= 3 || (dist(P0, E.shep) <= 1 && dist(E.lamb, P0) <= 2))) run(lambDone);
   }
   // 글자 효과
   if (typing && !typing.done) {
@@ -1654,7 +1805,7 @@ function draw(dt) {
   }
   ART.workshop(ctx, gs ? gs.ws || 0 : 0, tnow, 'ground');
   if (view.guide && view.guide.length) drawGuide(tnow);
-  drawPicks(tnow); drawSeason(tnow, dark, 'ground');
+  drawPicks(tnow); ECON.draw(tnow); drawSeason(tnow, dark, 'ground');
   for (const c of CRIT) { if (c.k === 'dove' && c.st === 'peck') ART.dove(ctx, c.x, c.y, c.fr, false, c.dir === 1); else if (c.k === 'hen') ART.hen(ctx, c.x, c.y, c.dir, c.fr, c.run > 0); }
   if (dark > .08) { ctx.fillStyle = `rgba(255,190,100,${Math.min(.85, dark * 2)})`; for (const [hx, hy] of ART.houses) { ctx.fillRect(hx * T + 7, hy * T + 8, 7, 6); ctx.fillRect(hx * T + 47, hy * T + 8, 7, 6); } }
   for (const [wx, wy, ww, wh] of CFG.water || []) { if ((wx + ww) * T < cx || wx * T > cx + view.w || (wy + wh) * T < cy || wy * T > cy + view.h) continue; ctx.fillStyle = 'rgba(200,235,245,.55)'; const n = Math.max(3, ww * wh * 2); for (let k = 0; k < n; k++) { const ph = (tnow * .7 + k * .37) % 1, X = wx * T + 5 + ((k * 7 + Math.floor(tnow * .7 + k * .37) * 11) % (ww * T - 10)), Y = wy * T + 6 + ((k * 13) % (wh * T - 10)); ctx.fillRect(X, Y, Math.round(4 - Math.abs(ph - .5) * 6), 1); } }
@@ -1672,7 +1823,7 @@ function draw(dt) {
     else { const idle = !e.moving && !RM.matches && ((tnow + e.seed) % 2.4) > 1.8 ? 1 : 0; ctx.drawImage(img, R(e.px), R(e.py - 4 - jy + idle)); }
   }
   if (!wsDrawn) ART.workshop(ctx, wsLv, tnow, 'mid');
-  if (false) { const x = Math.round(P0.px + 3), y = Math.round(P0.py - 9); ctx.fillStyle = '#5a3d25'; ctx.fillRect(x, y + 2, 10, 2); ctx.fillStyle = '#9a8a5a'; for (let k = 0; k < gs.wood; k++) ctx.fillRect(x + k * 3, y + k % 2, 4, 2); }
+  if (gs && gs.q && gs.q.wood === 1 && gs.wood > 0) { const x = Math.round(P0.px + 3), y = Math.round(P0.py - 9); ctx.fillStyle = '#5a3d25'; ctx.fillRect(x, y + 2, 10, 2); ctx.fillStyle = '#9a8a5a'; for (let k = 0; k < gs.wood; k++) ctx.fillRect(x + k * 3, y + k % 2, 4, 2); }
   if (false) { const x = Math.round(P0.px + 5), y = Math.round(P0.py - 10); ctx.fillStyle = '#261a14'; ctx.fillRect(x - 1, y - 1, 8, 7); ctx.fillStyle = '#b4553a'; ctx.fillRect(x, y + 1, 6, 4); ctx.fillStyle = '#8f3f2b'; ctx.fillRect(x + 4, y + 1, 2, 4); ctx.fillStyle = '#8fc0d6'; ctx.fillRect(x + 1, y, 4, 1); }
   ctx.drawImage(ART.O, 0, 0);
   for (const c of ART.canopies) { if (c.x > cx + view.w + 8 || c.x + c.c.width < cx - 8 || c.y > cy + view.h || c.y + c.c.height < cy) continue; const off = RM.matches ? 0 : Math.round((Math.sin(tnow * 1.15 + c.s) * .55 + Math.sin(tnow * .4 + c.s * .3) * .45) * wind * (c.k === 'c' ? .9 : 1.4)); ctx.drawImage(c.c, c.x + off, c.y); }
@@ -1752,7 +1903,7 @@ function draw(dt) {
   if (view.action) { ctx.font = `700 ${12 * dpr}px 'Noto Sans KR', sans-serif`; for (const z of CFG.zones) { const [zx, zy] = zonePos(z), x = (zx - cx) * s, y = (zy - 18 - cy) * s; ctx.lineWidth = 4 * dpr; ctx.strokeStyle = '#1a120d'; ctx.strokeText(z.label, x, y); ctx.fillStyle = '#f4ecdd'; ctx.fillText(z.label, x, y); } }
   ctx.textAlign = 'left';
   // 목표 방향 화살표
-  const ot = gs && !busy() && !view.demo ? ({ meet: E.julia, free: E.paul })[gs.step] : null;
+  const ot = gs && !busy() && !view.demo ? ({ preach: E.paul, free: E.paul })[gs.step] : null;
   if (ot) {
     const sx = (ot.px + 8 - cx) * s, sy = (ot.py - cy) * s, m = 30 * dpr, top = 110 * dpr, bot = cv.height - 210 * dpr;
     if (sx < m || sx > cv.width - m || sy < top || sy > bot) {
