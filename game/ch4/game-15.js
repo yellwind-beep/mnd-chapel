@@ -332,7 +332,8 @@ function cardOverlay(id) {
 }
 let toastT = 0;
 const TQ = [];
-function toast(t, sec = 2.6) { TQ.push([t, sec]); if (toastT <= 0) nextToast(); }
+const TOAST_SKIP = /^(체력|믿음|공동체)|마음이 통했다|편지가 왔어요|사람 도감|보따리에|공방 재료|오늘의 선물/;
+function toast(t, sec = 2.6) { if (TOAST_SKIP.test(t)) return; TQ.push([t, sec]); if (toastT <= 0) nextToast(); }
 function nextToast() { const it = TQ.shift(); if (!it) return; const n = $('toast'); n.textContent = it[0]; n.classList.remove('show'); void n.offsetWidth; n.classList.add('show'); toastT = it[1]; }
 let banT = 0;
 function banner(t, sub) { const b = $('banner'); b.firstChild.textContent = t; b.lastChild.textContent = sub || ''; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); banT = 2.8; }
@@ -454,7 +455,7 @@ function examine(f) {
   });
 }
 const MAT = { hair: ['염소털 밧줄', '밧줄 꼬는 노인'], thread: ['그물 실', '생선 장수 · 바르나바'], leather: ['가죽', '짐꾼 · 뱃사람'] };
-function getMat(k, n) { return; return; return; return; gs.mat = gs.mat || { hair: 0, thread: 0, leather: 0 }; gs.mat[k] += n; toast(`공방 재료 · ${MAT[k][0]} +${n}`); spark(P0.px + 8, P0.py, 8, '#d9cfb8'); tone(660, .06, 'triangle', .04); tone(990, .08, 'triangle', .04, .07); }
+function getMat(k, n) { return; return; return; return; return; gs.mat = gs.mat || { hair: 0, thread: 0, leather: 0 }; gs.mat[k] += n; toast(`공방 재료 · ${MAT[k][0]} +${n}`); spark(P0.px + 8, P0.py, 8, '#d9cfb8'); tone(660, .06, 'triangle', .04); tone(990, .08, 'triangle', .04, .07); }
 
 /* ---------- 발견과 인물 ---------- */
 const DISC = { pool: '다프네 샘물 분수', mile: '처음 떠났던 길', temple: '많은 신들의 도시', rack: '은빛 생선 시렁', ship: '집으로 데려다준 배', boat: '오론테스의 고깃배', toll: '세관원의 장부', christian: '그리스도인이라는 이름', cat: '항아리 속 고양이' };
@@ -707,7 +708,7 @@ function season() {
 }
 const SEASON = season();
 const adventCandles = () => { const d = new Date(), a = adventStart(d.getFullYear()); return Math.max(1, Math.min(4, Math.floor((d - a) / 864e5 / 7) + 1)); };
-function invAdd(k, n = 1, quiet) { return; return; return; return; gs.inv = gs.inv || {}; gs.inv[k] = (gs.inv[k] || 0) + n; if (!quiet) { toast(`보따리에 넣었다 · ${IT[k].n}${n > 1 ? ' ×' + n : ''}`); tone(784, .05, 'triangle', .04); tone(1046, .07, 'triangle', .04, .06); spark(P0.px + 8, P0.py, 8, '#f0cf86'); } }
+function invAdd(k, n = 1, quiet) { return; return; return; return; return; gs.inv = gs.inv || {}; gs.inv[k] = (gs.inv[k] || 0) + n; if (!quiet) { toast(`보따리에 넣었다 · ${IT[k].n}${n > 1 ? ' ×' + n : ''}`); tone(784, .05, 'triangle', .04); tone(1046, .07, 'triangle', .04, .06); spark(P0.px + 8, P0.py, 8, '#f0cf86'); } }
 const invN = (k) => (gs && gs.inv && gs.inv[k]) || 0;
 function invTake(k, n = 1) { gs.inv[k] -= n; if (gs.inv[k] <= 0) delete gs.inv[k]; }
 const LETTER = {
@@ -819,7 +820,7 @@ const srcOf = (c) => (/^사도/.test(c) ? '사도행전' : /^(1|2)?(코린|테�
 /* 휴대폰: 글자를 넘기려고 누른 손가락이 막 나타난 선택지·카드를 함께 눌러 버리는 일 막기 */
 let TAP_GUARD = 0; const guardNow = () => { TAP_GUARD = performance.now(); };
 try { new MutationObserver(guardNow).observe(dch, { childList: true }); new MutationObserver(guardNow).observe(ovlBox, { childList: true }); } catch (e) {}
-document.addEventListener('click', (e) => { if (performance.now() - TAP_GUARD < 400 && e.target && e.target.closest && e.target.closest('#dch button, #ovl button')) { e.stopPropagation(); e.preventDefault(); } }, true);
+document.addEventListener('click', (e) => { if (performance.now() - TAP_GUARD < 260 && e.target && e.target.closest && e.target.closest('#dch button, #ovl button')) { e.stopPropagation(); e.preventDefault(); } }, true);
 const ECON = {
   css: false,
   greet(o) {

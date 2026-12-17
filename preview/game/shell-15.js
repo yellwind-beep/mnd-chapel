@@ -5,7 +5,8 @@ const PK = 'paul-journey-v2', MK = 'paul-lystra-rpg-v1-meta';
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; };
-const sleep = (ms) => new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms));
+let FAST = false;
+const sleep = (ms) => new Promise((r) => setTimeout(r, FAST || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms * .7));
 
 const PARTS = ['1부 · 부르심', '2부 · 첫 선교 여행', '3부 · 두 번째 선교 여행', '4부 · 세 번째 선교 여행', '5부 · 로마로'];
 const CH = [
@@ -107,7 +108,7 @@ function avatarOf(f) {
 const C$ = () => $('chat');
 function bub(kind, text, f) { const b = el('div', 'bub ' + kind); let row = b; if (kind === 'f' && f) { const n = el('span', 'nm', f.n); n.style.color = f.c; b.appendChild(n); row = el('div', 'frow'); const im = el('img', 'av'); im.src = avatarOf(f); im.alt = ''; row.append(im, b); } b.appendChild(document.createTextNode(text)); C$().appendChild(row); row.scrollIntoView({ block: 'end', behavior: 'smooth' }); return b; }
 function friendMsg(fid, text) { let f = FRIENDS[fid]; const m = /^\[(.+?)\] (.*)$/.exec(text); if (m) { f = Object.values(FRIENDS).find((x) => x.n === m[1]) || f; text = m[2]; } return bub('f', text, f); }
-function opts(list) { const O = $('tdOpt'); O.innerHTML = ''; return new Promise((res) => { list.forEach((o, i) => { const b = el('button', 'o'); if (typeof o === 'string') b.textContent = o; else { b.appendChild(el('b', '', o[0])); if (o[1]) b.appendChild(el('small', '', o[1])); } b.onclick = () => { O.innerHTML = ''; res(i); }; O.appendChild(b); }); const f = O.querySelector('button'); if (f && !matchMedia('(pointer:coarse)').matches) f.focus(); }); }
+function opts(list) { FAST = false; const O = $('tdOpt'); O.innerHTML = ''; return new Promise((res) => { list.forEach((o, i) => { const b = el('button', 'o'); if (typeof o === 'string') b.textContent = o; else { b.appendChild(el('b', '', o[0])); if (o[1]) b.appendChild(el('small', '', o[1])); } b.onclick = () => { O.innerHTML = ''; res(i); }; O.appendChild(b); }); const f = O.querySelector('button'); if (f && !matchMedia('(pointer:coarse)').matches) f.focus(); }); }
 function chatHead(c, i, after) { const F = FRAME[c.ep]; show('today'); $('tdK').textContent = `${i + 1}장 · ${c.name}`; $('tdT').textContent = after ? '다시, 오늘' : '오늘'; C$().innerHTML = ''; $('tdOpt').innerHTML = ''; C$().appendChild(el('div', 'chd', F.f === 'all' ? '우리 다섯 · 단톡방' : `우리 다섯 · ${FRIENDS[F.f].n}의 메시지`)); }
 async function begin(i, replay) {
   const c = CH[i], F = FRAME[c.ep], P = prog();
@@ -244,6 +245,7 @@ $('nbPrint').onclick = () => {
 };
 $('cfNo').onclick = home;
 $('cfYes').onclick = () => { CH.forEach((c) => { try { localStorage.removeItem(c.kind === 'story' ? 'paul-story-' + c.ep : c.save); } catch (e) {} }); const M = get(MK, {}); delete M.me; put(MK, M); put(PK, { done: {}, acts: {}, ans: {}, fu: {} }); begin(0); };
+$('chat').addEventListener('click', () => { FAST = true; });
 window.__journey = { CH, begin, after, home }; window.__travel = (i) => travel(i);
 home();
 })();

@@ -64,25 +64,13 @@ const PaulWorld = (() => {
     P('#3a2a1a', 0, -13, 1, 12); P('#f4ecdd', -5, -12, 5, 9); P('#d8ccb0', -5, -4, 5, 1); P('#a63a2a', 1, -13, 2, 2);
     P('#8a5a3a', 3, -3, 2, 2); P('#d8a07a', 3, -5, 2, 2);
   }
-  let buf = null;
-  function draw(cv, o = {}) {
-    const W = cv.width, H = cv.height, S = 2, bw = Math.round(W / S), bh = Math.round(H / S);
-    if (!buf || buf.width !== bw || buf.height !== bh) { buf = document.createElement('canvas'); buf.width = bw; buf.height = bh; }
-    const g = buf.getContext('2d'), t = o.t || 0;
-    const route = o.route || [], pts = routePts(route);
-    let cam = o.z !== undefined ? mixCam(FULL, camFor(route), o.z) : (route.length ? camFor(route) : FULL);
-    let head = null;
-    if (pts.length && o.p !== undefined) {
-      head = headAt(pts, o.p);
-      if (o.follow && (cam.x1 - cam.x0) > 7.5) cam = mixCam(cam, fit(head.x, head.y, 7.5, 5.6), Math.min(1, o.follow));
-    }
+  function paintStatic(g, cam, bw, bh) {
     const sx = bw / (cam.x1 - cam.x0), sy = bh / (cam.y1 - cam.y0);
     const PX = (lon, lat) => [(wx(lon) - cam.x0) * sx, (wy(lat) - cam.y0) * sy];
-    const PW = (x, y) => [(x - cam.x0) * sx, (y - cam.y0) * sy];
     const path = (polys, close) => { g.beginPath(); for (const poly of polys) { poly.forEach(([lo, la], i) => { const [x, y] = PX(lo, la); i ? g.lineTo(x, y) : g.moveTo(x, y); }); if (close) g.closePath(); } };
     // 바다
     const sea = g.createLinearGradient(0, 0, 0, bh); sea.addColorStop(0, '#24557a'); sea.addColorStop(1, '#1d4a6b'); g.fillStyle = sea; g.fillRect(0, 0, bw, bh);
-    g.fillStyle = 'rgba(120,180,210,.18)'; for (let i = 0; i < 140; i++) { const x = ((i * 53.3 + t * 6 * (1 + i % 3)) % (bw + 20)) - 10, y = (i * 37.7) % bh; g.fillRect(Math.round(x), Math.round(y), 3 + i % 3, 1); }
+    g.fillStyle = 'rgba(120,180,210,.18)'; for (let i = 0; i < 140; i++) { const x = ((i * 53.3) % (bw + 20)) - 10, y = (i * 37.7) % bh; g.fillRect(Math.round(x), Math.round(y), 3 + i % 3, 1); }
     // 얕은 바다 띠
     path(G.land, true); g.lineJoin = 'round';
     g.strokeStyle = 'rgba(70,140,170,.30)'; g.lineWidth = Math.max(3, Math.min(5, sx * .3)); g.stroke();
@@ -105,6 +93,35 @@ const PaulWorld = (() => {
     path(G.lakes, true); g.fillStyle = '#2e6a8e'; g.fill();
     g.strokeStyle = '#3f7fa6'; g.lineWidth = Math.max(1, sx * .06); path(G.rivers, false); g.stroke();
     g.strokeStyle = 'rgba(120,90,55,.55)'; g.lineWidth = 1; g.setLineDash([2, 2]); path(ROADS, false); g.stroke(); g.setLineDash([]);
+  }
+  let SC = null;
+  function staticFor(cam, bw, bh, hint) {
+    const ppu = bw / (cam.x1 - cam.x0), inside = (c, d) => d.x0 >= c.x0 - 1e-9 && d.x1 <= c.x1 + 1e-9 && d.y0 >= c.y0 - 1e-9 && d.y1 <= c.y1 + 1e-9;
+    if (SC && Math.abs(SC.ppu - ppu) < ppu * 1e-6 && inside(SC.cam, cam)) return SC;
+    let big = cam;
+    if (hint) { const h = { x0: Math.min(hint.x0, cam.x0), x1: Math.max(hint.x1, cam.x1), y0: Math.min(hint.y0, cam.y0), y1: Math.max(hint.y1, cam.y1) }; if ((h.x1 - h.x0) * ppu < 2600 && (h.y1 - h.y0) * ppu < 2600) big = h; }
+    const w = Math.ceil((big.x1 - big.x0) * ppu), h = Math.ceil((big.y1 - big.y0) * ppu);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; paintStatic(cv.getContext('2d'), { x0: big.x0, x1: big.x0 + w / ppu, y0: big.y0, y1: big.y0 + h / ppu }, w, h);
+    SC = { cam: big, ppu, cv }; return SC;
+  }
+  let buf = null;
+  function draw(cv, o = {}) {
+    const W = cv.width, H = cv.height, S = 2, bw = Math.round(W / S), bh = Math.round(H / S);
+    if (!buf || buf.width !== bw || buf.height !== bh) { buf = document.createElement('canvas'); buf.width = bw; buf.height = bh; }
+    const g = buf.getContext('2d'), t = o.t || 0;
+    const route = o.route || [], pts = routePts(route);
+    let cam = o.z !== undefined ? mixCam(FULL, camFor(route), o.z) : (route.length ? camFor(route) : FULL);
+    let head = null;
+    if (pts.length && o.p !== undefined) {
+      head = headAt(pts, o.p);
+      if (o.follow && (cam.x1 - cam.x0) > 7.5) cam = mixCam(cam, fit(head.x, head.y, 7.5, 5.6), Math.min(1, o.follow));
+    }
+    const sx = bw / (cam.x1 - cam.x0), sy = bh / (cam.y1 - cam.y0);
+    const PX = (lon, lat) => [(wx(lon) - cam.x0) * sx, (wy(lat) - cam.y0) * sy];
+    const PW = (x, y) => [(x - cam.x0) * sx, (y - cam.y0) * sy];
+    const path = (polys, close) => { g.beginPath(); for (const poly of polys) { poly.forEach(([lo, la], i) => { const [x, y] = PX(lo, la); i ? g.lineTo(x, y) : g.moveTo(x, y); }); if (close) g.closePath(); } };
+    const st = staticFor(cam, bw, bh, o.follow >= 1 && pts.length ? (() => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of pts) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); } return { x0: x0 - 4.2, x1: x1 + 4.2, y0: y0 - 3.2, y1: y1 + 3.2 }; })() : null);
+    g.imageSmoothingEnabled = false; g.drawImage(st.cv, -Math.round((cam.x0 - st.cam.x0) * st.ppu), -Math.round((cam.y0 - st.cam.y0) * st.ppu));
     g.fillStyle = 'rgba(20,30,40,.08)'; for (let i = 0; i < 4; i++) { const x = ((i * 97 + t * 4) % (bw + 80)) - 40, y = (i * 61) % bh; g.beginPath(); g.ellipse(x, y, 26, 9, 0, 0, 7); g.fill(); }
     // 길
     const drawLine = (ids, col, w, dash, upto) => {
