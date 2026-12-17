@@ -31,7 +31,7 @@ h2{font-family:'Noto Serif KR',serif;font-size:22px;margin:0}
 .ch .st{margin-left:auto;flex:none;font-size:12px;border-radius:8px;padding:2px 8px;background:#0f2433;color:var(--mute)}
 .ch.done .st{color:#9fd48a}.ch.now{border-color:var(--gold)}.ch.now .st{color:var(--gold)}
 .ch.lock{opacity:.5}
-canvas.map{width:100%;aspect-ratio:5/3;image-rendering:pixelated;border-radius:14px;border:1px solid var(--line);background:#2f5f7a}
+canvas.map{width:100%;aspect-ratio:4/3;image-rendering:pixelated;border-radius:10px;background:#2c5f7e;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .verse{font-family:'Noto Serif KR',serif;line-height:1.8;font-size:16px;margin:0}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .row{display:flex;gap:8px}
@@ -47,7 +47,7 @@ canvas.map{width:100%;aspect-ratio:5/3;image-rendering:pixelated;border-radius:1
     <div class="kick">사도행전 14장 · 1차 선교 여행</div>
     <h1 id="ttl">바오로의 길</h1>
     <p class="mut">바오로와 바르나바의 짐을 지고 네 도시를 걷는 길동무가 되어 보세요. 사도들이 전한 말씀을 귀담아듣고, 그 말씀으로 사람들의 물음에 답하며, 저녁마다 오늘 있었던 일을 함께 나눕니다.</p>
-    <canvas class="map" id="homeMap" width="320" height="192" role="img" aria-label="리스트라, 데르베, 피시디아 안티오키아, 시리아 안티오키아를 잇는 첫 선교 여행 지도"></canvas>
+    <canvas class="map" id="homeMap" width="480" height="360" role="img" aria-label="리스트라, 데르베, 피시디아 안티오키아, 시리아 안티오키아를 잇는 첫 선교 여행 지도"></canvas>
     <div id="who" class="mut"></div>
     <div id="mainBtns" class="in" style="gap:8px"></div>
     <h2 style="font-size:18px;margin-top:6px">여정</h2>
@@ -61,7 +61,7 @@ canvas.map{width:100%;aspect-ratio:5/3;image-rendering:pixelated;border-radius:1
   <div class="in">
     <div class="kick" id="trK"></div>
     <h2 id="trT"></h2>
-    <canvas class="map" id="trMap" width="320" height="192" role="img"></canvas>
+    <canvas class="map" id="trMap" width="480" height="360" role="img"></canvas>
     <p class="verse" id="trV"></p>
     <p class="mut" id="trC"></p>
     <button class="btn" id="trGo">도착하기</button>
@@ -76,6 +76,7 @@ canvas.map{width:100%;aspect-ratio:5/3;image-rendering:pixelated;border-radius:1
   </div>
 </section>
 
+<script src="map.js"></script>
 <script>
 (() => {
 const CH = [
@@ -101,24 +102,16 @@ function titleOf(ep) { const M = get(MK, {}); return (M.path && M.path[ep]) || n
 function inProg(c) { const s = get(c.save, null); return s && !s.done && s.step && s.step !== 'arrive'; }
 function show(id) { document.querySelectorAll('.scr').forEach((s) => s.classList.toggle('on', s.id === id)); $('frame').style.display = 'none'; if (id) { const f = document.querySelector('#' + id + ' .btn'); } }
 
-function drawMap(cv, upto, hi, prog01, path) {
-  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#2f5f7a'; g.fillRect(0, 0, 320, 192); g.setTransform(2.7, 0, 0, 2.7, -40 * 2.7, -8 * 2.7);
-  g.fillStyle = '#2f5f7a'; g.fillRect(0, 0, 160, 96); for (let k = 0; k < 40; k++) { g.fillStyle = 'rgba(160,210,230,.25)'; g.fillRect((k * 37) % 160, (k * 23) % 96, 3, 1); }
-  g.fillStyle = '#c9b58f'; g.beginPath(); [[0, 0], [160, 0], [160, 96], [150, 96], [148, 70], [140, 52], [132, 46], [118, 48], [100, 50], [84, 52], [70, 60], [58, 64], [44, 60], [30, 66], [14, 62], [0, 66]].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill();
-  g.fillStyle = '#b39c74'; for (let k = 0; k < 60; k++) g.fillRect((k * 53) % 150, (k * 17) % 44, 2, 1);
-  g.fillStyle = '#c9b58f'; g.beginPath(); [[90, 68], [104, 62], [124, 58], [122, 63], [110, 70], [94, 74]].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill();
-  if (path) { g.strokeStyle = '#a8423a'; g.setLineDash([2, 2]); g.lineWidth = 1; g.beginPath(); const segs = path.length - 1, n = prog01 * segs; g.moveTo(path[0][0], path[0][1]); for (let i = 1; i <= Math.ceil(n); i++) { const f = Math.min(1, n - (i - 1)); const [x0, y0] = path[i - 1], [x1, y1] = path[i]; g.lineTo(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f); } g.stroke(); g.setLineDash([]);
-    const i = Math.min(segs - 1, Math.floor(n)), f = Math.min(1, n - i), [x0, y0] = path[i], [x1, y1] = path[i + 1] || path[i]; const px = x0 + (x1 - x0) * f, py = y0 + (y1 - y0) * f; g.fillStyle = '#3a2a1e'; g.fillRect(Math.round(px) - 2, Math.round(py) - 6, 4, 6); g.fillStyle = '#e8dcc2'; g.fillRect(Math.round(px) - 2, Math.round(py) - 4, 4, 2); g.fillStyle = '#d9a57c'; g.fillRect(Math.round(px) - 1, Math.round(py) - 8, 3, 3); }
-  NODES.forEach(([nm, x, y]) => { const h = hi.includes(nm); g.fillStyle = h ? '#f7d27a' : '#efe4cf'; g.fillRect(x - 2, y - 2, 4, 4); g.fillStyle = '#3a2a1e'; g.fillRect(x - 1, y - 1, 2, 2); });
-  g.font = '4px sans-serif'; g.textBaseline = 'bottom'; NODES.forEach(([nm, x, y], i) => { if (!hi.includes(nm)) return; const w = g.measureText(nm).width, up = i % 2 === 0; const lx = Math.max(41, Math.min(156 - w, x - w / 2)), ly = up ? y - 3 : y + 8; g.fillStyle = 'rgba(15,36,51,.8)'; g.fillRect(lx - 1, ly - 5, w + 2, 5.5); g.fillStyle = '#ffe2a8'; g.fillText(nm, lx, ly); });
-}
-const CITY = { lystra: '리스트라', derbe: '데르베', antioch: '피시디아 안티오키아', return: '안티오키아' };
+const MAPID = { lystra: 'lystra', derbe: 'derbe', antioch: 'pisidia', return: 'antioch' };
+let loop = 0;
+function mapLoop(fn) { cancelAnimationFrame(loop); const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; const t0 = performance.now(); const f = () => { fn(reduce ? 99 : (performance.now() - t0) / 1000); if (!reduce) loop = requestAnimationFrame(f); }; f(); }
 
 function home() {
   const P = prog(), M = get(MK, {});
   show('home');
   const doneN = CH.filter((c) => P.done[c.ep]).length;
-  drawMap($('homeMap'), 0, CH.filter((c) => P.done[c.ep]).map((c) => CITY[c.ep]).concat(P.cur < 4 ? [CITY[CH[P.cur].ep]] : []), 0, null);
+  const doneIds = CH.filter((c) => P.done[c.ep]).map((c) => MAPID[c.ep]);
+  mapLoop(() => PaulMap.draw($('homeMap'), { doneLegs: CH.filter((c) => P.done[c.ep]).length, done: doneIds, now: P.cur < 4 ? MAPID[CH[P.cur].ep] : null }));
   $('who').textContent = M.me && (P.cur > 0 || inProg(CH[0])) ? `동행자 · ${M.me.name}` + (doneN ? ` · ${doneN}개 도시를 걸었어요` : '') : '';
   const mb = $('mainBtns'); mb.innerHTML = '';
   const started = P.cur > 0 || CH.some(inProg);
@@ -137,16 +130,15 @@ function home() {
 let anim = 0;
 function travel(leg) {
   const L = LEGS[leg]; show('travel'); $('trK').textContent = `${leg + 1}장 · ${L.k}`; $('trT').textContent = L.t; $('trV').textContent = L.v; $('trC').textContent = L.c;
-  const hi = [...new Set(L.path.map(([x, y]) => (NODES.find((n) => n[1] === x && n[2] === y) || [''])[0]))];
   $('trMap').setAttribute('aria-label', L.t + ' 경로 지도');
-  cancelAnimationFrame(anim); const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; const t0 = performance.now();
-  const step = () => { const p = reduce ? 1 : Math.min(1, (performance.now() - t0) / 2600); drawMap($('trMap'), 0, hi, p, L.path); if (p < 1) anim = requestAnimationFrame(step); }; step();
-  $('trGo').textContent = `${CH[leg].name}에 도착하기`; $('trGo').onclick = () => { cancelAnimationFrame(anim); play(leg); }; $('trGo').focus();
+  const P0 = prog(), doneIds = CH.filter((c, k) => k < leg).map((c) => MAPID[c.ep]);
+  mapLoop((t) => { const z = Math.min(1, t / 1.2), p = Math.max(0, Math.min(1, (t - 1.3) / 3)); PaulMap.draw($('trMap'), { doneLegs: leg, leg, z, p, done: doneIds, now: p >= 1 ? MAPID[CH[leg].ep] : null }); });
+  $('trGo').textContent = `${CH[leg].name}에 도착하기`; $('trGo').onclick = () => { cancelAnimationFrame(loop); play(leg); }; $('trGo').focus();
 }
 function play(i, replay) {
   const P = prog(); if (!replay && i > P.cur) return;
   const f = $('frame'); document.querySelectorAll('.scr').forEach((s) => s.classList.remove('on'));
-  f.style.display = 'block'; f.dataset.i = i; f.src = `${CH[i].dir}/index.html?embed=1${replay ? '&new=1' : ''}`;
+  cancelAnimationFrame(loop); f.style.display = 'block'; f.dataset.i = i; f.src = `${CH[i].dir}/index.html?embed=1${replay ? '&new=1' : ''}`;
   f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} };
 }
 window.addEventListener('message', (e) => {
