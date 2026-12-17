@@ -16,10 +16,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #top b{color:var(--gold);font-weight:700}
 #top .sp{flex:1}
 #top button{background:none;border:1px solid var(--line);border-radius:10px;padding:2px 10px;min-height:32px;color:var(--sand);font-size:13px}
-#scene{width:100%;aspect-ratio:16/9;image-rendering:pixelated;display:block;background:#123049}
+#scene{width:100%;aspect-ratio:16/10;image-rendering:pixelated;display:block;background:#123049}
 #place{position:absolute;left:12px;top:0;font-size:12px;background:rgba(10,24,34,.72);border-radius:8px;padding:1px 8px;color:#ffe2a8;transform:translateY(6px)}
 #sw{position:relative}
 #dlg{flex:1;display:flex;flex-direction:column;gap:8px;padding:12px 14px 14px;overflow-y:auto}
+.hd{display:flex;align-items:center;gap:12px;min-height:22px}
+#por{width:60px;height:60px;border-radius:12px;image-rendering:pixelated;border:2px solid var(--line);flex:none}
 #who{font-weight:700;color:var(--gold);font-size:15px;min-height:22px}
 #who.narr{color:var(--mute);font-weight:500;font-size:13px}
 #txt{font-size:17px;line-height:1.75;white-space:pre-wrap;min-height:5.2em}
@@ -50,16 +52,16 @@ canvas.play{width:100%;aspect-ratio:16/10;image-rendering:pixelated;border-radiu
 <body>
 <div id="app">
   <div id="top"><b id="ttl"></b><span id="cite"></span><span class="sp"></span><button id="exit" hidden>나가기</button></div>
-  <div id="sw"><canvas id="scene" width="192" height="108" role="img" aria-label="이야기 장면"></canvas><div id="place"></div></div>
+  <div id="sw"><canvas id="scene" width="160" height="100" role="img" aria-label="이야기 장면"></canvas><div id="place"></div></div>
   <div id="dlg" aria-live="polite">
-    <div id="who"></div>
+    <div class="hd"><canvas id="por" width="32" height="32" role="img" style="display:none"></canvas><div id="who"></div></div>
     <div id="txt"></div>
     <div id="hint"></div>
     <div id="chs"></div>
   </div>
 </div>
 <div id="ovl" role="dialog" aria-modal="true"><div id="box"></div></div>
-<script src="chapters-10.js"></script>
-<script src="story-10.js"></script>
+<script src="chapters-12.js"></script>
+<script src="story-12.js"></script>
 </body>
 </html>

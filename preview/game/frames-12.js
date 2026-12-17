@@ -1,9 +1,9 @@
 /* 바오로의 길 — ‘오늘’의 이야기: 네 친구의 단톡방. 장마다 한 친구의 고민을 안고 걷고, 돌아와 들은 말씀으로 답한다. */
 const FRIENDS = {
-  hajun: { n: '하준', c: '#6aa0d0', about: '스물두 살 · 휴학 중, 편의점 야간 알바' },
-  sua: { n: '수아', c: '#e08a6a', about: '스물다섯 살 · 취업 준비 2년 차' },
-  doyun: { n: '도윤', c: '#8ac07a', about: '스물일곱 살 · 회사 2년 차' },
-  yerin: { n: '예린', c: '#c49ae0', about: '스물셋 · 대학교 4학년' }
+  hajun: { n: '하준', c: '#6aa0d0', look: { hair: '#1a1410', st: 'short', top: '#3f5f8a', hood: 1 }, about: '스물두 살 · 휴학 중, 편의점 야간 알바' },
+  sua: { n: '수아', c: '#e08a6a', look: { hair: '#5a3a22', st: 'long', top: '#d07a5a' }, about: '스물다섯 살 · 취업 준비 2년 차' },
+  doyun: { n: '도윤', c: '#8ac07a', look: { hair: '#2a1a10', st: 'side', top: '#f4ecdd', tie: '#4a6a3a', glasses: 1 }, about: '스물일곱 살 · 회사 2년 차' },
+  yerin: { n: '예린', c: '#c49ae0', look: { hair: '#3a2420', st: 'bob', top: '#9a7ac0', pin: '#f2c86a' }, about: '스물셋 · 대학교 4학년' }
 };
 /* ans: [말씀 열쇠(이야기 장) 또는 null, 제목, 본문, 출처, 친구의 답장] */
 const FRAME = {
