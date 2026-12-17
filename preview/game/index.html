@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>바오로의 길 — 첫 선교 여행</title>
-<meta name="claude:search" content="사도행전 14장 바오로의 첫 선교 여행을 리스트라, 데르베, 피시디아 안티오키아, 시리아 안티오키아까지 한 번에 걷는 휴대폰용 2D 도트 RPG입니다. 사도들이 전한 말씀을 듣고, 그 말씀으로 사람들의 물음에 답하며 여정과 성경을 함께 익힙니다.">
+<title>바오로의 길 — 사도 바오로의 여정</title>
+<meta name="claude:search" content="다마스쿠스에서 로마까지 사도 바오로의 전체 여정을 걸으며, 오늘을 사는 네 친구의 고민에 성경 말씀으로 답해 보는 휴대폰용 도트 게임">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#0f2433;--panel:#17344a;--line:#2e5470;--sand:#f4ecdd;--mute:#a9b8c2;--gold:#e2b65c;--clay:#d0683f}
@@ -43,6 +43,27 @@ canvas.map{width:100%;aspect-ratio:4/3;image-rendering:pixelated;border-radius:1
 .wc.keep{border-color:#a8423a;box-shadow:0 0 0 2px rgba(168,66,58,.25)}.wc .kp{color:#a8423a;font-size:12px;font-weight:700}
 #printArea{display:none}
 @media print{body{background:#fff;color:#000;overflow:visible}body>*:not(#printArea){display:none!important}#printArea{display:block;font:12pt/1.6 'Noto Serif KR',serif;color:#000}#printArea h1{font-size:20pt;margin:0 0 4pt}#printArea h2{font-size:14pt;margin:14pt 0 4pt;border-bottom:1px solid #999}#printArea .pv{margin:0 0 8pt;break-inside:avoid}#printArea .pv b{display:block}#printArea .pv small{color:#555}}
+
+#chat{display:flex;flex-direction:column;gap:6px;background:#0d1e2a;border:1px solid var(--line);border-radius:16px;padding:12px 10px;min-height:120px}
+.chd{color:var(--mute);font-size:12px;text-align:center;margin:4px 0}
+.bub{max-width:84%;border-radius:16px;padding:8px 12px;font-size:15.5px;line-height:1.55;white-space:pre-wrap;animation:pop .25s ease-out}
+.bub.f{align-self:flex-start;background:#1f3a50;border-top-left-radius:4px}
+.bub.f .nm{display:block;font-size:12px;font-weight:700;margin-bottom:2px}
+.bub.me{align-self:flex-end;background:#e2b65c;color:#1f2a30;border-top-right-radius:4px}
+.bub.me.v{background:#f4ecdd;color:#2a2420;font-family:'Noto Serif KR',serif;border:2px solid #c9a14e}
+.bub.me.v small{display:block;font-family:'Noto Sans KR',sans-serif;color:#7a6a5a;font-size:12px;margin-top:4px}
+.bub.sys{align-self:center;background:transparent;color:#ffe2a8;font-size:14px;text-align:center;max-width:94%}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.opt{display:flex;flex-direction:column;gap:8px}
+.opt .o{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;text-align:left;min-height:52px;line-height:1.45}
+.opt .o b{display:block;font-family:'Noto Serif KR',serif;color:#ffe2a8;font-size:15.5px}
+.opt .o small{display:block;color:var(--mute);font-size:12.5px}
+.opt textarea{width:100%;min-height:70px;border-radius:12px;border:1px solid var(--line);background:#0d1e2a;color:var(--sand);font:inherit;padding:10px}
+.part{color:var(--gold);font-family:'Noto Serif KR',serif;font-weight:700;font-size:15px;margin:10px 0 0}
+.friends{display:flex;gap:8px;flex-wrap:wrap}
+.friends span{font-size:12.5px;border-radius:10px;padding:2px 8px;background:#0d1e2a;border:1px solid var(--line)}
+.act{background:#0d1e2a;border-left:3px solid var(--gold);border-radius:8px;padding:6px 10px;font-size:14px;margin:4px 0 8px}
+@media (prefers-reduced-motion: reduce){.bub{animation:none}}
 </style>
 </head>
 <body>
@@ -51,16 +72,25 @@ canvas.map{width:100%;aspect-ratio:4/3;image-rendering:pixelated;border-radius:1
 
 <section id="home" class="scr" aria-labelledby="ttl">
   <div class="in">
-    <div class="kick">사도행전 14장 · 1차 선교 여행</div>
+    <div class="kick">사도행전 9–28장 · 다마스쿠스에서 로마까지</div>
     <h1 id="ttl">바오로의 길</h1>
-    <p class="mut">바오로와 바르나바의 짐을 지고 네 도시를 걷는 길동무가 되어 보세요. 사도들이 전한 말씀을 귀담아듣고, 그 말씀으로 사람들의 물음에 답하며, 저녁마다 오늘 있었던 일을 함께 나눕니다.</p>
-    <canvas class="map" id="homeMap" width="480" height="360" role="img" aria-label="리스트라, 데르베, 피시디아 안티오키아, 시리아 안티오키아를 잇는 첫 선교 여행 지도"></canvas>
+    <p class="mut">바오로 사도의 짐을 지고 걷는 길동무가 되어 보세요. 장마다 오늘을 사는 네 친구 가운데 한 명의 고민을 안고 걷고, 돌아와 길에서 들은 말씀으로 답해 줘요.</p>
+    <canvas class="map" id="homeMap" width="480" height="360" role="img" aria-label="다마스쿠스에서 로마까지 바오로의 여정 지도"></canvas>
+    <div class="friends" id="friends"></div>
     <div id="who" class="mut"></div>
     <div id="mainBtns" class="in" style="gap:8px"></div>
-    <h2 style="font-size:18px;margin-top:6px">여정</h2>
     <div id="chList" class="in" style="gap:8px"></div>
-    <p class="mut" style="font-size:13px">도시마다 약 15분 · 진행은 자동으로 저장돼요 · 소리를 켜면 더 좋아요</p>
+    <p class="mut" style="font-size:13px">장마다 5~15분 · 모든 장이 열려 있어요 · 진행은 자동으로 저장돼요</p>
     <a id="homeLink" class="mut" href="/" style="text-align:center;padding:6px;display:none">← 성당 홈으로</a>
+  </div>
+</section>
+
+<section id="today" class="scr" aria-labelledby="tdT">
+  <div class="in">
+    <div class="kick" id="tdK"></div>
+    <h2 id="tdT"></h2>
+    <div id="chat" aria-live="polite"></div>
+    <div id="tdOpt" class="opt"></div>
   </div>
 </section>
 
@@ -81,7 +111,7 @@ canvas.map{width:100%;aspect-ratio:4/3;image-rendering:pixelated;border-radius:1
     <h2 id="nbT">말씀 수첩</h2>
     <p class="mut" id="nbSub"></p>
     <div id="nbList"></div>
-    <button class="btn" id="nbImg">이미지로 저장하기</button>
+    <button class="btn" id="nbImg">내 여정 카드 이미지로 저장</button>
     <button class="btn ghost" id="nbPrint">인쇄 또는 PDF로 저장</button>
     <p class="mut" id="nbMsg" role="status" style="text-align:center"></p>
     <button class="btn ghost" id="nbBack">돌아가기</button>
@@ -92,140 +122,14 @@ canvas.map{width:100%;aspect-ratio:4/3;image-rendering:pixelated;border-radius:1
 <section id="confirm" class="scr" aria-labelledby="cfT">
   <div class="in">
     <h2 id="cfT">처음부터 새 여정을 걸을까요?</h2>
-    <p class="mut">네 도시의 진행 중인 기록이 지워지고, 새 동행자를 만들어 리스트라부터 다시 걸어요. 모은 칭호와 기억 상자는 그대로 남아요.</p>
+    <p class="mut">모든 장의 진행 기록과 다짐이 지워지고, 새 동행자를 만들어 다마스쿠스 길부터 다시 걸어요. 들은 말씀은 수첩에 남아요.</p>
     <div class="row"><button class="btn ghost" id="cfNo">돌아가기</button><button class="btn" id="cfYes">새로 시작</button></div>
   </div>
 </section>
 
-<script src="map.js"></script>
-<script>
-(() => {
-const CH = [
-  { ep: 'lystra', dir: 'ch1', name: '리스트라', sub: '걷지 못하던 사람이 일어서다', cite: '사도 14,8-20', save: 'paul-lystra-rpg-v1', ready: true },
-  { ep: 'derbe', dir: 'ch2', name: '데르베', sub: '돌에 맞은 다음 날, 새 친구들', cite: '사도 14,20-21', save: 'paul-derbe-rpg-v1', ready: true },
-  { ep: 'antioch', dir: 'ch3', name: '피시디아 안티오키아', sub: '쫓겨난 도시로 되돌아가다', cite: '사도 14,21-25', save: 'paul-antioch-rpg-v1', ready: true },
-  { ep: 'return', dir: 'ch4', name: '시리아 안티오키아', sub: '믿음의 문을 보고하다', cite: '사도 14,26-28', save: 'paul-return-rpg-v1', ready: true }
-];
-const LEGS = [
-  { k: '여정의 시작', t: '이코니온에서 리스트라로', v: '이코니온에서 돌을 던지려는 이들을 피해, 두 사도는 리카오니아의 리스트라로 갔다. 그리고 거기에서 복음을 전하였다.', c: '사도 14,6-7', path: [[84, 24], [94, 36]] },
-  { k: '이튿날', t: '리스트라에서 데르베로', v: '제자들이 둘러서자 바오로는 일어나 성안으로 들어갔다가, 이튿날 바르나바와 함께 데르베로 떠났다.', c: '사도 14,20', path: [[94, 36], [110, 38]] },
-  { k: '돌아가는 길', t: '데르베에서 피시디아 안티오키아로', v: '두 사람은 그 고을에서 복음을 전하여 많은 제자를 얻은 뒤, 리스트라와 이코니온을 거쳐 안티오키아로 되돌아갔다.', c: '사도 14,21', path: [[110, 38], [94, 36], [84, 24], [58, 26]] },
-  { k: '바닷길', t: '페르게와 아탈리아를 거쳐 시리아 안티오키아로', v: '그들은 피시디아를 가로질러 팜필리아에 이르러 페르게에서 말씀을 전한 다음, 아탈리아로 내려가 배를 타고 안티오키아로 떠났다.', c: '사도 14,24-26', path: [[58, 26], [64, 56], [56, 60], [100, 58], [138, 50], [146, 44]] }
-];
-const NODES = [['피시디아 안티오키아', 58, 26], ['이코니온', 84, 24], ['리스트라', 94, 36], ['데르베', 110, 38], ['페르게', 64, 56], ['아탈리아', 56, 60], ['키프로스', 108, 66], ['안티오키아', 146, 44]];
-const PK = 'paul-journey-v1', MK = 'paul-lystra-rpg-v1-meta';
-const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
-const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-const $ = (id) => document.getElementById(id);
-function prog() { let P = get(PK, null); if (!P) { const M = get(MK, {}); P = { cur: 0, done: {} }; for (const c of CH) { if (M.path && M.path[c.ep]) { P.done[c.ep] = 1; P.cur++; } else break; } } P.done = P.done || {}; return P; }
-const TITLES = { lystra: ['방패가 된 사람', '사람을 부른 사람', '숨어서 지켜본 사람', '얼어붙었다 다시 선 사람'], derbe: ['다시 돌아가는 사람', '쉬운 길을 물어본 사람', '남는 이의 축복을 받은 사람', '망설이다 따라나선 사람'], antioch: ['길을 여는 사람', '시선을 끄는 사람', '공동체를 지키려 한 사람', '마지막에 따라나선 사람'], return: ['천막을 함께 짓는 사람', '이야기를 전하러 떠난 사람', '믿음의 문을 지키는 사람', '머뭇거리다 머문 사람'] };
-function keepOf(ep) { const M = get(MK, {}); const k = (M.keep || {})[ep]; return k && M.heard && M.heard[ep] && M.heard[ep][k] ? M.heard[ep][k][0] : null; }
-function titleOf(ep) { const M = get(MK, {}); return (M.path && M.path[ep]) || null; }
-function inProg(c) { const s = get(c.save, null); return s && !s.done && s.step && s.step !== 'arrive'; }
-function show(id) { document.querySelectorAll('.scr').forEach((s) => s.classList.toggle('on', s.id === id)); $('frame').style.display = 'none'; if (id) { const f = document.querySelector('#' + id + ' .btn'); } }
-
-const MAPID = { lystra: 'lystra', derbe: 'derbe', antioch: 'pisidia', return: 'antioch' };
-let loop = 0;
-function mapLoop(fn) { cancelAnimationFrame(loop); const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; const t0 = performance.now(); const f = () => { fn(reduce ? 99 : (performance.now() - t0) / 1000); if (!reduce) loop = requestAnimationFrame(f); }; f(); }
-
-function home() {
-  const P = prog(), M = get(MK, {});
-  show('home');
-  const doneN = CH.filter((c) => P.done[c.ep]).length;
-  const doneIds = CH.filter((c) => P.done[c.ep]).map((c) => MAPID[c.ep]);
-  mapLoop(() => PaulMap.draw($('homeMap'), { doneLegs: CH.filter((c) => P.done[c.ep]).length, done: doneIds, now: P.cur < 4 ? MAPID[CH[P.cur].ep] : null }));
-  $('who').textContent = M.me && (P.cur > 0 || inProg(CH[0])) ? `동행자 · ${M.me.name}` + (doneN ? ` · ${doneN}개 도시를 걸었어요` : '') : '';
-  const mb = $('mainBtns'); mb.innerHTML = '';
-  const started = P.cur > 0 || CH.some(inProg);
-  if (P.cur >= 4) { const t = document.createElement('div'); t.className = 'box'; t.innerHTML = '<b>첫 선교 여행을 끝까지 걸었어요!</b><p class="mut" style="margin-top:4px">원하는 도시를 골라 다른 선택으로 다시 걸어 보세요. 다음 여정(사도 15-18장)은 준비 중이에요.</p>'; mb.appendChild(t); }
-  else if (!CH[P.cur].ready) { const t = document.createElement('div'); t.className = 'box'; t.innerHTML = '<b>리스트라를 다 걸었어요!</b><p class="mut" style="margin-top:4px">미리보기에서는 리스트라까지만 걸을 수 있어요. 새 방식이 괜찮으면 데르베부터 이어서 만들어요.</p>'; mb.appendChild(t); }
-  else { const b = document.createElement('button'); b.className = 'btn'; b.textContent = started ? `이어서 걷기 · ${CH[P.cur].name}` : '여정 시작하기'; b.onclick = () => (started ? play(P.cur) : travel(0)); mb.appendChild(b); }
-  { const nw = notebookData().reduce((a, x) => a + x.words.length, 0); if (nw) { const b = document.createElement('button'); b.className = 'btn ghost'; b.textContent = `말씀 수첩 · 들은 말씀 ${nw}개`; b.onclick = notebook; mb.appendChild(b); } }
-  if (started) { const b = document.createElement('button'); b.className = 'btn ghost'; b.textContent = '처음부터 새 여정'; b.onclick = () => show('confirm'); mb.appendChild(b); }
-  const L = $('chList'); L.innerHTML = '';
-  CH.forEach((c, i) => { const done = P.done[c.ep], now = i === P.cur && P.cur < 4 && c.ready, lock = i > P.cur || !c.ready;
-    const b = document.createElement('button'); b.className = 'ch' + (done ? ' done' : '') + (now ? ' now' : '') + (lock ? ' lock' : ''); b.disabled = lock;
-    const t = titleOf(c.ep); b.innerHTML = `<span class="no">${i + 1}</span><span><b>${c.name}</b><small>${done && t ? '칭호 ‘' + t + '’' : c.sub} · ${c.cite}</small>${keepOf(c.ep) ? `<small style="color:#ffe2a8">★ ${keepOf(c.ep)}</small>` : ''}</span><span class="st">${!c.ready ? '준비 중' : done ? '다시 걷기' : now ? '지금 여기' : '잠김'}</span>`;
-    b.setAttribute('aria-label', `${i + 1}장 ${c.name}, ${done ? '완료, 다시 걷기' : now ? '진행할 차례' : '아직 잠김'}`);
-    b.onclick = () => { if (lock) return; if (done && !now) play(i, true); else play(i); }; L.appendChild(b); });
-  $('homeLink').style.display = /^\/(preview\/)?game/.test(location.pathname) ? 'block' : 'none';
-}
-let anim = 0;
-function travel(leg) {
-  const L = LEGS[leg]; show('travel'); $('trK').textContent = `${leg + 1}장 · ${L.k}`; $('trT').textContent = L.t; $('trV').textContent = L.v; $('trC').textContent = L.c;
-  $('trMap').setAttribute('aria-label', L.t + ' 경로 지도');
-  const P0 = prog(), doneIds = CH.filter((c, k) => k < leg).map((c) => MAPID[c.ep]);
-  mapLoop((t) => { const z = Math.min(1, t / 1.2), p = Math.max(0, Math.min(1, (t - 1.3) / 3)); PaulMap.draw($('trMap'), { doneLegs: leg, leg, z, p, done: doneIds, now: p >= 1 ? MAPID[CH[leg].ep] : null }); });
-  $('trGo').textContent = `${CH[leg].name}에 도착하기`; $('trGo').onclick = () => { cancelAnimationFrame(loop); play(leg); }; $('trGo').focus();
-}
-function play(i, replay) {
-  const P = prog(); if (!replay && i > P.cur) return;
-  const f = $('frame'); document.querySelectorAll('.scr').forEach((s) => s.classList.remove('on'));
-  cancelAnimationFrame(loop); f.style.display = 'block'; f.dataset.i = i; f.src = `${CH[i].dir}/index.html?embed=1${replay ? '&new=1' : ''}`;
-  f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} };
-}
-window.addEventListener('message', (e) => {
-  const d = e.data; if (!d || !d.paul) return; const i = CH.findIndex((c) => c.ep === d.ep); if (i < 0) return;
-  const P = prog();
-  if (d.paul === 'clear') { P.done[d.ep] = 1; P.cur = Math.max(P.cur, i + 1); put(PK, P); }
-  if (d.paul === 'next') { $('frame').src = 'about:blank'; if (i + 1 < CH.length && CH[i + 1].ready) travel(i + 1); else home(); }
-});
-
-const SRC = (c) => (/^사도/.test(c) ? '사도행전' : /^(1|2)?(코린|테살|티모|로마)/.test(c) ? '바오로가 훗날 쓴 편지' : /^(마태|마르|루카|요한)/.test(c) ? '복음서' : '성경');
-const CITYN = { lystra: '리스트라', derbe: '데르베', antioch: '피시디아 안티오키아', return: '시리아 안티오키아' };
-function notebookData() { const M = get(MK, {}); const H = M.heard || {}, K = M.keep || {}; return CH.map((c) => ({ ep: c.ep, city: CITYN[c.ep], keep: K[c.ep], words: Object.entries(H[c.ep] || {}) })).filter((x) => x.words.length); }
-function notebook() {
-  show('notebook'); const D = notebookData(); const n = D.reduce((a, x) => a + x.words.length, 0);
-  $('nbSub').textContent = n ? `${D.length}개 도시에서 들은 말씀 ${n}개 · 별표는 간직한 말씀이에요.` : '아직 들은 말씀이 없어요. 도시를 걸으며 말씀을 들어 보세요.';
-  const L = $('nbList'); L.innerHTML = '';
-  for (const x of D) { const sec = document.createElement('div'); sec.className = 'nb-city'; const h = document.createElement('h3'); h.textContent = x.city; sec.appendChild(h);
-    for (const [k, [t, full, c, nt]] of x.words) { const w = document.createElement('div'); w.className = 'wc' + (x.keep === k ? ' keep' : ''); if (x.keep === k) { const kp = document.createElement('div'); kp.className = 'kp'; kp.textContent = '★ 간직한 말씀'; w.appendChild(kp); }
-      const b = document.createElement('b'); b.textContent = t; const sp = document.createElement('span'); sp.textContent = full; const sm = document.createElement('small'); sm.textContent = c + ' · ' + SRC(c); w.append(b, sp, sm); if (nt) { const nn = document.createElement('small'); nn.style.cssText = 'display:block;margin-top:4px;color:#5a4a3a'; nn.textContent = '풀이 · ' + nt; w.appendChild(nn); } sec.appendChild(w); }
-    L.appendChild(sec); }
-  $('nbImg').disabled = $('nbPrint').disabled = !n; $('nbMsg').textContent = '';
-}
-function wrapText(g, t, maxW) { const out = []; let line = ''; for (const ch of t) { if (ch === '\n') { out.push(line); line = ''; continue; } const tl = line + ch; if (g.measureText(tl).width > maxW && line) { out.push(line); line = ch.trim() ? ch : ''; } else line = tl; } if (line) out.push(line); return out; }
-async function notebookImage() {
-  const D = notebookData(), W = 1080, PAD = 72, M = get(MK, {}); const c = document.createElement('canvas'); c.width = W; const g = c.getContext('2d');
-  const items = []; let h = 300;
-  const F = { t: "700 34px 'Noto Serif KR', serif", f: "400 30px 'Noto Sans KR', sans-serif", c: "700 24px 'Noto Sans KR', sans-serif", city: "700 40px 'Noto Serif KR', serif" };
-  for (const x of D) { items.push(['city', x.city]); h += 90; for (const [k, [t, full, ci]] of x.words) { g.font = F.f; const lines = wrapText(g, full, W - PAD * 2 - 48); items.push(['w', t, lines, ci, x.keep === k]); h += 60 + lines.length * 46 + 56 + 24; } }
-  h += 120; c.height = h;
-  g.fillStyle = '#efe3c6'; g.fillRect(0, 0, W, h); for (let i = 0; i < 1600; i++) { g.fillStyle = `rgba(120,90,50,${Math.random() * .06})`; g.fillRect(Math.random() * W, Math.random() * h, 3, 3); }
-  g.strokeStyle = '#7a5634'; g.lineWidth = 8; g.strokeRect(20, 20, W - 40, h - 40); g.strokeStyle = '#c9a14e'; g.lineWidth = 2; g.strokeRect(36, 36, W - 72, h - 72);
-  g.textAlign = 'center'; g.fillStyle = '#8a3a2a'; g.font = "700 30px 'Noto Sans KR', sans-serif"; g.fillText('사도행전 13–14장 · 1차 선교 여행', W / 2, 120);
-  g.fillStyle = '#2a2420'; g.font = "700 64px 'Noto Serif KR', serif"; g.fillText('내가 들은 말씀', W / 2, 200); g.font = "400 28px 'Noto Sans KR', sans-serif"; g.fillStyle = '#5a4a3a'; g.fillText(`바오로의 길${M.me && M.me.name ? ' · ' + M.me.name : ''}`, W / 2, 250);
-  let y = 300; g.textAlign = 'left';
-  for (const it of items) {
-    if (it[0] === 'city') { y += 30; g.fillStyle = '#7a5634'; g.font = F.city; g.fillText(it[1], PAD, y + 40); g.fillRect(PAD, y + 56, W - PAD * 2, 3); y += 60; continue; }
-    const [, t, lines, ci, kept] = it, bh = 60 + lines.length * 46 + 56;
-    g.fillStyle = kept ? '#fbf1dc' : '#f7efdc'; g.fillRect(PAD, y, W - PAD * 2, bh); g.strokeStyle = kept ? '#a8423a' : '#c9a14e'; g.lineWidth = kept ? 5 : 3; g.strokeRect(PAD, y, W - PAD * 2, bh);
-    g.fillStyle = '#8a3a2a'; g.font = F.t; g.fillText((kept ? '★ ' : '') + t, PAD + 24, y + 48);
-    g.fillStyle = '#2a2420'; g.font = F.f; lines.forEach((l, i) => g.fillText(l, PAD + 24, y + 98 + i * 46));
-    g.fillStyle = '#7a6a5a'; g.font = F.c; g.fillText(ci + ' · ' + SRC(ci), PAD + 24, y + bh - 22); y += bh + 24;
-  }
-  g.textAlign = 'center'; g.fillStyle = '#7a6a5a'; g.font = "400 24px 'Noto Sans KR', sans-serif"; g.fillText('성경 본문: 한국천주교주교회의 「성경」', W / 2, h - 60);
-  return new Promise((res) => c.toBlob(res, 'image/png'));
-}
-$('nbBack').onclick = home;
-$('nbImg').onclick = async () => {
-  const msg = $('nbMsg'); msg.textContent = '이미지를 만드는 중이에요…';
-  try { await document.fonts.ready; } catch (e) {}
-  const blob = await notebookImage(); const file = new File([blob], '바오로의 길 - 내가 들은 말씀.png', { type: 'image/png' });
-  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: '내가 들은 말씀' }); msg.textContent = '공유 창을 열었어요. 사진첩에 저장하거나 보낼 수 있어요.'; return; } } catch (e) { if (e && e.name === 'AbortError') { msg.textContent = ''; return; } }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); msg.textContent = '이미지를 저장했어요. 다운로드 폴더를 확인해 보세요.';
-};
-$('nbPrint').onclick = () => {
-  const D = notebookData(), P = $('printArea'); P.innerHTML = '';
-  const h = document.createElement('h1'); h.textContent = '바오로의 길 · 내가 들은 말씀'; P.appendChild(h);
-  for (const x of D) { const h2 = document.createElement('h2'); h2.textContent = x.city; P.appendChild(h2); for (const [k, [t, full, c, nt]] of x.words) { const d = document.createElement('div'); d.className = 'pv'; const b = document.createElement('b'); b.textContent = (x.keep === k ? '★ ' : '') + t; const sp = document.createElement('div'); sp.textContent = full; const sm = document.createElement('small'); sm.textContent = c + ' · ' + SRC(c) + (nt ? ' — ' + nt : ''); d.append(b, sp, sm); P.appendChild(d); } }
-  const sm = document.createElement('p'); sm.textContent = '성경 본문: 한국천주교주교회의 「성경」'; P.appendChild(sm);
-  window.print();
-};
-$('cfNo').onclick = home;
-$('cfYes').onclick = () => { CH.forEach((c) => { try { localStorage.removeItem(c.save); } catch (e) {} }); put(PK, { cur: 0, done: {} }); travel(0); };
-home();
-})();
-</script>
+<script src="world-8.js"></script>
+<script src="story/chapters-8.js"></script>
+<script src="frames-8.js"></script>
+<script src="shell-8.js"></script>
 </body>
 </html>
