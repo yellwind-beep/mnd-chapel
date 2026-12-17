@@ -22,6 +22,31 @@ let AC = null; const ac = () => { if (!AC) { try { AC = new (window.AudioContext
 function tone(f, d, type = 'triangle', v = .05, at = 0) { const a = ac(); if (!a) return; const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; const t = a.currentTime + at; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + .02); }
 const sfx = { tap: () => tone(660, .05, 'square', .02), card: () => { tone(784, .12); tone(1046, .16, 'triangle', .05, .1); tone(1318, .22, 'triangle', .04, .2); }, ok: () => { tone(880, .08); tone(1175, .12, 'triangle', .05, .07); }, no: () => tone(220, .12, 'sawtooth', .03) };
 
+
+/* ---------- 배경 소리 ---------- */
+const SND_K = 'paul-story-sound'; let sndOn = get(SND_K, 1) !== 0, AMB = null, ambKind = '', noiseBuf = null;
+const AMB_OF = { road: 'wind', city: 'crowd', agora: 'crowd', rome: 'crowd', theatre: 'mob', room: 'room', upper: 'room', jail2: 'room', workshop: 'work', prison: 'cell', harbor: 'sea', storm: 'storm', beach: 'shore' };
+function noise() { const a = ac(); if (!noiseBuf) { noiseBuf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate); const d = noiseBuf.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = (b + .02 * w) / 1.02; d[i] = w * .5 + b * 3; } } const n = a.createBufferSource(); n.buffer = noiseBuf; n.loop = true; return n; }
+function ambStop() { if (!AMB) return; const a = ac(), A = AMB; AMB = null; try { A.out.gain.setTargetAtTime(0, a.currentTime, .4); } catch (e) {} setTimeout(() => { A.stop.forEach((f) => { try { f(); } catch (e) {} }); }, 1500); }
+function ambStart(kind) {
+  if (!sndOn || !kind) return; const a = ac(); if (!a) return; if (a.state === 'suspended') a.resume();
+  const out = a.createGain(); out.gain.value = 0; out.connect(a.destination); out.gain.setTargetAtTime(1, a.currentTime, .8);
+  const stop = [], iv = (fn, ms) => { const h = setInterval(() => { if (!document.hidden) fn(); }, ms); stop.push(() => clearInterval(h)); };
+  const bed = (f, q, v, type = 'lowpass', lfo = 0) => { const n = noise(), fl = a.createBiquadFilter(), gn = a.createGain(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; gn.gain.value = v; n.connect(fl).connect(gn).connect(out); n.start(); stop.push(() => n.stop()); if (lfo) { const o = a.createOscillator(), og = a.createGain(); o.frequency.value = lfo; og.gain.value = v * .8; o.connect(og).connect(gn.gain); o.start(); stop.push(() => o.stop()); } return gn; };
+  const blip = (f, d, v, type = 'sine', f2) => { const o = a.createOscillator(), gn = a.createGain(), t = a.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); gn.gain.setValueAtTime(v, t); gn.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(gn).connect(out); o.start(t); o.stop(t + d + .05); };
+  const burst = (f, d, v, type = 'bandpass') => { const n = noise(), fl = a.createBiquadFilter(), gn = a.createGain(), t = a.currentTime; fl.type = type; fl.frequency.value = f; gn.gain.setValueAtTime(v, t); gn.gain.exponentialRampToValueAtTime(.0001, t + d); n.connect(fl).connect(gn).connect(out); n.start(t); n.stop(t + d + .05); };
+  if (kind === 'wind') { bed(420, .7, .05, 'lowpass', .12); iv(() => { if (Math.random() < .5) { const f = 2600 + Math.random() * 900; blip(f, .09, .012, 'sine', f * 1.3); setTimeout(() => blip(f * 1.1, .08, .01, 'sine', f * 1.4), 120); } }, 2600); }
+  if (kind === 'crowd' || kind === 'mob') { bed(600, 1.4, kind === 'mob' ? .09 : .035, 'bandpass', .3); bed(250, .7, .03); iv(() => { if (Math.random() < .6) burst(700 + Math.random() * 500, .25, kind === 'mob' ? .05 : .02); }, kind === 'mob' ? 600 : 1400); if (kind === 'mob') iv(() => { for (let i = 0; i < 3; i++) setTimeout(() => burst(480, .35, .07), i * 380); }, 3200); }
+  if (kind === 'room') { bed(180, .5, .015); iv(() => { if (Math.random() < .4) burst(3000, .03, .01, 'highpass'); }, 900); }
+  if (kind === 'work') { bed(200, .5, .015); iv(() => { burst(1800, .05, .02); }, 1100); }
+  if (kind === 'cell') { const o = a.createOscillator(), og = a.createGain(); o.frequency.value = 55; og.gain.value = .02; o.connect(og).connect(out); o.start(); stop.push(() => o.stop()); bed(150, .5, .012); iv(() => { if (Math.random() < .7) blip(1400 + Math.random() * 400, .12, .02, 'sine', 700); }, 2300); }
+  if (kind === 'sea' || kind === 'shore') { bed(500, .6, .06, 'lowpass', .09); iv(() => { if (Math.random() < .35) blip(1700, .25, .01, 'triangle', 1200); }, 3000); if (kind === 'shore') iv(() => { if (Math.random() < .8) burst(2400, .04, .025, 'highpass'); }, 350); }
+  if (kind === 'storm') { bed(320, .8, .13, 'lowpass', .2); bed(1400, .6, .03, 'highpass'); iv(() => { if (Math.random() < .3) { burst(120, 2.2, .18, 'lowpass'); } }, 5000); }
+  AMB = { out, stop };
+}
+function ambFor(bg) { const k = AMB_OF[bg] || ''; if (k === ambKind && AMB) return; ambKind = k; ambStop(); ambStart(k); }
+function sndBtn() { const b = $('snd'); b.textContent = sndOn ? '소리 끄기' : '소리 켜기'; b.setAttribute('aria-pressed', sndOn ? 'true' : 'false'); }
+
 /* ---------- 그림: 사람 ---------- */
 const sc = $('scene'), g = sc.getContext('2d'); g.imageSmoothingEnabled = false;
 const W = 192, H = 108;
@@ -124,16 +149,19 @@ let shake = 0;
 
 /* ---------- 장면 상태 ---------- */
 let cur = { bg: 'road', t: 'day', fx: null, cast: [], place: '' }, speaking = null;
-function setScene(s) { cur = { bg: s.bg || cur.bg, t: s.t || cur.t, fx: s.fx === undefined ? null : s.fx, cast: (s.cast || []).map((c, i) => ({ id: c[0], x: c[1], tx: c[1], x0: c[1] + (c[1] < 96 ? -14 - i * 3 : 14 + i * 3), t0: performance.now() + i * 60, pose: c[2] || 'stand', dir: c[3] || 1 })), place: s.place || cur.place }; $('place').textContent = cur.place; $('place').style.display = cur.place ? 'block' : 'none'; if (s.quake) { shake = 1.4; tone(70, .6, 'sawtooth', .06); } }
+function setScene(s) { cur = { bg: s.bg || cur.bg, t: s.t || cur.t, fx: s.fx === undefined ? null : s.fx, cast: (s.cast || []).map((c, i) => ({ id: c[0], x: c[1], tx: c[1], x0: c[1] + (c[1] < 96 ? -14 - i * 3 : 14 + i * 3), t0: performance.now() + i * 60, pose: c[2] || 'stand', dir: c[3] || 1 })), place: s.place || cur.place }; $('place').textContent = cur.place; $('place').style.display = cur.place ? 'block' : 'none'; if (AC || sndOn) ambFor(cur.bg); if (s.quake) { shake = 1.4; tone(70, .6, 'sawtooth', .06); } }
 const T0 = performance.now();
 function draw() {
   const tt = RM ? 0 : (performance.now() - T0) / 1000;
-  g.save(); g.translate(-16, -6); if (shake > 0 && !RM) { g.translate(Math.round((Math.random() - .5) * 4 * shake), Math.round((Math.random() - .5) * 3 * shake)); shake -= 1 / 60; }
-  (BG[cur.bg] || BG.road).call({}, cur.t, tt);
-  const order = cur.cast.slice().sort((a, b) => (a.y || 0) - (b.y || 0));
+  if (WK) walkTick();
+  g.save(); g.translate(WK ? -Math.round(WK.cam) : -16, -6); if (shake > 0 && !RM) { g.translate(Math.round((Math.random() - .5) * 4 * shake), Math.round((Math.random() - .5) * 3 * shake)); shake -= 1 / 60; }
+  if (WK) { for (let k = 0; k * W < WK.w + 32; k++) { g.save(); g.translate(k * W, 0); (BG[cur.bg] || BG.road).call({}, cur.t, tt); g.restore(); } walkDraw(tt); }
+  else (BG[cur.bg] || BG.road).call({}, cur.t, tt);
+  const order = WK ? [] : cur.cast.slice().sort((a, b) => (a.y || 0) - (b.y || 0));
   const now = performance.now();
   for (const c of order) { let x = c.x, walk = 0; if (c.x0 !== undefined && !RM) { const k = Math.min(1, Math.max(0, (now - c.t0) / (c.dur || 500))); x = c.x0 + (c.tx - c.x0) * (1 - Math.pow(1 - k, 2)); if (k < 1) walk = Math.floor(now / 120) % 2; else c.x0 = undefined; }
     const bob = speaking === c.id && !RM ? (Math.floor(tt * 4) % 2) : walk; person(x, c.y || 96, specOf(c.id), c.pose, c.dir, bob); }
+  if (WK) { g.restore(); g.save(); g.translate(-16, -6); }
   effect(cur.fx, tt);
   if (cur.t === 'night' && cur.bg !== 'prison') { g.fillStyle = 'rgba(10,20,50,.22)'; g.fillRect(0, 0, W, H); }
   g.restore();
@@ -153,9 +181,9 @@ function show(id, text) {
 function finish() { if (!typing) return; txt.textContent = typing.full; typing.done = true; hint.textContent = '화면을 누르면 다음 ▸'; guardT = performance.now(); }
 function advance() { if (!typing) return; if (!typing.done) { finish(); return; } if (performance.now() - guardT < 180) return; typing = null; hint.textContent = ''; sfx.tap(); const r = waitRes; waitRes = null; if (r) r(); }
 setInterval(() => { if (typing && !typing.done) { typing.i += 2; txt.textContent = typing.full.slice(0, typing.i); if (typing.i >= typing.full.length) finish(); } }, 33);
-$('dlg').addEventListener('click', (e) => { if (e.target.closest('button')) return; advance(); });
-sc.addEventListener('click', advance);
-document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !$('ovl').classList.contains('show') && !chs.children.length) { e.preventDefault(); advance(); } });
+$('dlg').addEventListener('click', (e) => { if (e.target.closest('button') || (WK && !WK.busy)) return; advance(); });
+sc.addEventListener('click', (e) => { if (WK) { walkTap(e); return; } advance(); });
+document.addEventListener('keydown', (e) => { if (WK && !WK.busy) return; if ((e.key === 'Enter' || e.key === ' ') && !$('ovl').classList.contains('show') && !chs.children.length) { e.preventDefault(); advance(); } });
 document.addEventListener('click', (e) => { if (performance.now() - guardT < 380 && e.target.closest && e.target.closest('#chs button, #box button')) { e.stopPropagation(); e.preventDefault(); } }, true);
 
 function choose(q, opts) {
@@ -165,6 +193,18 @@ function choose(q, opts) {
 function overlay(build) { return new Promise((res) => { const box = $('box'); box.innerHTML = ''; build(box, (v) => { $('ovl').classList.remove('show'); res(v); }); $('ovl').classList.add('show'); guardT = performance.now(); }); }
 const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; };
 
+
+/* 긴 문장은 두 쪽으로 나누어 보여 주기 */
+let lastLine = '';
+function pages(t) {
+  if (t.length <= 105) return [t];
+  const parts = t.match(/[^.!?。]+[.!?。]+["”’)]*\s*(\([^)]*\))?\s*|.+$/g) || [t]; const out = []; let cur2 = '';
+  for (const p of parts) { if ((cur2 + p).length > 105 && cur2) { out.push(cur2.trim()); cur2 = p; } else cur2 += p; }
+  if (cur2.trim()) out.push(cur2.trim());
+  return out;
+}
+const normV = (x) => x.replace(/\([^)]*\)/g, '').replace(/[\s“”‘’"'…\.,]/g, '');
+
 /* ---------- 말씀 카드 ---------- */
 function heardSave(k) { const M2 = get(MK, {}); M2.heard = M2.heard || {}; M2.heard[ID] = M2.heard[ID] || {}; M2.heard[ID][k] = C.words[k]; put(MK, M2); }
 function verseCard(k) {
@@ -172,7 +212,9 @@ function verseCard(k) {
   return overlay((box, close) => {
     box.appendChild(el('div', 'kick', '말씀을 들었어요'));
     box.appendChild(el('h2', '', t));
-    const c = el('div', 'card'); c.appendChild(el('p', '', full)); c.appendChild(el('small', '', cite)); if (note) c.appendChild(el('div', 'nt', note)); box.appendChild(c);
+    const heardNow = lastLine && normV(full).includes(normV(lastLine).slice(0, 24));
+    const c = el('div', 'card'); const fp = el('p', '', full); c.appendChild(fp); c.appendChild(el('small', '', cite)); if (note) c.appendChild(el('div', 'nt', note)); box.appendChild(c);
+    if (heardNow && note) { fp.style.display = 'none'; const sb = el('button', 'btn ghost', '본문 다시 보기'); sb.style.minHeight = '40px'; sb.onclick = () => { fp.style.display = ''; sb.remove(); }; c.insertBefore(sb, c.firstChild.nextSibling); }
     const b = el('button', 'btn', '마음에 담기'); b.onclick = () => close(); box.appendChild(b); setTimeout(() => b.focus(), 50);
   });
 }
@@ -223,11 +265,85 @@ function play(p) {
   });
 }
 
+
+/* ---------- 걸어 다니기 (옆으로 넓은 장면) ---------- */
+let WK = null, walkLast = 0;
+const OBJ = {
+  altar(x, y) { px('#8a7a6a', x - 7, y - 12, 14, 12); px('#b8a88e', x - 8, y - 14, 16, 3); px('#6a5a4a', x - 5, y - 9, 10, 1); px('#6a5a4a', x - 5, y - 6, 8, 1); },
+  statue(x, y) { px('#9a9a9a', x - 5, y - 4, 10, 4); px('#e8e0cc', x - 3, y - 18, 6, 14); px('#e8e0cc', x - 2, y - 22, 4, 4); px('#c9c0aa', x + 1, y - 18, 2, 14); },
+  scrolls(x, y) { px('#7a5a3a', x - 6, y - 10, 12, 10); for (let i = 0; i < 4; i++) { px('#efe4cf', x - 5 + i * 3, y - 13, 2, 3); } px('#e2b65c', x - 6, y - 10, 12, 1); },
+  fire(x, y, t) { px('#4a3020', x - 6, y - 2, 12, 2); px('#f7a24a', x - 3, y - 7, 6, 5); px(Math.sin(t * 14) > 0 ? '#f7d27a' : '#fff1b0', x - 1, y - 10, 3, 4); },
+  wood(x, y) { px('#6a4a2a', x - 6, y - 3, 12, 2); px('#8a5a32', x - 5, y - 5, 10, 2); px('#5a3a22', x - 4, y - 1, 9, 1); },
+  well(x, y) { px('#8a7a62', x - 7, y - 8, 14, 8); px('#a89a7e', x - 7, y - 9, 14, 2); px('#3a2a1a', x - 6, y - 18, 1, 10); px('#3a2a1a', x + 5, y - 18, 1, 10); px('#5a3a22', x - 7, y - 19, 14, 2); },
+  tent(x, y) { g.fillStyle = '#3a3430'; g.beginPath(); g.moveTo(x - 12, y); g.lineTo(x, y - 18); g.lineTo(x + 12, y); g.fill(); px('#1a1410', x - 2, y - 7, 4, 7); },
+  sign(x, y) { px('#5a3a22', x, y - 14, 2, 14); px('#c9a46b', x - 5, y - 16, 12, 6); px('#e2b65c', x + 3, y - 14, 3, 2); }
+};
+function walkDraw(tt) {
+  const now = performance.now();
+  const list = WK.people.map((p) => ({ p, y: 96 })).concat([{ me: 1, y: 97 }]);
+  for (const o of list) {
+    if (o.me) { const m = WK.me; person(m.x, 97, specOf('me'), 'stand', m.dir, m.moving ? Math.floor(now / 110) % 2 : 0); continue; }
+    const p = o.p;
+    if (p.obj) (OBJ[p.obj] || OBJ.sign)(p.x, 96, tt); else person(p.x, 96, specOf(p.id), p.pose || 'stand', p.dir || (WK.me.x < p.x ? -1 : 1), speaking === p.id && !RM ? Math.floor(tt * 4) % 2 : 0);
+    const near = WK.near === p;
+    if (!p.done && p.need !== false) { const by = 72 + Math.round(Math.sin(tt * 4 + p.x) * 1.5) - (p.obj ? 6 : 0); px('#1f2a30', p.x - 3, by - 1, 7, 9); px('#ffe2a8', p.x - 2, by, 5, 7); px('#1f2a30', p.x, by + 1, 1, 3); px('#1f2a30', p.x, by + 5, 1, 1); }
+    else if (near) { px('#1f2a30', p.x - 4, 70, 9, 5); px('#f4ecdd', p.x - 3, 71, 7, 3); }
+  }
+  if (WK.ok()) { const ax = WK.w - 10, b = Math.round(Math.sin(tt * 5) * 2); px('#1f2a30', ax - 6 + b, 60, 12, 9); px('#e2b65c', ax - 5 + b, 61, 6, 7); px('#e2b65c', ax + 1 + b, 62, 2, 5); px('#e2b65c', ax + 3 + b, 63, 1, 3); }
+}
+function walkTick() {
+  const now = performance.now(), dt = Math.min(.05, (now - (walkLast || now)) / 1000); walkLast = now;
+  const m = WK.me; let v = 0;
+  if (!WK.busy) { if (WK.hold) v = WK.hold; else if (WK.target !== null) { const d = WK.target - m.x; if (Math.abs(d) < 1.5) { WK.target = null; if (WK.goTalk) { const p = WK.goTalk; WK.goTalk = null; talkTo(p); } } else v = Math.sign(d); } }
+  m.moving = !!v; if (v) { m.dir = v; m.x = Math.max(8, Math.min(WK.w - 6, m.x + v * 46 * dt)); }
+  WK.cam = Math.max(0, Math.min(WK.w - 160, m.x - 80));
+  let best = null, bd = 16; for (const p of WK.people) { const d = Math.abs(p.x - m.x); if (d < bd) { bd = d; best = p; } }
+  if (best !== WK.near) { WK.near = best; walkUI(); }
+  if (WK.ok() && m.x >= WK.w - 12 && !WK.busy) { const r = WK.res; WK = null; r(); }
+}
+function walkUI() {
+  if (!WK || WK.busy) return;
+  speaking = null; $('por').style.display = 'none'; who.className = 'narr'; who.textContent = WK.title || '둘러보기';
+  const left = WK.people.filter((p) => !p.done && p.need !== false).length;
+  txt.className = ''; txt.textContent = WK.ok() ? (WK.doneHint || '오른쪽 끝 화살표로 가면 다음 장면으로 넘어가요.') : `${WK.hint || '사람들에게 다가가 말을 걸어 보세요.'} (남은 사람 ${left})`;
+  hint.textContent = '화면을 누른 곳으로 걸어가요';
+  chs.innerHTML = ''; const row = el('div', ''); row.style.cssText = 'display:flex;gap:8px';
+  const mk = (label, dirv) => { const b = el('button', 'ch', label); b.style.cssText = 'flex:none;width:64px;text-align:center;font-size:20px'; b.setAttribute('aria-label', dirv < 0 ? '왼쪽으로 걷기' : '오른쪽으로 걷기'); const on = (e) => { e.preventDefault(); WK && (WK.hold = dirv, WK.target = null); }, off = () => { if (WK) WK.hold = 0; }; b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); return b; };
+  const t = el('button', 'ch', WK.near ? `말 걸기 · ${WK.near.obj ? WK.near.n : nameOf(WK.near.id)}` : '가까이 가서 말 걸기'); t.style.flex = '1'; t.style.textAlign = 'center'; t.disabled = !WK.near; if (!WK.near) t.style.opacity = '.5';
+  t.onclick = () => { if (WK && WK.near) talkTo(WK.near); };
+  row.append(mk('◀', -1), t, mk('▶', 1)); chs.appendChild(row);
+  if (WK.ok()) { const n = el('button', 'btn ghost', '다음 장면으로 ▸'); n.onclick = () => { if (WK) { WK.target = WK.w - 8; WK.goTalk = null; } }; chs.appendChild(n); }
+}
+async function talkTo(p) {
+  if (!WK || WK.busy) return; WK.busy = true; WK.hold = 0; WK.target = null; WK.me.dir = p.x > WK.me.x ? 1 : -1;
+  const lines = p.done && p.again ? p.again : p.lines;
+  for (const l of lines) await runStep(l);
+  p.done = true; if (WK) { WK.busy = false; walkUI(); }
+}
+function walkStep(st) {
+  const w = st.walk, prev = cur; setScene({ bg: w.bg, t: w.t, place: w.place, fx: w.fx === undefined ? null : w.fx, cast: [] });
+  return new Promise((res0) => {
+    const res = () => { if (w.keep) return res0(); cur = prev; $('place').textContent = cur.place || ''; res0(); };
+    WK = { w: w.w || 384, cam: 0, me: { x: w.start || 20, dir: 1, moving: false }, people: w.people.map((p) => Object.assign({}, p)), hold: 0, target: null, busy: false, near: null, res, title: w.title, hint: w.hint, doneHint: w.doneHint };
+    WK.ok = () => WK.people.filter((p) => p.need !== false).every((p) => p.done);
+    walkLast = 0; walkUI();
+  });
+}
+function walkTap(e) {
+  if (!WK || WK.busy) return false;
+  const r = sc.getBoundingClientRect(), lx = (e.clientX - r.left) / r.width * 160, wxp = WK.cam + lx;
+  const p = WK.people.find((q) => Math.abs(q.x - wxp) < 10);
+  if (p) { WK.goTalk = p; WK.target = Math.max(8, Math.min(WK.w - 6, p.x + (WK.me.x < p.x ? -12 : 12))); } else { WK.goTalk = null; WK.target = Math.max(8, Math.min(WK.w - 6, wxp)); }
+  return true;
+}
+document.addEventListener('keydown', (e) => { if (!WK || WK.busy) return; if (e.key === 'ArrowLeft') { WK.hold = -1; e.preventDefault(); } if (e.key === 'ArrowRight') { WK.hold = 1; e.preventDefault(); } if ((e.key === 'Enter' || e.key === ' ') && WK.near) { e.preventDefault(); talkTo(WK.near); } });
+document.addEventListener('keyup', (e) => { if (WK && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) WK.hold = 0; });
+
 /* ---------- 진행 ---------- */
 const SEQ = C.seq;
 function choiceVal(key) { if (key.includes('.')) { const [, k] = key.split('.'); const M2 = get(MK, {}); return (M2.choices || {})[k]; } return S.ch[key]; }
 async function runStep(st) {
-  if (Array.isArray(st)) { await show(st[0], st[1]); return; }
+  if (Array.isArray(st)) { for (const part of pages(fill(st[1]))) await show(st[0], part); lastLine = fill(st[1]); return; }
   if (st.bg || st.cast) { setScene(st); return; }
   if (st.fx !== undefined && Object.keys(st).length === 1) { cur.fx = st.fx; return; }
   if (st.add || st.pose || st.drop || st.quake) {
@@ -240,13 +356,14 @@ async function runStep(st) {
   if (st.verse) { await verseCard(st.verse); return; }
   if (st.choice) { const i = await choose(st.q, st.o); S.ch[st.choice] = i; const M2 = get(MK, {}); M2.choices = M2.choices || {}; M2.choices[st.choice] = i; put(MK, M2); save(); for (const l of (st.o[i][1] || [])) await runStep(l); return; }
   if (st.if) { const [k, v] = st.if.split('='); const val = choiceVal(k); const hit = String(val) === v; for (const l of (hit ? st.then : st.else) || []) await runStep(l); return; }
+  if (st.walk) { await walkStep(st); return; }
   if (st.play) { const good = await play(st); for (const l of ((good ? st.win : st.lose) || [])) await runStep(l); return; }
 }
 async function run() {
   // 이어 하기: 마지막 장면부터
   let i = S.sc || 0; if (i > SEQ.length) i = 0;
-  for (let k = i; k >= 0; k--) { const s = SEQ[k]; if (s && !Array.isArray(s) && (s.bg || s.cast)) { setScene(s); i = k + 1; break; } }
-  for (; i < SEQ.length; i++) { const s = SEQ[i]; if (s && !Array.isArray(s) && (s.bg || s.cast)) { S.sc = i; save(); } await runStep(s); }
+  for (let k = i; k >= 0; k--) { const s = SEQ[k]; if (s && !Array.isArray(s) && (s.bg || s.cast)) { setScene(s); i = k + 1; break; } if (s && s.walk) { i = k; break; } }
+  for (; i < SEQ.length; i++) { const s = SEQ[i]; if (s && !Array.isArray(s) && (s.bg || s.cast || s.walk)) { S.sc = i; save(); } await runStep(s); }
   S.done = 1; save(); ending();
 }
 function ending() {
@@ -262,6 +379,11 @@ function ending() {
     const b = el('button', 'btn', EMBED ? '오늘로 돌아가기' : '처음부터 다시 보기'); b.onclick = () => { if (EMBED) parent.postMessage({ paul: 'next', ep: ID }, '*'); else { put(SK, null); location.reload(); } }; box.appendChild(b);
   });
 }
-window.__story = { advance, get typing() { return typing; }, S, C };
+window.__story = { advance, get typing() { return typing; }, S, C, get walk() { return WK; }, talk: (p) => talkTo(p), exit: () => { if (WK) { WK.people.forEach((p) => p.done = true); WK.me.x = WK.w - 8; } } };
+$('snd').onclick = (e) => { e.stopPropagation(); sndOn = !sndOn; put(SND_K, sndOn ? 1 : 0); sndBtn(); if (sndOn) { ambKind = ''; ambFor(cur.bg); } else ambStop(); };
+sndBtn();
+const wake = () => { const a = ac(); if (a && a.state === 'suspended') a.resume(); if (sndOn && !AMB) { ambKind = ''; ambFor(cur.bg); } };
+document.addEventListener('pointerdown', wake); document.addEventListener('keydown', wake);
+document.addEventListener('visibilitychange', () => { const a = AC; if (!a) return; if (document.hidden) a.suspend(); else a.resume(); });
 draw(); run();
 })();
