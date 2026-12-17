@@ -40,7 +40,7 @@ function home() {
   const visited = [...new Set(CH.filter((c) => P.done[c.ep]).flatMap((c) => c.route.map((r) => r.replace('~', ''))))];
   const past = CH.filter((c) => P.done[c.ep]).map((c) => c.route);
   const next = CH.findIndex((c) => !P.done[c.ep]);
-  mapLoop((t) => PaulWorld.draw($('homeMap'), { t, past, visited, now: next >= 0 ? lastCity(CH[next]) : 'rome', cities: ['jerusalem', 'damascus', 'antioch', 'lystra', 'philippi', 'athens', 'corinth', 'ephesus', 'caesarea', 'malta', 'rome'] }));
+  mapLoop((t) => PaulWorld.draw($('homeMap'), { t, past, visited, now: next >= 0 ? lastCity(CH[next]) : 'rome', cities: ['jerusalem', 'damascus', 'antioch', 'lystra', 'philippi', 'athens', 'corinth', 'ephesus', 'caesarea', 'malta', 'rome'], labels: ['jerusalem', 'antioch', 'ephesus', 'athens', 'philippi', 'malta', 'rome'] }));
   const fr = $('friends'); fr.innerHTML = ''; for (const f of Object.values(FRIENDS)) { const s = el('span', '', `${f.n} · ${f.about}`); s.style.borderColor = f.c; fr.appendChild(s); }
   $('who').textContent = M.me ? `동행자 · ${M.me.name}` + (doneN ? ` · ${N}장 가운데 ${doneN}장을 걸었어요` : '') : '';
   const mb = $('mainBtns'); mb.innerHTML = '';
@@ -157,6 +157,7 @@ async function after(i) {
   friendMsg(fid, ['좋다. 다음에 만나면 어땠는지 물어볼게', '오 멋있다. 나도 따라 해 볼까', '응원할게. 우리 같이 하자'][(i + j) % 3]);
   await sleep(400);
   const nx = i + 1 < N ? CH[i + 1] : null;
+  if (!nx) { await sleep(600); bub('sys', '사도행전은 끝맺음 없이 열린 채로 끝나요. 이 단톡방도, 바오로의 길도 이제 당신이 이어 가요.'); await sleep(500); friendMsg('yerin', '[예린] 이번 주일에 같이 미사 갈 사람?'); await sleep(500); friendMsg('hajun', '[하준] 나 휴가 마지막 날이라 갈 수 있어!'); await sleep(400); }
   const k2 = await opts(nx ? [[`다음 길로 · ${i + 2}장 ${nx.name}`, nx.cite], '처음 화면으로'] : [['여정을 마치며 · 말씀 수첩 보기', '내가 들은 말씀과 다짐을 모아 봐요'], '처음 화면으로']);
   if (k2 === 1) return home();
   if (nx) begin(i + 1); else notebook();

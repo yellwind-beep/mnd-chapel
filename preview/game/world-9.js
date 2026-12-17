@@ -74,7 +74,7 @@ const PaulWorld = (() => {
     const placed = [];
     for (const id of shown) { const c = C[id]; if (!c) continue; let [x, y] = P(c[1], c[2]); x *= S; y *= S; if (x < 0 || y < 0 || x > W || y > H) continue;
       const imp = id === o.now || route.length && (id === route[route.length - 1].replace('~', '') || id === route[0].replace('~', ''));
-      if (!imp && shown.size > 9 && !visited.has(id)) continue;
+      if (!imp && shown.size > 9 && !visited.has(id) && !(o.labels || []).includes(id)) continue;
       const tw = out.measureText(c[0]).width; let lx = x + 7, ly = y - 8; if (lx + tw > W - 4) lx = x - 7 - tw; if (ly < 10) ly = y + 10;
       if (placed.some(([a, b, w]) => Math.abs(ly - b) < 14 && lx < a + w && lx + tw > a)) { ly += 14; if (placed.some(([a, b, w]) => Math.abs(ly - b) < 14 && lx < a + w && lx + tw > a)) continue; }
       placed.push([lx, ly, tw]);
