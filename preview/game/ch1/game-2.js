@@ -416,6 +416,7 @@ function interact(o) {
       else if (sel === 'trade') await barter();
       else if (sel.startsWith('econ:')) await ECON.act(sel, o, pid);
       else if (sel === 'museum') await museumFlow();
+      else if (await ECON.talk(o, pid)) {}
       else await TALK[o.id](o);
       const tk = gs.step + ':' + pid; if (PEOPLE[pid] && gs.met[pid] && !gs.talked[tk] && gs.step !== 'arrive') { gs.talked[tk] = 1; if (Object.keys(gs.talked).filter((k) => k.endsWith(':' + pid)).length > 1) affUp(pid, 1); }
     }
@@ -890,7 +891,7 @@ const NO_PICKS = true;
 const nmOf = (k) => (PEOPLE[k] ? PEOPLE[k][0] : E[k] ? E[k].name : k);
 const ECON = {
   css: false,
-  init() { if (!gs) return; gs.heard = gs.heard || {}; gs.asked = gs.asked || {}; },
+  init() { if (!gs) return; gs.heard = gs.heard || {}; gs.asked = gs.asked || {}; if (LR.doneQ && gs.q && !gs.f.doneQ) { gs.f.doneQ = 1; Object.assign(gs.q, LR.doneQ); } },
   heard() { return Object.keys((gs && gs.heard) || {}).length; },
   total() { return Object.keys(LR.ask).length; },
   solved() { return Object.keys(LR.ask).filter((k) => gs.asked[k] === 2).length; },
@@ -899,7 +900,7 @@ const ECON = {
     if (!quiet) { toast(`들은 말씀 +1 · 「${t}」 ${c}`, 3.2); tone(784, .07, 'triangle', .04); tone(1175, .1, 'triangle', .04, .08); if (P0) spark(P0.px + 8, P0.py, 10, '#f7d27a'); }
     hud();
   },
-  pending() { this.init(); return Object.keys(LR.ask).filter((k) => gs.asked[k] !== 2 && E[k] && E[k].vis && (!LR.ask[k].need || gs.heard[LR.ask[k].ans])); },
+  pending() { this.init(); const ex = (LR.extra || []).filter((x) => x.when(gs) && E[x.id] && E[x.id].vis).map((x) => x.id); return ex.concat(Object.keys(LR.ask).filter((k) => gs.asked[k] !== 2 && E[k] && E[k].vis && (!LR.ask[k].need || gs.heard[LR.ask[k].ans]))); },
   next() {
     this.init(); const p = this.pending();
     if (p.length) { const near = p.map((k) => E[k]).sort((a, b) => dist(P0, a) - dist(P0, b))[0]; return `머리 위에 두루마리가 뜬 ${nmOf(near.id)}에게 말 걸기`; }
@@ -923,6 +924,7 @@ const ECON = {
     if (LR.teach && LR.teach[pid]) this.learn(LR.teach[pid]);
     const a = LR.ask[pid]; if (a && gs.asked[pid] !== 2 && (!a.need || gs.heard[a.ans])) o.unshift(['econ:ask', '고민 들어 주기']);
   },
+  async talk(o, pid) { if (!gs || gs.step !== 'free' || gs.f.dinner || gs.f.meal || !LR.talk || !LR.talk[pid]) return false; await say(o, LR.talk[pid]); return true; },
   async act(sel, o, pid) { if (sel === 'econ:ask') return this.askFlow(o, pid); },
   pickWord(title, sub) {
     return overlay((box, close) => {
@@ -935,7 +937,7 @@ const ECON = {
   async askFlow(o, pid) {
     const a = LR.ask[pid]; this.init();
     if (!gs.asked[pid]) { gs.asked[pid] = 1; }
-    await say(o, a.q); hideDlg();
+    window.__askPid = pid; await say(o, a.q); hideDlg();
     let tries = 0;
     for (;;) {
       const k = await this.pickWord(`${nmOf(pid)}에게 어떤 말씀을 건넬까요?`, `“${a.q.length > 46 ? a.q.slice(0, 44) + '…' : a.q}”`);
