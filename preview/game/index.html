@@ -171,6 +171,7 @@ window.addEventListener('message', (e) => {
   if (d.paul === 'next') { $('frame').src = 'about:blank'; if (i + 1 < CH.length && CH[i + 1].ready) travel(i + 1); else home(); }
 });
 
+const SRC = (c) => (/^사도/.test(c) ? '사도행전' : /^(1|2)?(코린|테살|티모|로마)/.test(c) ? '바오로가 훗날 쓴 편지' : /^(마태|마르|루카|요한)/.test(c) ? '복음서' : '성경');
 const CITYN = { lystra: '리스트라', derbe: '데르베', antioch: '피시디아 안티오키아', return: '시리아 안티오키아' };
 function notebookData() { const M = get(MK, {}); const H = M.heard || {}, K = M.keep || {}; return CH.map((c) => ({ ep: c.ep, city: CITYN[c.ep], keep: K[c.ep], words: Object.entries(H[c.ep] || {}) })).filter((x) => x.words.length); }
 function notebook() {
@@ -178,8 +179,8 @@ function notebook() {
   $('nbSub').textContent = n ? `${D.length}개 도시에서 들은 말씀 ${n}개 · 별표는 간직한 말씀이에요.` : '아직 들은 말씀이 없어요. 도시를 걸으며 말씀을 들어 보세요.';
   const L = $('nbList'); L.innerHTML = '';
   for (const x of D) { const sec = document.createElement('div'); sec.className = 'nb-city'; const h = document.createElement('h3'); h.textContent = x.city; sec.appendChild(h);
-    for (const [k, [t, full, c]] of x.words) { const w = document.createElement('div'); w.className = 'wc' + (x.keep === k ? ' keep' : ''); if (x.keep === k) { const kp = document.createElement('div'); kp.className = 'kp'; kp.textContent = '★ 간직한 말씀'; w.appendChild(kp); }
-      const b = document.createElement('b'); b.textContent = t; const sp = document.createElement('span'); sp.textContent = full; const sm = document.createElement('small'); sm.textContent = c; w.append(b, sp, sm); sec.appendChild(w); }
+    for (const [k, [t, full, c, nt]] of x.words) { const w = document.createElement('div'); w.className = 'wc' + (x.keep === k ? ' keep' : ''); if (x.keep === k) { const kp = document.createElement('div'); kp.className = 'kp'; kp.textContent = '★ 간직한 말씀'; w.appendChild(kp); }
+      const b = document.createElement('b'); b.textContent = t; const sp = document.createElement('span'); sp.textContent = full; const sm = document.createElement('small'); sm.textContent = c + ' · ' + SRC(c); w.append(b, sp, sm); if (nt) { const nn = document.createElement('small'); nn.style.cssText = 'display:block;margin-top:4px;color:#5a4a3a'; nn.textContent = '풀이 · ' + nt; w.appendChild(nn); } sec.appendChild(w); }
     L.appendChild(sec); }
   $('nbImg').disabled = $('nbPrint').disabled = !n; $('nbMsg').textContent = '';
 }
@@ -201,7 +202,7 @@ async function notebookImage() {
     g.fillStyle = kept ? '#fbf1dc' : '#f7efdc'; g.fillRect(PAD, y, W - PAD * 2, bh); g.strokeStyle = kept ? '#a8423a' : '#c9a14e'; g.lineWidth = kept ? 5 : 3; g.strokeRect(PAD, y, W - PAD * 2, bh);
     g.fillStyle = '#8a3a2a'; g.font = F.t; g.fillText((kept ? '★ ' : '') + t, PAD + 24, y + 48);
     g.fillStyle = '#2a2420'; g.font = F.f; lines.forEach((l, i) => g.fillText(l, PAD + 24, y + 98 + i * 46));
-    g.fillStyle = '#7a6a5a'; g.font = F.c; g.fillText(ci, PAD + 24, y + bh - 22); y += bh + 24;
+    g.fillStyle = '#7a6a5a'; g.font = F.c; g.fillText(ci + ' · ' + SRC(ci), PAD + 24, y + bh - 22); y += bh + 24;
   }
   g.textAlign = 'center'; g.fillStyle = '#7a6a5a'; g.font = "400 24px 'Noto Sans KR', sans-serif"; g.fillText('성경 본문: 한국천주교주교회의 「성경」', W / 2, h - 60);
   return new Promise((res) => c.toBlob(res, 'image/png'));
@@ -217,7 +218,7 @@ $('nbImg').onclick = async () => {
 $('nbPrint').onclick = () => {
   const D = notebookData(), P = $('printArea'); P.innerHTML = '';
   const h = document.createElement('h1'); h.textContent = '바오로의 길 · 내가 들은 말씀'; P.appendChild(h);
-  for (const x of D) { const h2 = document.createElement('h2'); h2.textContent = x.city; P.appendChild(h2); for (const [k, [t, full, c]] of x.words) { const d = document.createElement('div'); d.className = 'pv'; const b = document.createElement('b'); b.textContent = (x.keep === k ? '★ ' : '') + t; const sp = document.createElement('div'); sp.textContent = full; const sm = document.createElement('small'); sm.textContent = c; d.append(b, sp, sm); P.appendChild(d); } }
+  for (const x of D) { const h2 = document.createElement('h2'); h2.textContent = x.city; P.appendChild(h2); for (const [k, [t, full, c, nt]] of x.words) { const d = document.createElement('div'); d.className = 'pv'; const b = document.createElement('b'); b.textContent = (x.keep === k ? '★ ' : '') + t; const sp = document.createElement('div'); sp.textContent = full; const sm = document.createElement('small'); sm.textContent = c + ' · ' + SRC(c) + (nt ? ' — ' + nt : ''); d.append(b, sp, sm); P.appendChild(d); } }
   const sm = document.createElement('p'); sm.textContent = '성경 본문: 한국천주교주교회의 「성경」'; P.appendChild(sm);
   window.print();
 };

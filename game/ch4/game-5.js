@@ -236,7 +236,7 @@ let typing = null, dlgResolve = null, dlgMode = null;
 function showDlg(who, text, opts = {}) {
   dlg.classList.add('show'); dch.innerHTML = ''; dnext.hidden = true;
   const isN = !who; dtext.className = isN ? 'narr' : '';
-  dname.textContent = who ? (who === 'me' ? myName() : who.name) : (opts.title || '');
+  dname.textContent = who ? (who === 'me' ? myName() : who.name) : (opts.title || ''); if (typeof ECON !== 'undefined' && ECON.nameTag) ECON.nameTag(who);
   por.style.display = who ? 'block' : 'none';
   if (who) { ART.face(who === 'me' ? P0.sp : who.sp, opts.ex || 'n', por); por.classList.remove('shake'); if (opts.ex === 'surprise' || opts.ex === 'angry') { void por.offsetWidth; por.classList.add('shake'); } }
   if (opts.tag) { dtag.hidden = false; dtag.textContent = opts.tag; dtag.className = opts.tag === '끊는 지점' ? 'cut' : ''; } else dtag.hidden = true;
@@ -807,15 +807,19 @@ function useItem(k) {
 function setWear(k) { const sl = IT[k].slot; gs.wear = gs.wear || {}; gs.wear[sl] = gs.wear[sl] === k ? null : k; buildMe(); if (gs.step !== 'free' || !(gs.f.zeus === 2 && !gs.side.kidW)) P0.sp = SPEC.me; spark(P0.px + 8, P0.py, 10, '#f7d27a'); tone(880, .06, 'triangle', .04); }
 /* 날마다: 첫 방문 선물 */
 function dailyCheck() { const M = meta(); if (M.lastDay !== dayKey()) { M.lastDay = dayKey(); saveMeta(M); if (gs) gs.daily = 1; } }
-function updDaily() { if (!gs || gs.step !== 'free' || gs.daily !== 1 || busy()) return; gs.daily = 2; invAdd('cake', 1, true); gs.letters = gs.letters || []; gs.letters.push({ from: 'town', text: '오늘도 안티오키아에 와 주어 고맙습니다. 교회 식구들이 꿀과자를 하나 넣어 두었어요. (날마다 처음 오면 작은 선물이 있어요)', read: false }); toast('✉ 오늘의 선물 · 꿀과자 (수첩 편지함)', 3.2); }
+function updDaily() { return; if (!gs || gs.step !== 'free' || gs.daily !== 1 || busy()) return; gs.daily = 2; invAdd('cake', 1, true); gs.letters = gs.letters || []; gs.letters.push({ from: 'town', text: '오늘도 안티오키아에 와 주어 고맙습니다. 교회 식구들이 꿀과자를 하나 넣어 두었어요. (날마다 처음 오면 작은 선물이 있어요)', read: false }); toast('✉ 오늘의 선물 · 꿀과자 (수첩 편지함)', 3.2); }
 
 /* ---------- 놀이 모듈: 들은 말씀 ---------- */
 const EMBED = /[?&]embed=1/.test(location.search), EMBED_NEW = /[?&]new=1/.test(location.search);
 const EC = DATA.ECON || { ep: '' }, LR = DATA.LEARN;
 const NO_PICKS = true;
 const nmOf = (k) => (PEOPLE[k] ? PEOPLE[k][0] : E[k] ? E[k].name : k);
+const srcOf = (c) => (/^사도/.test(c) ? '사도행전' : /^(1|2)?(코린|테살|티모|로마|갈라|에페|필리|콜로)/.test(c) ? '바오로가 훗날 쓴 편지' : /^(마태|마르|루카|요한)/.test(c) ? '복음서 · 예수님의 말씀' : '성경');
 const ECON = {
   css: false,
+  witness() { const ks = Object.keys(LR.ask).filter((k) => gs && gs.asked && gs.asked[k] === 2); return ks.length ? ks.map((k) => nmOf(k)) : []; },
+  nameTag(who) { try { if (who && who !== 'me' && who.id && LR.bible && LR.bible.includes(pidOf(who.id))) { const t = document.createElement('span'); t.textContent = '성경'; t.title = '성경에 나오는 인물'; t.style.cssText = 'margin-left:6px;font-size:11px;font-weight:700;color:#1f2a30;background:#e2b65c;border-radius:6px;padding:1px 5px;vertical-align:2px'; $('dname').appendChild(t); } } catch (e) {} },
+  peopleTag(h, k) { const b = LR.bible && LR.bible.includes(k); const t = el('span', '', b ? '성경 인물' : '이야기 인물'); t.style.cssText = `font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;${b ? 'background:#e2b65c;color:#1f2a30' : 'border:1px solid var(--line);color:var(--mute)'}`; h.appendChild(t); },
   init() { if (!gs) return; gs.heard = gs.heard || {}; gs.asked = gs.asked || {}; if (LR.doneQ && gs.q && !gs.f.doneQ) { gs.f.doneQ = 1; Object.assign(gs.q, LR.doneQ); } },
   heard() { return Object.keys((gs && gs.heard) || {}).length; },
   total() { return Object.keys(LR.ask).length; },
@@ -858,7 +862,7 @@ const ECON = {
       box.appendChild(el('h2', '', title)).style.fontSize = '19px'; if (sub) box.appendChild(el('p', 'mut', sub));
       const top = el('button', 'btn ghost', '다음에 하기'); top.style.minHeight = '40px'; top.onclick = () => close(null); box.appendChild(top);
       if (wrong.length) box.appendChild(el('p', 'mut', '흐리게 보이는 말씀은 이미 건네 본 말씀이에요.')).style.fontSize = '13px';
-      Object.keys(LR.heard).filter((k) => gs.heard[k]).forEach((k) => { const [t, full, c] = LR.heard[k]; const b = el('button', 'wcard' + (wrong.includes(k) ? ' no' : '')); b.appendChild(el('b', '', t)); b.appendChild(el('span', '', full)); b.appendChild(el('small', '', c)); b.onclick = () => close(k); box.appendChild(b); });
+      Object.keys(LR.heard).filter((k) => gs.heard[k]).forEach((k) => { const [t, full, c] = LR.heard[k]; const b = el('button', 'wcard' + (wrong.includes(k) ? ' no' : '')); b.appendChild(el('b', '', t)); b.appendChild(el('span', '', full)); b.appendChild(el('small', '', `${c} · ${srcOf(c)}`)); b.onclick = () => close(k); box.appendChild(b); });
       const c = el('button', 'btn ghost', '조금 더 생각해 보기'); c.onclick = () => close(null); box.appendChild(c);
     });
   },
@@ -873,7 +877,8 @@ const ECON = {
     await say('me', `${full} (${cite})`);
     if (k === a.ans) {
       gs.asked[pid] = 2; await say(o, a.good, 'joy'); affUp(pid, 1); apply(W.length ? { com: 1 } : { com: 1, faith: 1 }); sfx.card(); spark(o.px + 8, o.py, 18, '#f7d27a');
-      toast(`말씀 나눔 ${this.solved()}/${this.total()} · ${nmOf(pid)}`, 3); if (a.after) await say(o, a.after); hideDlg(); save(); return;
+      toast(`말씀 나눔 ${this.solved()}/${this.total()} · ${nmOf(pid)}`, 3); if (a.after) await say(o, a.after);
+      const nt = LR.heard[a.ans][3]; if (nt) await say(null, `말씀 풀이 · ${nt} (${LR.heard[a.ans][2]} · ${srcOf(LR.heard[a.ans][2])})`); hideDlg(); save(); return;
     }
     if (!W.includes(k)) W.push(k);
     await say(o, (a.bad || '‘{w}’…. 좋은 말씀이지만, 제 물음에 대한 답은 아닌 것 같아요.').replace('{w}', LR.heard[k][0]), 'sad');
@@ -900,14 +905,14 @@ const ECON = {
     });
   },
   noteTab(body) {
-    this.init(); const n = el('div', 'note'); n.appendChild(el('div', '', `들은 말씀 ${this.heard()} / ${Object.keys(LR.heard).length}`)).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px';
-    for (const [k, [t, full, c]] of Object.entries(LR.heard)) { const w = el('div', 'wcard' + (gs.heard[k] ? '' : ' no')); w.style.marginBottom = '6px'; if (gs.heard[k]) { w.appendChild(el('b', '', t)); w.appendChild(el('span', '', full)); w.appendChild(el('small', '', c)); } else { w.appendChild(el('b', '', '아직 듣지 못한 말씀')); w.appendChild(el('small', '', '이야기 속에서, 또는 누군가에게서 듣게 돼요')); } n.appendChild(w); }
+    this.init(); body.appendChild(el('p', 'mut', `대화창 이름 옆에 ‘성경’ 표시가 있는 사람만 성경에 나오는 인물이에요. 나머지 마을 사람과 대사는 이해를 돕기 위해 지어낸 이야기예요. (이 장의 성경 본문: ${LR.text || ''})`)).style.fontSize = '13px'; const n = el('div', 'note'); n.appendChild(el('div', '', `들은 말씀 ${this.heard()} / ${Object.keys(LR.heard).length}`)).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px';
+    for (const [k, [t, full, c]] of Object.entries(LR.heard)) { const w = el('div', 'wcard' + (gs.heard[k] ? '' : ' no')); w.style.marginBottom = '6px'; if (gs.heard[k]) { w.appendChild(el('b', '', t)); w.appendChild(el('span', '', full)); w.appendChild(el('small', '', `${c} · ${srcOf(c)}`)); if (LR.heard[k][3]) w.appendChild(el('small', '', '풀이 · ' + LR.heard[k][3])).style.cssText = 'display:block;margin-top:4px;color:#5a4a3a'; } else { w.appendChild(el('b', '', '아직 듣지 못한 말씀')); w.appendChild(el('small', '', '이야기 속에서, 또는 누군가에게서 듣게 돼요')); } n.appendChild(w); }
     body.appendChild(n);
     const a = el('div', 'note'); a.appendChild(el('div', '', `말씀 나눔 ${this.solved()} / ${this.total()}`)).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px'; const l = el('div', 'list');
     for (const k of Object.keys(LR.ask)) { const st = gs.asked[k] || 0, it = el('div', 'it' + (st === 2 ? '' : ' off')); it.appendChild(el('span', 'dot')); const d = el('div'); d.appendChild(el('b', '', nmOf(k) + ' ')); d.appendChild(el('span', '', st === 2 ? '말씀을 나눴어요' : gs.step === 'free' ? (LR.ask[k].need && !gs.heard[LR.ask[k].ans] ? '먼저 들어야 할 말씀이 있어요' : '물음이 있어요') : '자유 시간에 만날 수 있어요')); it.appendChild(d); l.appendChild(it); }
     a.appendChild(l); body.appendChild(a);
   },
-  saveHeard() { try { const M = meta(); M.heard = M.heard || {}; const o = {}; for (const k of Object.keys(LR.heard)) if (gs.heard && gs.heard[k]) o[k] = LR.heard[k]; M.heard[EC.ep] = o; saveMeta(M); } catch (e) {} },
+  saveHeard() { try { const M = meta(); M.heard = M.heard || {}; const o = {}; for (const k of Object.keys(LR.heard)) if (gs.heard && gs.heard[k]) o[k] = LR.heard[k].slice(0, 4); M.heard[EC.ep] = o; saveMeta(M); } catch (e) {} },
   endWords(box) {
     this.saveHeard();
     const ks = Object.keys(LR.heard).filter((k) => gs.heard && gs.heard[k]); if (!ks.length) return;
@@ -921,6 +926,7 @@ const ECON = {
     draw();
     const miss = Object.keys(LR.heard).length - ks.length; if (miss) n.appendChild(el('div', 'mut', `아직 듣지 못한 말씀이 ${miss}개 있어요.`)).style.fontSize = '13px';
     box.appendChild(n);
+    const f = el('p', 'mut', `이 장의 성경 본문은 ${LR.text || ''}이에요. 이름 옆에 ‘성경’ 표시가 있는 사람만 성경 인물이고, 나머지 마을 사람과 대사는 이해를 돕기 위해 지어낸 이야기예요. 성경을 펴서 직접 읽어 보세요.`); f.style.fontSize = '13px'; box.appendChild(f);
   },
   made() {}, wsNote() {},
   night() {
@@ -931,7 +937,7 @@ const ECON = {
     return overlay((box, close) => {
       box.appendChild(el('div', 'mut', LR.nightKick)).style.cssText = 'color:var(--gold);font-weight:700';
       box.appendChild(el('h2', '', LR.nightTitle)).style.fontSize = '22px';
-      const intro = el('p', 'mut', `오늘 함께 앉은 사람 ${guests.length + 3}명. 사람들이 오늘 있었던 일을 물어요. 직접 보고 들은 대로 답해 주세요.`); box.appendChild(intro);
+      const wn = this.witness(); const intro = el('p', 'mut', `오늘 함께 앉은 사람 ${guests.length + 3}명.${wn.length ? ` 낮에 말씀을 나눈 ${wn.join(', ')}도 찾아왔어요.` : ' 낮에 말씀을 나눈 사람이 없어 자리가 조금 비었어요.'} 사람들이 오늘 있었던 일을 물어요. 직접 보고 들은 대로 답해 주세요.`); box.appendChild(intro);
       const body = el('div'); body.style.cssText = 'display:flex;flex-direction:column;gap:10px'; box.appendChild(body);
       window.__nightQ = Q;
       const show = () => {
@@ -1353,6 +1359,7 @@ async function nightScene() {
   place(E.paul, 17, 10, 0); place(E.barn, 16, 10, 0); place(E.simeon, 18, 10, 0); place(E.lucius, 15, 11, 1); E.lucius.wander = null; place(E.manaen, 19, 11, 2); place(E.kid3, 16, 12, 3); place(E.kid4, 18, 12, 3); place(E.sailor, 15, 13, 3); place(E.fishwife, 20, 13, 3); place(P0, 17, 12, 3);
   view.focus = E.paul; await sleep(900);
   await say(null, '모임의 집에 다 들어갈 수 없어, 온 교회가 등잔을 들고 광장에 모였다. 바오로가 연단 앞에 선다.');
+  { const w = ECON.witness(); if (w.length) await say(null, `맨 앞줄에 ${w.join(', ')}이(가) 앉아 있다. 낮에 말씀을 나눈 사람들이다.`); }
   await say(E.paul, '형제자매 여러분. 키프로스에서 총독이 믿게 되었습니다. 피시디아 안티오키아에서 우리는 다른 민족들에게 가겠다고 선언했습니다.');
   await say(E.paul, '이코니온에서는 쫓겨났고, 리스트라에서는 신으로 불렸다가 돌에 맞았습니다. 데르베에서는 많은 제자가 생겼고, 돌아가는 길에 교회마다 원로를 세웠습니다.');
   const lt = epTitle('lystra'), dt = epTitle('derbe'), at = epTitle('antioch');
@@ -1492,19 +1499,10 @@ function tabNote(body, close) {
   ECON.noteTab(body);
   const L = gs.letters || []; if (L.length) { const ln = el('div', 'note'); ln.appendChild(el('div', '', `편지함 · ${L.length}통` + (L.some((x) => !x.read) ? ' (새 편지)' : ''))).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px';
     L.slice().reverse().forEach((x) => { const d = document.createElement('details'); d.style.cssText = 'border-top:1px solid var(--line);padding:6px 0'; const sm = document.createElement('summary'); sm.textContent = '✉ ' + (x.from === 'town' ? '안티오키아 교회' : PEOPLE[x.from] ? PEOPLE[x.from][0] : x.from) + (x.read ? '' : ' · 새 편지'); sm.style.cssText = 'cursor:pointer;font-size:14px'; d.appendChild(sm); d.appendChild(el('p', '', x.text)).style.cssText = "font-family:'Noto Serif KR',serif;font-size:14px;line-height:1.7;margin:6px 0 0"; d.addEventListener('toggle', () => { x.read = true; }); ln.appendChild(d); }); body.appendChild(ln); }
-  const wn = el('div', 'note'); wn.appendChild(el('div', '', `천막 공방 · ${gs.ws || 0} / 3단계`)).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px';
-  const mats = el('div', 'mats'); for (const k of ['hair', 'thread', 'leather']) { const d = el('div'); d.appendChild(matIcon(k)); d.appendChild(el('b', '', String((gs.mat || {})[k] || 0))); d.appendChild(el('span', '', MAT[k][0])); mats.appendChild(d); } wn.appendChild(mats);
-  wn.appendChild(el('div', 'mut', (gs.ws || 0) >= 3 ? '공방이 완성되었어요.' : gs.f.wsIntro ? `다음: ${RECIPE[gs.ws || 0].name} · 재료 구할 곳: 염소털(${MAT.hair[1]}), 실(${MAT.thread[1]}), 가죽(${MAT.leather[1]})` : '마을 서쪽, 시장 아래에 빈 공방이 있어요.')).style.cssText = 'font-size:13px;margin-top:6px';
-  body.appendChild(wn);
   const c = el('div', 'note'); c.appendChild(el('div', '', `말씀 카드 ${gs.cards.length} / ${CARD_TOTAL}`)).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px';
   const cl = el('div', 'list');
   for (const id of Object.keys(CARDS)) { const has = gs.cards.includes(id), it = el('div', 'it' + (has ? '' : ' off')); it.appendChild(el('span', 'dot')); const t = el('div'); if (has) { t.appendChild(el('b', '', CARDS[id].cite + ' ')); t.appendChild(el('span', '', CARDS[id].title)); t.appendChild(el('div', 'mut', CARDS[id].sum)); } else t.textContent = CARD_HINT[id] || '이야기를 따라가면 얻어요'; it.appendChild(t); cl.appendChild(it); }
   c.appendChild(cl); body.appendChild(c);
-  const d = el('div', 'note'); const nd = Object.keys(gs.disc || {}).length;
-  d.appendChild(el('div', '', `안티오키아에서 발견한 것 ${nd} / ${DISC_N}`)).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px';
-  const dl = el('div', 'list');
-  for (const [k, v] of Object.entries(DISC)) { const has = gs.disc && gs.disc[k], it = el('div', 'it' + (has ? '' : ' off')); it.appendChild(el('span', 'dot')); it.appendChild(el('span', '', has ? v : '아직 발견하지 못했어요')); dl.appendChild(it); }
-  d.appendChild(dl); body.appendChild(d);
   body.appendChild(el('p', 'mut', `플레이 시간 ${fmtTime(gs.time)} · 진행 상황은 이 기기에 자동으로 저장돼요.`));
   const r = el('button', 'btn ghost', '처음부터 다시'); r.onclick = () => { if (r.dataset.c) { close(); newGame(); } else { r.dataset.c = 1; r.textContent = '지금까지 한 내용이 지워져요. 한 번 더 누르면 처음부터 시작해요'; } }; body.appendChild(r);
 }
@@ -1536,7 +1534,7 @@ function tabPeople(body) {
     const b = el('div', 'note'); b.style.cssText = 'display:flex;gap:12px;align-items:flex-start';
     const pc = document.createElement('canvas'); pc.width = 32; pc.height = 32; pc.style.cssText = 'width:44px;height:44px;border-radius:10px;image-rendering:pixelated;flex:none;border:1px solid var(--line)';
     const t = el('div');
-    if (met[k]) { ART.face(E[k].sp.sit ? SPEC.crip : E[k].sp, (aff[k] || 0) >= 3 ? 'joy' : 'n', pc); const h = el('div'); h.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap'; h.appendChild(el('b', '', PEOPLE[k][0])); h.appendChild(el('span', 'hearts', heartStr(aff[k] || 0))); if (gs.hs && gs.hs[k]) h.appendChild(el('span', 'mut', '속마음을 들었다')).style.fontSize = '12px'; t.appendChild(h); t.appendChild(el('p', '', PEOPLE[k][1])).style.cssText = 'font-size:14px;margin:2px 0'; t.appendChild(el('div', 'cite', PEOPLE[k][2])).style.fontSize = '13px'; }
+    if (met[k]) { ART.face(E[k].sp.sit ? SPEC.crip : E[k].sp, (aff[k] || 0) >= 3 ? 'joy' : 'n', pc); const h = el('div'); h.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap'; h.appendChild(el('b', '', PEOPLE[k][0])); if (ECON.peopleTag) ECON.peopleTag(h, k); h.appendChild(el('span', 'hearts', heartStr(aff[k] || 0))); if (gs.hs && gs.hs[k]) h.appendChild(el('span', 'mut', '속마음을 들었다')).style.fontSize = '12px'; t.appendChild(h); t.appendChild(el('p', '', PEOPLE[k][1])).style.cssText = 'font-size:14px;margin:2px 0'; t.appendChild(el('div', 'cite', PEOPLE[k][2])).style.fontSize = '13px'; }
     else { const g = pc.getContext('2d'); g.fillStyle = '#17344a'; g.fillRect(0, 0, 40, 40); g.fillStyle = '#2e5470'; g.font = 'bold 20px sans-serif'; g.textAlign = 'center'; g.fillText('?', 16, 23); t.appendChild(el('b', 'mut', '아직 만나지 않은 사람')); }
     b.appendChild(pc); b.appendChild(t); body.appendChild(b);
   }
@@ -1557,7 +1555,7 @@ function openMenu(tab = 'note') {
   overlay((box, close) => {
     const head = el('div', 'seg'), body = el('div'); body.style.cssText = 'display:flex;flex-direction:column;gap:12px';
     const show = (k) => { [...head.children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === k)); body.innerHTML = ''; ({ note: tabNote, bag: tabBag, people: tabPeople, box: tabBox, set: tabSet })[k](body, close, show); };
-    [['note', '수첩'], ['bag', '보따리'], ['people', '사람'], ['box', '상자'], ['set', '설정']].forEach(([k, t]) => { const b = el('button', 'tab', t); b.dataset.k = k; b.onclick = () => show(k); head.appendChild(b); });
+    [['note', '수첩'], ['people', '사람'], ['set', '설정']].forEach(([k, t]) => { const b = el('button', 'tab', t); b.dataset.k = k; b.onclick = () => show(k); head.appendChild(b); });
     box.appendChild(head); box.appendChild(body);
     const c = el('button', 'btn', '계속하기'); c.onclick = () => close(); box.appendChild(c);
     show(tab);
