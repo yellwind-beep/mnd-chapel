@@ -6,7 +6,7 @@
 <link rel="icon" href="/icons/favicon.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>바오로의 길 — 리스트라 편</title>
-<meta name="claude:search" content="사도행전 14장 리스트라 이야기를 걸어 다니며 체험하는 휴대폰용 2D 도트 RPG입니다. 나만의 동행자를 만들어 바오로와 바르나바를 따라가며, 광장의 기적과 제우스 신전 소동, 돌팔매 장면에서 직접 선택합니다. 마을 사람 17명과 친해지는 사람 도감과 마음(하트), 저녁 재료와 공방 재료 모으기, 바느질 미니게임으로 키우는 천막 공방, 에우니케의 저녁 식탁, 하루 일지, 티모테오 가족의 회상 장면, 말씀 카드 6장, 2회차 대사와 칭호 모음이 있습니다. 처음 시작할 때 조작 안내와 빛나는 발자국 길잡이, 도움 모드를 제공합니다.">
+<meta name="claude:search" content="사도행전 14장 리스트라 이야기를 걸어 다니며 체험하는 휴대폰용 2D 도트 RPG입니다. 나만의 동행자를 만들어 바오로와 바르나바를 따라가며, 광장의 기적과 제우스 신전 소동, 돌팔매 장면에서 직접 선택합니다. 마을 사람 17명과 친해지는 사람 도감과 마음(하트), 저녁 재료와 공방 재료 모으기, 바느질 미니게임으로 키우는 천막 공방, 에우니케의 저녁 식탁, 하루 일지, 티모테오 가족의 회상 장면, 말씀 카드 6장, 2회차 대사와 칭호 모음이 있습니다. 날마다 바뀌는 줍기 물건과 보따리, 선물하기, 시장 물물교환, 성경 속 물건을 모으는 로이스 할머니의 기억 상자, 입을 수 있는 차림새, 천막 꾸미기, 편지, 대림·성탄 시기 장식도 있습니다. 처음 시작할 때 조작 안내와 빛나는 발자국 길잡이, 도움 모드를 제공합니다.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#0f2433;--panel:#17344a;--line:#2e5470;--sand:#f4ecdd;--ink:#1f2a30;--mute:#a9b8c2;--gold:#e2b65c;--clay:#d0683f;--hp:#e48a6a;--com:#8fc1a4}
@@ -167,6 +167,13 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .chipsT{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .chipsT span{font-size:12px;border:1px solid var(--gold);color:var(--gold);border-radius:10px;padding:2px 8px}
 .chipsT span.off{border-color:var(--line);color:var(--mute)}
+.bag{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.bi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:74px}
+.bi canvas{width:30px;height:30px;image-rendering:pixelated}
+.bi b{font-size:11px;font-weight:700;line-height:1.25;text-align:center}
+.bi small{font-size:11px;color:var(--mute)}
+.bi.on{border-color:var(--gold)}
+#ovlBox .seg .tab{font-size:14px;padding:0 2px}
 </style>
 <div id="wrap">
   <canvas id="cv" aria-label="리스트라 지도"></canvas>
@@ -199,7 +206,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   </div>
   <div id="ovl"><div class="box" id="ovlBox"></div></div>
 </div>
-<script src="art-1.js"></script>
-<script src="game-1.js"></script>
+<script src="data-2.js"></script>
+<script src="art-2.js"></script>
+<script src="game-2.js"></script>
 </body>
 </html>

@@ -66,7 +66,7 @@ function meSpec(m, extra = {}) { return sp(Object.assign({ skin: m.skin, hair: m
 
 /* ---------- 상태 ---------- */
 let gs = null;
-const freshGS = () => ({ step: 'arrive', hp: 4, faith: 5, com: 3, cards: [], f: {}, side: {}, disc: {}, met: {}, q: { goat: 0, water: 0 }, pan: {}, time: 0, tut: 0, pos: null, done: false, tips: {}, aff: {}, hs: {}, seen: {}, talked: {}, mat: { hair: 0, thread: 0, leather: 0 }, ws: 0, wsStars: [], ng: 0 });
+const freshGS = () => ({ step: 'arrive', hp: 4, faith: 5, com: 3, cards: [], f: {}, side: {}, disc: {}, met: {}, q: { goat: 0, water: 0 }, pan: {}, time: 0, tut: 0, pos: null, done: false, tips: {}, aff: {}, hs: {}, seen: {}, talked: {}, mat: { hair: 0, thread: 0, leather: 0 }, ws: 0, wsStars: [], ng: 0, inv: {}, picked: {}, gifted: {}, traded: {}, letters: [], wear: {}, deco: [null, null, null, null], museum: {} });
 function norm(g) { const f = freshGS(); for (const k of Object.keys(f)) if (g[k] === undefined) g[k] = f[k]; g.mat = Object.assign({ hair: 0, thread: 0, leather: 0 }, g.mat); return g; }
 const META_K = SAVE + '-meta';
 const meta = () => { try { return Object.assign({ clears: 0, titles: {} }, JSON.parse(localStorage.getItem(META_K) || '{}')); } catch (e) { return { clears: 0, titles: {} }; } };
@@ -81,7 +81,7 @@ function ent(id, name, spec, x, y, dir = 0, o = {}) {
 }
 function place(e, x, y, dir) { e.x = e.fx = x; e.y = e.fy = y; e.px = x * T; e.py = y * T; e.moving = false; e.t = 1; e.path = []; if (dir !== undefined) e.dir = dir; e.onArrive && e.onArrive(); e.onArrive = null; }
 const P0 = ent('me', '나', SPEC.me, 17, 29, 3, { speed: 5 });
-function buildMe() { const m = (gs && gs.me) || defaultMe(); if (gs && !gs.me) gs.me = m; SPEC.me = meSpec(m); SPEC.meW = meSpec(m, { head: 'wreath' }); P0.sp = SPEC.me; P0.name = m.name; }
+function buildMe() { const m = (gs && gs.me) || defaultMe(); if (gs && !gs.me) gs.me = m; const wx = {}; if (gs && gs.wear) for (const k of Object.values(gs.wear)) if (k && DATA.WEAR_SPEC[k]) Object.assign(wx, DATA.WEAR_SPEC[k]); SPEC.me = meSpec(m, wx); SPEC.meW = meSpec(m, Object.assign({}, wx, { head: 'wreath' })); P0.sp = SPEC.me; P0.name = m.name; }
 const myName = () => (gs && gs.me ? gs.me.name : '나');
 const honor = () => (gs && gs.me ? gs.me.name + (gs.me.g === 'f' ? ' 자매' : ' 형제') : '');
 const org = () => (gs && gs.me ? gs.me.o : 'sol');
@@ -136,6 +136,7 @@ function tryStep(e, dir) {
   if (e === P0) {
     P0.steps = (P0.steps || 0) + 1; const c = ART.ter[e.fy][e.fx];
     if ((c === '=' || c === 'p') && P0.steps % 2 && !RM.matches) dust(e.fx * T + 8, e.fy * T + 15, 2, '#d2b37c');
+    checkPick(nx, ny);
     if (c === '.' && !RM.matches) for (let i = 0; i < 3; i++) fx.parts.push({ k: 'blade', x: e.fx * T + 4 + rnd(0, 8), y: e.fy * T + 14, vx: rnd(-10, 10), vy: rnd(-22, -10), t: 0, d: rnd(.35, .6), col: ['#83ad56', '#a2c26a', '#5a8642'][i] });
     if (gs && gs.tut === 1 && P0.steps >= 5) { gs.tut = 2; if (tipT > 0 && gs.tips.move) hideTip(); }
   }
@@ -385,7 +386,7 @@ function nearbyTarget() { const ft = frontTarget(); if (ft && !ft.feat) return f
 const talkable = (o) => o && o.vis && !!TALK[o.id] && !(o.id.startsWith('s'));
 function actionPress() {
   if (ovl.classList.contains('show')) return;
-  if (dlg.classList.contains('show')) { advance(); return; }
+  if (dlg.classList.contains('show')) { const ae = document.activeElement; if (ae && ae.tagName === 'BUTTON' && dch.contains(ae)) { ae.click(); return; } advance(); return; }
   if (busy() || performance.now() - lastClose < 260) return;
   const t = nearbyTarget(); if (!t) return;
   if (t.feat) { examine(t.feat); return; }
@@ -404,8 +405,14 @@ function interact(o) {
     const pid = pidOf(o.id); gs.hs = gs.hs || {}; gs.talked = gs.talked || {};
     if (gs.step === 'free' && HEART3[pid] && (gs.aff[pid] || 0) >= 3 && !gs.hs[pid]) {
       gs.hs[pid] = 1; await say(o, HEART3[pid], 'joy'); affUp(pid, 1); apply({ com: 1 }); toast(`${PEOPLE[pid][0]}와(과) 마음이 통했다 ${heartStr(gs.aff[pid])}`, 3);
+      const hg = DATA.HEART_GIFT[pid]; if (hg) { await say(o, `이건 내 마음이오. ${IT[hg].n}, 받아 주시오.`, 'joy'); hideDlg(); invAdd(hg); } letter(pid);
     } else {
-      await TALK[o.id](o);
+      const opts = talkOpts(pid); let sel = 'talk';
+      if (opts.length > 1) { const i = await pick2(o, opts.map((x) => x[1])); sel = opts[i][0]; }
+      if (sel === 'gift') await giftFlow(o, pid);
+      else if (sel === 'trade') await barter();
+      else if (sel === 'museum') await museumFlow();
+      else await TALK[o.id](o);
       const tk = gs.step + ':' + pid; if (PEOPLE[pid] && gs.met[pid] && !gs.talked[tk] && gs.step !== 'arrive') { gs.talked[tk] = 1; if (Object.keys(gs.talked).filter((k) => k.endsWith(':' + pid)).length > 1) affUp(pid, 1); }
     }
     if (o.wander) o.dir = prevDir;
@@ -435,6 +442,7 @@ function examine(f) {
     if (f === 'well') {
       if (gs.q && gs.q.water === 1) { gs.q.water = 2; await say(null, '물동이에 우물물을 가득 채웠다. 쏟지 않게 머리에 이고 가자.'); dust(21 * T + 8, 12 * T + 8, 8, '#8fc0d6'); toast('밀밭 일꾼에게 물을 전해 주세요'); if (gs.side.well) return; }
       if (!gs.side.well) { gs.side.well = 1; await say(null, '두레박으로 시원한 물을 길어 마신다. 이코니온에서부터 마른 목이 풀린다.'); apply({ hp: 1 }); toast('체력 +1'); discover('well'); }
+      else if (gs.step === 'free' && !gs.side.skin) { gs.side.skin = 1; await say(null, '짐 속의 빈 가죽 주머니에 우물물을 가득 채웠다. 지칠 때 마시자.'); invAdd('skin'); }
       else await say(null, ['물을 한 바가지 더 마셨다. 배만 부르다.', '우물 속을 들여다본다. 내 얼굴이 흔들린다.', '두레박 줄이 닳아 있다. 이 도시 사람들의 목을 오래 축여 왔겠지.'][n % 3]);
     } else if (f === 'altar') { discover('altar'); await say(null, gs.step === 'zeus' || gs.step === 'free' ? '제우스의 제단. 오늘 바칠 뻔한 황소 생각에 불길이 더 커 보인다.' : '제우스의 제단. 아직 불씨가 남아 있다.'); }
     else if (f === 'sign') { discover('sign'); await say(null, '돌에 새긴 글: ‘리스트라’.\n리카오니아 지방의 작은 도시. 로마 퇴역 군인들이 많이 산다고 들었다.' + (org() === 'sol' ? ' 나 같은 사람도 있겠지.' : '')); }
@@ -444,6 +452,8 @@ function examine(f) {
     }
     else if (f === 'fence' && gs.step === 'free' && !gs.side.leather) { gs.side.leather = 1; await say(null, '울타리 기둥에 쓰다 남은 가죽 조각이 걸려 있다. 신전 시종이 멀리서 가져가라고 손짓한다.'); getMat('leather', 1); }
     else if (base === 'pot') { const i = +f.slice(3); await say(null, LOOK.pot[i % LOOK.pot.length]); if (i === 4) { tone(700, .12, 'triangle', .03); tone(520, .2, 'triangle', .03, .12); discover('cat'); } }
+    else if (f === 'house5' && gs.f.timothy && !gs.side.scroll) { gs.side.scroll = 1; await say(null, '문간에 해진 두루마리 한 귀퉁이가 떨어져 있다. 에우니케가 가져가라며 웃는다. “아이가 읽다 찢었어요.”'); invAdd('scroll'); }
+    else if (base === 'pot' && +f.slice(3) === 3 && gs.step === 'free' && !gs.side.shard) { gs.side.shard = 1; await say(null, '금 간 항아리 옆에 떨어진 질그릇 조각을 주웠다.'); invAdd('shard'); }
     else if (LOOK[f] || LOOK[base]) { const L = LOOK[f] || LOOK[base]; let line = L[(n - 1) % L.length]; if (typeof line === 'object') line = line[org()]; await say(null, line); }
   });
 }
@@ -638,7 +648,7 @@ const TALK = {
     if (gs.step === 'free') return say(o, '신이 아니라니…. 그럼 이 황소들은 어쩐단 말이오? 화환까지 다 엮었는데.');
     return say(o, '제우스 신전에 무슨 볼일이오? 오늘은 제물을 바치는 날이 아니오.');
   },
-  att1: async (o) => say(o, gs.step === 'free' ? '화환 엮느라 아침부터 손이 다 텄는데!' : '사제님 말씀이, 오늘 큰일이 있을지도 모른대요.'),
+  att1: async (o) => { if (gs.step === 'free' && !gs.side.garland) { gs.side.garland = 1; await say(o, '화환 엮느라 아침부터 손이 다 텄는데! …이 조각, 기념으로 가져가세요. 리스트라에 왔었다는 징표로요.'); invAdd('garland'); return; } return say(o, gs.step === 'free' ? '화환 엮느라 아침부터 손이 다 텄는데!' : '사제님 말씀이, 오늘 큰일이 있을지도 모른대요.'); },
   att2: async (o) => say(o, gs.step === 'free' ? '이 화환은 그냥 제가 쓸래요.' : '황소들이 오늘따라 기운이 좋네요.'),
   ox1: async (o) => { sfx.moo(); discover('ox'); return say(o, gs.step === 'free' ? '음매— (자기가 제물이 될 뻔했다는 걸 모르는 눈치다.)' : '음매—'); },
   goat: async (o) => {
@@ -736,6 +746,7 @@ function setWorld(step) {
   if (q.goat === 3) { place(E.goat, 4, 15, 1); E.goat.wander = [4, 14, 9, 15]; }
   if (q.water === 2 && step !== 'free') q.water = 1;
   place(E.farmer, 14, 25, 1);
+  buildPicks();
   hud();
 }
 async function goatDone() {
@@ -745,6 +756,125 @@ async function goatDone() {
   apply({ com: 1, hp: org() === 'mer' ? 1 : 0 }); sfx.card(); toast('부탁 완료 · 달아난 염소'); affUp('potter', 2); affUp('goat', 1);
   await say(E.potter, '참, 멜리 털 깎아 둔 게 있수. 천막 짓는 데 쓰라우.'); getMat('hair', 2); g.wander = [4, 14, 9, 15];
 }
+/* ---------- 물건과 보따리 ---------- */
+const IT = DATA.ITEMS;
+const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+const daySeed = () => { const d = new Date(); return d.getFullYear() * 400 + (d.getMonth() + 1) * 32 + d.getDate(); };
+const dh = (a, b) => { const x = Math.sin(a * 91.7 + b * 47.3) * 43758.5453; return x - Math.floor(x); };
+function adventStart(y) { const d = new Date(y, 11, 25); const wd = d.getDay(); const sun4 = new Date(y, 11, 25 - (wd === 0 ? 7 : wd)); return new Date(y, 11, sun4.getDate() - 21); }
+function season() {
+  const d = new Date(), m = d.getMonth() + 1, dd = d.getDate(), v = m * 100 + dd;
+  for (const se of DATA.SEASONS) {
+    let f = se.from[0] * 100 + se.from[1]; const t = se.to[0] * 100 + se.to[1];
+    if (se.id === 'advent') { const a = adventStart(d.getFullYear()); f = (a.getMonth() + 1) * 100 + a.getDate(); }
+    if (f <= t ? v >= f && v <= t : v >= f || v <= t) return se;
+  }
+  return null;
+}
+const SEASON = season();
+const adventCandles = () => { const d = new Date(), a = adventStart(d.getFullYear()); return Math.max(1, Math.min(4, Math.floor((d - a) / 864e5 / 7) + 1)); };
+function invAdd(k, n = 1, quiet) { gs.inv = gs.inv || {}; gs.inv[k] = (gs.inv[k] || 0) + n; if (!quiet) { toast(`보따리에 넣었다 · ${IT[k].n}${n > 1 ? ' ×' + n : ''}`); tone(784, .05, 'triangle', .04); tone(1046, .07, 'triangle', .04, .06); spark(P0.px + 8, P0.py, 8, '#f0cf86'); } }
+const invN = (k) => (gs && gs.inv && gs.inv[k]) || 0;
+function invTake(k, n = 1) { gs.inv[k] -= n; if (gs.inv[k] <= 0) delete gs.inv[k]; }
+const LETTER = {
+  merch: '(삐뚤빼뚤한 그리스 글씨) 친구. 무화과. 또 와. 형이.', potter: '멜리가 요즘 문 앞에서 당신을 기다린다우. 등잔 잘 쓰슈.', kid: '{call}! 화관 쓰고 다녀요? 저도 하나 만들었어요. 다음엔 같이 비둘기 쫓아요!',
+  old: '이 늙은이가 평생 처음으로 신전 말고 다른 곳을 생각해 보았소. 고맙소.', wom: '남편이 일어나 앉았어요. 당신 이야기를 했더니 웃더군요.', farmer: '지팡이 잘 쓰시오. 먼 길 갈 사람한테는 그게 제일이오.',
+  man: '아내랑 광장에 나갔소. 이번엔 아내가 먼저 놀라더구려!', crip: '오늘은 우물까지 세 번이나 걸어갔다 왔습니다. 세 번이나요!', att1: '사제님이 화환 남은 걸로 뭘 하냐 묻길래, 친구 준다고 했어요.',
+  lois: '기억 상자에 당신이 가져온 물건이 늘어 갈수록, 이 늙은이 기도도 길어진다오.', eunice: '티모테오가 자꾸 길 떠나는 흉내를 내요. 다 당신 탓이에요. (웃음)', tim: '저 오늘 두루마리 한 줄을 다 외웠어요! 다음에 만나면 들려 드릴게요.', barn: '{n}, 바오로가 당신 이야기를 하며 웃었소. 흔치 않은 일이오.'
+};
+function letter(pid) { gs.letters = gs.letters || []; if (gs.letters.some((l) => l.from === pid)) return; const call = gs.me && gs.me.g === 'f' ? '누나' : '아저씨'; gs.letters.push({ from: pid, text: fill(LETTER[pid] || '고마웠어요.').replace('{call}', call), read: false }); setTimeout(() => toast(`✉ ${PEOPLE[pid][0]}에게서 편지가 왔어요 (수첩)`, 3), 900); }
+/* 땅에서 줍기 (날마다 바뀜) */
+let PICKS = [];
+function buildPicks() {
+  PICKS = []; if (!gs) return; gs.picked = gs.picked || {}; const seed = daySeed(), cand = { out: [], plaza: [], market: [] };
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { if (ART.solid[y * MW + x]) continue; const t = ART.ter[y][x]; if (y >= 19 && t === '.') cand.out.push([x, y]); else if (t === '#' && y >= 10 && y <= 15 && x >= 11 && x <= 24) cand.plaza.push([x, y]); else if (x >= 4 && x <= 9 && y >= 9 && y <= 15 && t === '.') cand.market.push([x, y]); }
+  let i = 0; for (const [z, n] of [['out', 6], ['plaza', 2], ['market', 2]]) for (let j = 0; j < n; j++, i++) { const L = cand[z]; if (!L.length) continue; const [x, y] = L[Math.floor(dh(seed, i * 7 + 1) * L.length)]; const pool = DATA.PICK_ZONE[z]; const k2 = pool[Math.floor(dh(seed, i * 13 + 5) * pool.length)]; const id = dayKey() + ':' + i; if (!gs.picked[id] && !PICKS.some((p) => p.x === x && p.y === y)) PICKS.push({ x, y, k: k2, id }); }
+}
+function checkPick(x, y) {
+  if (!gs || gs.step !== 'free') return; const i = PICKS.findIndex((p) => p.x === x && p.y === y); if (i < 0) return;
+  const p = PICKS[i]; PICKS.splice(i, 1); if (!p.tmp) gs.picked[p.id] = 1; invAdd(p.k); if (!gs.tips.pick) tip('pick', '땅에 떨어진 물건을 주웠어요! 보따리(☰)에 모여요. 날마다 다른 물건이 떨어져 있어요.', $('menuBtn'));
+}
+function drawPicks(tnow) {
+  if (!gs || gs.step !== 'free') return;
+  for (const p of PICKS) { const X = p.x * T + 3, Y = p.y * T + 4 + Math.round(Math.sin(tnow * 3 + p.x) * 1); ctx.fillStyle = 'rgba(30,24,60,.3)'; ctx.fillRect(p.x * T + 4, p.y * T + 14, 8, 2); ctx.drawImage(ART.food(p.k), X, Y); if ((tnow * 1.5 + p.y) % 2 < .25) { ctx.fillStyle = '#fff3cf'; ctx.fillRect(X + 8, Y - 1, 1, 3); ctx.fillRect(X + 7, Y, 3, 1); } }
+}
+/* 대화 고르기: 이야기·선물·교환·기증 */
+function pick2(who, labels) {
+  return new Promise((res) => {
+    dlgMode = 'choice';
+    showDlg(who, fill('{n}, 무슨 일이오?'), { ex: 'n', onDone: () => {
+      dch.innerHTML = ''; dch.dataset.done = '';
+      labels.forEach((t, i) => { const b = document.createElement('button'); b.className = 'ch'; b.textContent = t; b.onclick = () => { if (dch.dataset.done) return; dch.dataset.done = '1'; sfx.pick(); hideDlg(); res(i); }; dch.appendChild(b); });
+      const fb = dch.querySelector('button'); if (fb && !coarse()) fb.focus();
+    } });
+  });
+}
+const giftable = () => Object.keys(gs.inv || {}).filter((k) => IT[k] && IT[k].c !== 'token' && IT[k].c !== 'wear' && gs.inv[k] > 0);
+const relicsHeld = () => Object.keys(gs.inv || {}).filter((k) => DATA.RELICS[k] && !museumHas(k));
+function talkOpts(pid) {
+  const o = [['talk', '이야기 나누기']]; if (!gs || gs.step !== 'free') return o;
+  if (DATA.LIKES[pid] && !(gs.gifted || {})[pid] && giftable().length) o.push(['gift', '선물하기']);
+  if (pid === 'merch' && gs.side.fig) o.push(['trade', '물물교환']);
+  if (pid === 'lois' && gs.f.timothy) o.push(['museum', '기억 상자 보기' + (relicsHeld().length ? ' (기증할 물건 있음)' : '')]);
+  return o;
+}
+function itemPicker(title, keys, note) {
+  return overlay((box, close) => {
+    box.appendChild(el('h2', '', title)).style.fontSize = '22px'; if (note) box.appendChild(el('p', 'mut', note));
+    const g = el('div', 'bag'); keys.forEach((k) => { const b = el('button', 'bi'); b.appendChild(matIcon(k)); b.appendChild(el('b', '', IT[k].n)); b.appendChild(el('small', '', '×' + invN(k))); b.onclick = () => close(k); g.appendChild(b); }); box.appendChild(g);
+    const c = el('button', 'btn ghost', '그만두기'); c.onclick = () => close(null); box.appendChild(c);
+  });
+}
+async function giftFlow(o, pid) {
+  const k = await itemPicker(`${PEOPLE[pid][0]}에게 줄 선물`, giftable(), '사람마다 좋아하는 물건이 달라요. 하루에 한 번 줄 수 있어요.'); if (!k) return;
+  invTake(k); gs.gifted[pid] = 1; const [love, like] = DATA.LIKES[pid];
+  if (love.includes(k)) { affUp(pid, 2); await say(o, DATA.LOVE_LINE[pid] || '정말 고맙소!', 'joy'); letter(pid); }
+  else if (like.includes(k)) { affUp(pid, 1); await say(o, `${IT[k].n}이라니, 고맙소. 잘 쓰겠소.`, 'joy'); }
+  else await say(o, '음…. 마음만은 고맙게 받겠소.', 'n');
+}
+function barter() {
+  const seed = daySeed(), offers = []; const pool = DATA.BARTER.map((x, i) => [x, i]); for (let i = 0; i < 3 && pool.length; i++) offers.push(pool.splice(Math.floor(dh(seed, i * 3 + 2) * pool.length), 1)[0]);
+  return overlay((box, close) => {
+    box.appendChild(el('div', 'mut', '광장 시장 · 오늘의 교환')).style.cssText = 'color:var(--gold);font-weight:700';
+    box.appendChild(el('h2', '', '물물교환')).style.fontSize = '22px'; box.appendChild(el('p', 'mut', '돈 대신 물건을 바꿔요. 교환 목록은 날마다 바뀌어요.'));
+    const list = el('div', 'list');
+    const draw = () => { list.innerHTML = ''; offers.forEach(([[[gk, gn], [rk, rn]], idx]) => { const id = dayKey() + ':' + idx, done = gs.traded[id]; const r = el('div', 'note'); r.style.cssText = 'display:flex;align-items:center;gap:8px';
+      r.appendChild(matIcon(gk)).style.cssText = 'width:28px;height:28px;image-rendering:pixelated'; r.appendChild(el('span', '', `${IT[gk].n} ${gn}`)); r.appendChild(el('span', 'mut', '→')); r.appendChild(matIcon(rk)).style.cssText = 'width:28px;height:28px;image-rendering:pixelated'; r.appendChild(el('span', '', `${IT[rk].n} ${rn}`));
+      const b = el('button', 'tab', done ? '완료' : '바꾸기'); b.style.cssText = 'flex:none;margin-left:auto;padding:0 10px'; b.disabled = done || invN(gk) < gn; if (b.disabled) b.style.opacity = '.45';
+      b.onclick = () => { invTake(gk, gn); invAdd(rk, rn, true); gs.traded[id] = 1; sfx.card(); affUp('merch', 1, true); draw(); }; r.appendChild(b); list.appendChild(r); }); };
+    draw(); box.appendChild(list); const c = el('button', 'btn', '닫기'); c.onclick = () => close(); box.appendChild(c);
+  });
+}
+const museumHas = (k) => (gs && gs.museum && gs.museum[k]) || !!meta().museum?.[k];
+function museum(canGive) {
+  return overlay((box, close) => {
+    box.appendChild(el('div', 'mut', '로이스 할머니의')).style.cssText = 'color:var(--gold);font-weight:700';
+    const n = Object.keys(DATA.RELICS).filter(museumHas).length;
+    box.appendChild(el('h2', '', `기억 상자 · ${n} / ${Object.keys(DATA.RELICS).length}`)).style.fontSize = '22px';
+    box.appendChild(el('p', 'mut', '성경 이야기가 깃든 물건을 기증하면 이야기가 열려요. 기억 상자는 다음 여정에도 남아요.'));
+    for (const [k, [cite, txt]] of Object.entries(DATA.RELICS)) {
+      const r = el('div', 'note'); r.style.cssText = 'display:flex;gap:10px;align-items:flex-start';
+      const has = museumHas(k), ic = matIcon(k); ic.style.cssText = `width:36px;height:36px;image-rendering:pixelated;flex:none;${has ? '' : 'filter:brightness(0) opacity(.35)'}`; r.appendChild(ic);
+      const t = el('div'); if (has) { t.appendChild(el('b', '', IT[k].n + ' ')); t.appendChild(el('span', 'cite', cite)).style.fontSize = '13px'; t.appendChild(el('p', '', txt)).style.cssText = 'font-size:14px;margin:2px 0'; }
+      else { t.appendChild(el('b', 'mut', '빈 자리')); if (canGive && invN(k)) { const b = el('button', 'tab', `${IT[k].n} 기증하기`); b.style.cssText = 'display:block;margin-top:4px;padding:0 10px'; b.onclick = () => { invTake(k); gs.museum[k] = 1; const M = meta(); M.museum = Object.assign({}, M.museum, { [k]: 1 }); saveMeta(M); sfx.card(); affUp('lois', 1, true); close('again'); }; t.appendChild(b); } else t.appendChild(el('div', 'mut', '마을 어딘가에서 찾아보세요')).style.fontSize = '13px'; }
+      r.appendChild(t); box.appendChild(r);
+    }
+    const c = el('button', 'btn', '닫기'); c.onclick = () => close(); box.appendChild(c);
+  });
+}
+async function museumFlow() {
+  if (!gs.side.museumIntro) { gs.side.museumIntro = 1; await say(E.lois, '이 늙은이가 평생 모아 온 기억 상자라오. 성경 이야기가 깃든 물건을 가져오면, 그 이야기를 들려주지.'); hideDlg(); }
+  for (;;) { const before = Object.keys(DATA.RELICS).filter(museumHas).length; const v = await museum(true); const after = Object.keys(DATA.RELICS).filter(museumHas).length; if (after > before) { const k = Object.keys(gs.museum).pop(); await say(E.lois, `${IT[k].n}이로구려. 이 물건에는 이런 이야기가 있다오. ${DATA.RELICS[k][1]} (${DATA.RELICS[k][0]})`); hideDlg(); if (after === Object.keys(DATA.RELICS).length && !gs.f.museumDone) { gs.f.museumDone = 1; apply({ faith: 2 }); banner('기억 상자 완성', '성경 속 물건 8가지'); letter('lois'); } } if (v !== 'again') return; }
+}
+function useItem(k) {
+  if (k === 'herb' || k === 'skin') { if (gs.hp >= 5) { toast('체력이 이미 가득해요'); return false; } invTake(k); apply({ hp: 1 }); tone(660, .08, 'triangle', .05); return true; }
+  return false;
+}
+function setWear(k) { const sl = IT[k].slot; gs.wear = gs.wear || {}; gs.wear[sl] = gs.wear[sl] === k ? null : k; buildMe(); if (gs.step !== 'free' || !(gs.f.zeus === 2 && !gs.side.kidW)) P0.sp = SPEC.me; spark(P0.px + 8, P0.py, 10, '#f7d27a'); tone(880, .06, 'triangle', .04); }
+/* 날마다: 첫 방문 선물 */
+function dailyCheck() { const M = meta(); if (M.lastDay !== dayKey()) { M.lastDay = dayKey(); saveMeta(M); if (gs) gs.daily = 1; } }
+function updDaily() { if (!gs || gs.step !== 'free' || gs.daily !== 1 || busy()) return; gs.daily = 2; invAdd('cake', 1, true); gs.letters = gs.letters || []; gs.letters.push({ from: 'town', text: '오늘도 리스트라에 와 주어 고맙습니다. 시장 사람들이 꿀과자를 하나 넣어 두었어요. (날마다 처음 오면 작은 선물이 있어요)', read: false }); toast('✉ 오늘의 선물 · 꿀과자 (수첩 편지함)', 3.2); }
+
 /* ---------- 천막 공방 ---------- */
 const RECIPE = [
   { name: '염소털 천 한 폭', need: { hair: 1, thread: 1 }, marks: 6, speed: 44, desc: '공방의 첫 작품. 검은 염소털 천 한 폭을 짠다.', reward: '믿음 +1 · 공방에 바느질 틀이 생겨요' },
@@ -773,7 +903,13 @@ async function workshopMenu() {
       box.appendChild(wsPreview(lv));
       const mats = el('div', 'mats'); for (const k of ['hair', 'thread', 'leather']) { const d = el('div'); d.appendChild(matIcon(k)); d.appendChild(el('b', '', String(gs.mat[k] || 0))); d.appendChild(el('span', '', MAT[k][0])); mats.appendChild(d); } box.appendChild(mats);
       const steps = el('div', 'list'); RECIPE.forEach((r, i) => { const it = el('div', 'it' + (i < lv ? '' : ' off')); it.appendChild(el('span', 'dot')); const d = el('div'); d.appendChild(el('b', '', `${i + 1}단계 · ${r.name} `)); d.appendChild(el('span', '', i < lv ? '완성 ' + '★'.repeat((gs.wsStars || [])[i] || 1) : r.reward)); it.appendChild(d); steps.appendChild(it); }); box.appendChild(steps);
-      if (lv >= 3) { box.appendChild(el('p', '', '검은 염소털 천막이 섰다. 오가는 나그네들이 이 그늘에서 쉬어 갈 것이다.')).style.fontFamily = "'Noto Serif KR',serif"; }
+      if (lv >= 3) { box.appendChild(el('p', '', '검은 염소털 천막이 섰다. 오가는 나그네들이 이 그늘에서 쉬어 갈 것이다.')).style.fontFamily = "'Noto Serif KR',serif";
+        const dn = el('div', 'note'); dn.appendChild(el('div', '', '천막 꾸미기')).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px'; dn.appendChild(el('div', 'mut', '보따리에 있는 물건으로 천막을 꾸며요. 누를 때마다 바뀌어요.')).style.fontSize = '13px';
+        const sr = el('div', 'mats'); sr.style.gridTemplateColumns = 'repeat(4,minmax(0,1fr))'; const own = Object.keys(gs.inv || {}).filter((k) => ['relic', 'gift', 'token'].includes(IT[k].c));
+        ['왼쪽 줄', '오른쪽 줄', '앞 왼쪽', '앞 오른쪽'].forEach((lab, i) => { const b = el('button', ''); b.style.cssText = 'background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;min-height:64px';
+          const up = () => { b.innerHTML = ''; const k = gs.deco[i]; if (k) b.appendChild(matIcon(k)); else b.appendChild(el('span', 'mut', '＋')); b.appendChild(el('span', '', k ? IT[k].n : lab)); }; up();
+          b.onclick = () => { const cur = own.indexOf(gs.deco[i]); gs.deco[i] = cur + 1 < own.length ? own[cur + 1] : null; up(); tone(700, .04, 'triangle', .03); }; sr.appendChild(b); });
+        dn.appendChild(sr); box.appendChild(dn); }
       else {
         const r = RECIPE[lv], n = el('div', 'note');
         n.appendChild(el('div', '', `다음 작품 · ${r.name}`)).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold)'; n.appendChild(el('div', '', r.desc)).style.fontSize = '14px';
@@ -793,7 +929,7 @@ async function workshopMenu() {
     gs.ws = (gs.ws || 0) + 1; gs.wsStars = gs.wsStars || []; gs.wsStars.push(res.stars);
     sfx.card(); fx.white = .25; dust(6 * T + 8, 16 * T + 12, 16, '#d9cfb8'); spark(6 * T + 8, 16 * T, 24, '#f7d27a'); pillar(6 * T + 8, 16 * T + 12, [255, 220, 140], 1.8); buzz(30);
     banner(`천막 공방 ${gs.ws}단계`, r.name);
-    if (gs.ws === 1) { apply({ faith: 1 + (res.stars === 3 ? 1 : 0) }); await say(E.barn, '오, 바느질 솜씨가 제법이오! 바오로가 보면 기뻐하겠소.', 'joy'); }
+    if (gs.ws === 1) { apply({ faith: 1 + (res.stars === 3 ? 1 : 0) }); await say(E.barn, '오, 바느질 솜씨가 제법이오! 남은 천으로 겉옷도 하나 지어 두었소. 입어 보시오.', 'joy'); hideDlg(); invAdd('cloak'); tip('wear', '보따리(☰)에서 겉옷을 골라 입을 수 있어요. 입으면 캐릭터 모습이 바뀌어요.', $('menuBtn')); }
     if (gs.ws === 2) { apply({ com: 1 + (res.stars === 3 ? 1 : 0) }); await say(null, '줄무늬 차양을 에우니케의 마당에 쳐 두었다. 오늘 저녁 손님들이 그늘에서 편히 기다릴 것이다.'); }
     if (gs.ws === 3) { if (res.stars === 3) apply({ faith: 1 }); await say(E.barn, '이건 정말 사도의 천막이구려. 우리가 길을 떠나도, 이 천막은 이 도시에 남을 거요.', 'joy'); hideDlg(); await cardOverlay('tent'); }
     hideDlg(); save(); return;
@@ -1240,9 +1376,13 @@ function endScreen() {
   const nd = Object.keys(gs.disc || {}).length, mins = Math.max(1, Math.round((gs.time || 0) / 60));
   const TITLE = f.stone === 0 ? '방패가 된 사람' : f.stone === 1 ? '사람을 부른 사람' : f.frozen ? '얼어붙었다 다시 선 사람' : '숨어서 지켜본 사람';
   const nq = (gs.q && gs.q.goat === 3 ? 1 : 0) + (gs.q && gs.q.water === 3 ? 1 : 0);
-  const M = meta(); if (!gs.f.metaSaved) { gs.f.metaSaved = 1; M.clears++; M.titles[TITLE] = 1; saveMeta(M); save(); }
+  const M = meta(); if (!gs.f.metaSaved) { gs.f.metaSaved = 1; M.clears++; M.titles[TITLE] = 1;
+    const own = Object.keys(gs.inv || {}); M.carry = { tokens: own.filter((k) => IT[k].c === 'token'), wear: own.filter((k) => IT[k].c === 'wear'), city: 'lystra' };
+    const best = Object.entries(gs.aff || {}).filter(([k]) => LETTER[k]).sort((a, b) => b[1] - a[1])[0]; if (best) M.letter = { from: PEOPLE[best[0]][0], text: fill(`{n}, 리스트라를 떠난 지 얼마나 되었나요? 당신이 다녀간 뒤로 이 도시가 조금 달라졌어요. 언제든 다시 들러 주세요. 같이 나눈 이야기를 잊지 않을게요.`), read: false };
+    saveMeta(M); save(); }
+  const nmu = Object.keys(DATA.RELICS).filter(museumHas).length;
   const nm = Object.keys(gs.met || {}).length, np = Object.keys(PEOPLE).length, hs = Object.values(gs.aff || {}).reduce((a, b) => a + b, 0);
-  const text = `[바오로의 길 · 리스트라 편]\n${myName()} · ${ORIGIN[org()][0]} · 칭호 ‘${TITLE}’\n공동체 ${gs.com} · 믿음 ${gs.faith} · 체력 ${gs.hp}/5 · 말씀 카드 ${gs.cards.length}/${CARD_TOTAL} · 발견 ${nd}/${DISC_N} · 부탁 ${nq}/2 · 천막 공방 ${gs.ws || 0}/3 · 사람 도감 ${nm}/${np} · 마음 ♥${hs}\n${picks.map((p) => '- ' + p[0] + ': ' + p[1]).join('\n')}\n"${monologue()}"`;
+  const text = `[바오로의 길 · 리스트라 편]\n${myName()} · ${ORIGIN[org()][0]} · 칭호 ‘${TITLE}’\n공동체 ${gs.com} · 믿음 ${gs.faith} · 체력 ${gs.hp}/5 · 말씀 카드 ${gs.cards.length}/${CARD_TOTAL} · 발견 ${nd}/${DISC_N} · 부탁 ${nq}/2 · 천막 공방 ${gs.ws || 0}/3 · 사람 도감 ${nm}/${np} · 마음 ♥${hs} · 기억 상자 ${nmu}/8\n${picks.map((p) => '- ' + p[0] + ': ' + p[1]).join('\n')}\n"${monologue()}"`;
   return overlay((box, close) => {
     const hd = el('div'); hd.appendChild(el('div', 'mut', '리스트라 편 완료 · 사도 14,8-20')).style.cssText = 'color:var(--gold);font-weight:700'; hd.appendChild(el('h2', '', '작전 보고서')).style.fontSize = '28px'; box.appendChild(hd);
     box.appendChild(el('div', 'badge', `칭호 · ${TITLE}`));
@@ -1250,7 +1390,8 @@ function endScreen() {
     const st = el('div', 'stats'); [[gs.com, '공동체'], [gs.faith, '믿음'], [gs.hp + '/5', '체력'], [gs.cards.length + '/' + CARD_TOTAL, '말씀 카드']].forEach(([v, l]) => { const d = el('div'); d.appendChild(el('b', '', String(v))); d.appendChild(el('small', '', l)); st.appendChild(d); }); box.appendChild(st);
     const n = el('div', 'note'); n.appendChild(el('div', '', '나의 선택')).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:4px';
     picks.forEach(([a, b]) => { const r = el('div'); r.style.cssText = 'display:flex;gap:8px;font-size:14px'; r.appendChild(el('span', '', a)).style.cssText = 'color:var(--mute);width:78px;flex:none'; r.appendChild(el('span', '', b)); n.appendChild(r); }); box.appendChild(n);
-    box.appendChild(el('p', 'mut', `발견 ${nd} / ${DISC_N} · 부탁 ${nq} / 2 · 천막 공방 ${gs.ws || 0} / 3 · 사람 도감 ${nm} / ${np} · 마음 ♥${hs} · 플레이 시간 약 ${mins}분`));
+    box.appendChild(el('p', 'mut', `발견 ${nd} / ${DISC_N} · 부탁 ${nq} / 2 · 천막 공방 ${gs.ws || 0} / 3 · 사람 도감 ${nm} / ${np} · 마음 ♥${hs} · 기억 상자 ${nmu} / 8 · 플레이 시간 약 ${mins}분`));
+    if (M.carry && M.carry.tokens.length) box.appendChild(el('p', 'mut', '다음 도시로 가져가는 순례의 징표: ' + M.carry.tokens.map((k) => IT[k].n).join(', '))).style.cssText = 'font-size:13px;color:var(--gold)';
     const ALLT = ['방패가 된 사람', '사람을 부른 사람', '숨어서 지켜본 사람', '얼어붙었다 다시 선 사람'];
     const tc = el('div', 'chipsT'); ALLT.forEach((t) => tc.appendChild(el('span', M.titles[t] ? '' : 'off', M.titles[t] ? t : '???'))); box.appendChild(el('div', 'mut', `모은 칭호 ${ALLT.filter((t) => M.titles[t]).length} / 4 · 다른 선택으로 다시 걸어 보세요`)).style.textAlign = 'center'; box.appendChild(tc);
     box.appendChild(el('p', '', monologue())).style.cssText = "font-family:'Noto Serif KR',serif;line-height:1.8";
@@ -1274,6 +1415,8 @@ function tabNote(body, close) {
   const QS = [['goat', '달아난 염소', ['질그릇 장수에게 말을 걸어 보세요', '성 밖 서쪽 밀밭 언저리에서 염소를 찾기', '염소를 질그릇 장수에게 데려가기', '완료']], ['water', '밀밭 일꾼의 물', ['과일 장수에게 말을 걸어 보세요', '광장 우물에서 물 긷기', '성 밖 밀밭 일꾼에게 물 전하기', '완료']]];
   for (const [k, t, st] of QS) { const v = q[k] || 0, it = el('div', 'it' + (v === 3 ? '' : ' off')); it.appendChild(el('span', 'dot')); const d = el('div'); d.appendChild(el('b', '', t + ' ')); d.appendChild(el('span', '', v === 0 && gs.step !== 'free' ? '마을이 조용해지면 생겨요' : st[v])); it.appendChild(d); ql.appendChild(it); }
   qn.appendChild(ql); body.appendChild(qn);
+  const L = gs.letters || []; if (L.length) { const ln = el('div', 'note'); ln.appendChild(el('div', '', `편지함 · ${L.length}통` + (L.some((x) => !x.read) ? ' (새 편지)' : ''))).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px';
+    L.slice().reverse().forEach((x) => { const d = document.createElement('details'); d.style.cssText = 'border-top:1px solid var(--line);padding:6px 0'; const sm = document.createElement('summary'); sm.textContent = '✉ ' + (x.from === 'town' ? '리스트라 사람들' : PEOPLE[x.from] ? PEOPLE[x.from][0] : x.from) + (x.read ? '' : ' · 새 편지'); sm.style.cssText = 'cursor:pointer;font-size:14px'; d.appendChild(sm); d.appendChild(el('p', '', x.text)).style.cssText = "font-family:'Noto Serif KR',serif;font-size:14px;line-height:1.7;margin:6px 0 0"; d.addEventListener('toggle', () => { x.read = true; }); ln.appendChild(d); }); body.appendChild(ln); }
   const wn = el('div', 'note'); wn.appendChild(el('div', '', `천막 공방 · ${gs.ws || 0} / 3단계`)).style.cssText = 'font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px';
   const mats = el('div', 'mats'); for (const k of ['hair', 'thread', 'leather']) { const d = el('div'); d.appendChild(matIcon(k)); d.appendChild(el('b', '', String((gs.mat || {})[k] || 0))); d.appendChild(el('span', '', MAT[k][0])); mats.appendChild(d); } wn.appendChild(mats);
   wn.appendChild(el('div', 'mut', (gs.ws || 0) >= 3 ? '공방이 완성되었어요.' : gs.f.wsIntro ? `다음: ${RECIPE[gs.ws || 0].name} · 재료 구할 곳: 염소털(${MAT.hair[1]}), 실(${MAT.thread[1]}), 가죽(${MAT.leather[1]})` : '마을 서쪽, 시장 아래에 빈 공방이 있어요.')).style.cssText = 'font-size:13px;margin-top:6px';
@@ -1290,6 +1433,27 @@ function tabNote(body, close) {
   d.appendChild(dl); body.appendChild(d);
   body.appendChild(el('p', 'mut', `플레이 시간 ${fmtTime(gs.time)} · 진행 상황은 이 기기에 자동으로 저장돼요.`));
   const r = el('button', 'btn ghost', '처음부터 다시'); r.onclick = () => { if (r.dataset.c) { close(); newGame(); } else { r.dataset.c = 1; r.textContent = '지금까지 한 내용이 지워져요. 한 번 더 누르면 처음부터 시작해요'; } }; body.appendChild(r);
+}
+function tabBag(body, close, show) {
+  const inv = gs.inv || {}, keys = Object.keys(inv).filter((k) => IT[k] && inv[k] > 0);
+  body.appendChild(el('p', 'mut', '주운 물건, 받은 선물, 입을 옷이 모여요. 물건을 누르면 쓰거나 입을 수 있어요.'));
+  const w = gs.wear || {}; const ws = Object.values(w).filter(Boolean); body.appendChild(el('div', 'mut', '입은 것: ' + (ws.length ? ws.map((k) => IT[k].n).join(', ') : '없음'))).style.fontSize = '13px';
+  if (!keys.length) body.appendChild(el('div', 'note', '보따리가 비어 있어요. 마을과 들판에서 반짝이는 물건을 주워 보세요.'));
+  const g = el('div', 'bag'), det = el('div', 'note'); det.style.display = 'none';
+  keys.forEach((k) => { const b = el('button', 'bi' + (Object.values(w).includes(k) ? ' on' : '')); b.appendChild(matIcon(k)); b.appendChild(el('b', '', IT[k].n)); b.appendChild(el('small', '', '×' + inv[k]));
+    b.onclick = () => { det.style.display = ''; det.innerHTML = ''; det.appendChild(el('b', '', IT[k].n)); det.appendChild(el('p', '', IT[k].d)).style.cssText = 'font-size:14px;margin:4px 0';
+      const cat = { gift: '선물로 좋아요', relic: DATA.RELICS[k] ? (museumHas(k) ? '기억 상자에 기증한 물건' : '로이스 할머니의 기억 상자에 기증할 수 있어요') : '', use: '쓸 수 있어요', wear: '입을 수 있어요', token: '리스트라를 기억하는 순례의 징표 · 다음 도시로 가져가요' }[IT[k].c]; if (cat) det.appendChild(el('div', 'mut', cat)).style.fontSize = '13px';
+      if (IT[k].c === 'use') { const a = el('button', 'btn', '쓰기'); a.style.marginTop = '8px'; a.onclick = () => { if (useItem(k)) show('bag'); }; det.appendChild(a); }
+      if (IT[k].c === 'wear') { const a = el('button', 'btn', Object.values(w).includes(k) ? '벗기' : '입기'); a.style.marginTop = '8px'; a.onclick = () => { setWear(k); show('bag'); }; det.appendChild(a); }
+    }; g.appendChild(b); });
+  body.appendChild(g); body.appendChild(det);
+  const pan = gs.pan || {}, m = gs.mat || {};
+  body.appendChild(el('p', 'mut', '저녁 재료: 빵, 물' + ['fig', 'olive', 'fish'].filter((k) => pan[k]).map((k) => ', ' + FOOD_NAME[k]).join('') + ` · 공방 재료: 염소털 ${m.hair || 0}, 실 ${m.thread || 0}, 가죽 ${m.leather || 0}`)).style.fontSize = '13px';
+}
+function tabBox(body) {
+  const n = Object.keys(DATA.RELICS).filter(museumHas).length;
+  body.appendChild(el('p', 'mut', `로이스 할머니의 기억 상자 ${n} / ${Object.keys(DATA.RELICS).length}. 성경 이야기가 깃든 물건을 할머니께 가져가 기증하세요. (티모테오 가족을 만난 뒤)`));
+  for (const [k, [cite, txt]] of Object.entries(DATA.RELICS)) { const has = museumHas(k), r = el('div', 'note'); r.style.cssText = 'display:flex;gap:10px;align-items:flex-start'; const ic = matIcon(k); ic.style.cssText = `width:36px;height:36px;image-rendering:pixelated;flex:none;${has ? '' : 'filter:brightness(0) opacity(.35)'}`; r.appendChild(ic); const t = el('div'); if (has) { t.appendChild(el('b', '', IT[k].n + ' ')); t.appendChild(el('span', 'cite', cite)).style.fontSize = '13px'; t.appendChild(el('p', '', txt)).style.cssText = 'font-size:14px;margin:2px 0'; } else t.appendChild(el('b', 'mut', invN(k) ? `${IT[k].n} · 보따리에 있어요` : '아직 비어 있어요')); r.appendChild(t); body.appendChild(r); }
 }
 function tabPeople(body) {
   const met = gs.met || {}, aff = gs.aff || {}, ids = Object.keys(PEOPLE), n = ids.filter((k) => met[k]).length;
@@ -1318,14 +1482,15 @@ function openMenu(tab = 'note') {
   if (!gs || ovl.classList.contains('show') || scriptOn) return;
   overlay((box, close) => {
     const head = el('div', 'seg'), body = el('div'); body.style.cssText = 'display:flex;flex-direction:column;gap:12px';
-    const show = (k) => { [...head.children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === k)); body.innerHTML = ''; ({ note: tabNote, people: tabPeople, set: tabSet })[k](body, close); };
-    [['note', '수첩'], ['people', '인물'], ['set', '설정']].forEach(([k, t]) => { const b = el('button', 'tab', t); b.dataset.k = k; b.onclick = () => show(k); head.appendChild(b); });
+    const show = (k) => { [...head.children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === k)); body.innerHTML = ''; ({ note: tabNote, bag: tabBag, people: tabPeople, box: tabBox, set: tabSet })[k](body, close, show); };
+    [['note', '수첩'], ['bag', '보따리'], ['people', '사람'], ['box', '상자'], ['set', '설정']].forEach(([k, t]) => { const b = el('button', 'tab', t); b.dataset.k = k; b.onclick = () => show(k); head.appendChild(b); });
     box.appendChild(head); box.appendChild(body);
     const c = el('button', 'btn', '계속하기'); c.onclick = () => close(); box.appendChild(c);
     show(tab);
   });
 }
 $('menuBtn').addEventListener('click', () => openMenu());
+addEventListener('keydown', (ev) => { if (ev.target && ev.target.tagName === 'INPUT') return; if ((ev.key === 'b' || ev.key === 'B' || ev.key === 'i' || ev.key === 'I') && !busy()) openMenu('bag'); });
 addEventListener('keydown', (ev) => { if (ev.target && ev.target.tagName === 'INPUT') return; if (ev.key === 'Escape' || ev.key === 'm' || ev.key === 'M') { if (ovl.classList.contains('show')) return; openMenu(); } });
 
 /* ---------- 저장 ---------- */
@@ -1391,13 +1556,16 @@ async function title() {
   const v = await overlay((box, close) => {
     box.appendChild(el('p', '', '바오로와 바르나바의 짐을 지고 리스트라에 닿은 길동무가 되어 보세요. 기적과 소동, 그리고 돌팔매가 기다리고 있어요.')).style.fontSize = '15px';
     box.appendChild(el('p', 'mut', '사도행전 14,8-20 · 약 20분 · 소리를 켜면 더 좋아요')).style.fontSize = '13px';
+    const W = DATA.WORDS[daySeed() % DATA.WORDS.length]; box.appendChild(el('p', '', `오늘의 말씀 · ${W[1]} (${W[0]})`)).style.cssText = "font-family:'Noto Serif KR',serif;font-size:13px;color:#ffe2a8";
+    if (SEASON) box.appendChild(el('div', 'mut', SEASON.msg)).style.cssText = 'font-size:13px;color:var(--gold)';
+    if (M.letter && !M.letter.read) { const lb = el('button', 'btn ghost', `✉ ${M.letter.from}에게서 편지가 와 있어요`); lb.onclick = () => { const p2 = el('div', 'journal'); p2.appendChild(el('h3', '', M.letter.from + '의 편지')); p2.appendChild(el('p', '', M.letter.text)).style.margin = '0'; lb.replaceWith(p2); M.letter.read = true; saveMeta(M); }; box.appendChild(lb); }
     if (M.clears) { const ALLT = ['방패가 된 사람', '사람을 부른 사람', '숨어서 지켜본 사람', '얼어붙었다 다시 선 사람']; box.appendChild(el('div', 'mut', `걸어 본 여정 ${M.clears}번 · 모은 칭호 ${ALLT.filter((t) => M.titles[t]).length} / 4`)).style.cssText = 'font-size:13px;color:var(--gold)'; const tc = el('div', 'chipsT'); tc.style.justifyContent = 'flex-start'; ALLT.forEach((t) => tc.appendChild(el('span', M.titles[t] ? '' : 'off', M.titles[t] ? t : '???'))); box.appendChild(tc); }
     if (can) { const a = el('button', 'btn', '이어서 하기'); a.onclick = () => close('cont'); box.appendChild(a); }
     const b = el('button', can ? 'btn ghost' : 'btn', can ? '처음부터 시작' : '여정 시작하기'); b.onclick = () => close('new'); box.appendChild(b);
     if (/^\/game/.test(location.pathname)) { const h = el('a', 'mut', '← 성당 홈으로'); h.href = '/' + location.search; h.style.cssText = 'text-align:center;font-size:14px;color:var(--mute);padding:6px'; box.appendChild(h); }
   });
   wrap.classList.remove('ttl'); view.title = false;
-  audioWake(); view.demo = false;
+  audioWake(); view.demo = false; dailyCheck();
   if (v === 'cont') { gs = norm(sv); gs.paused = 0; buildMe(); setWorld(gs.step); fx.fade = 0; fx.fadeTo = 0; if (gs.step === 'rise' && !gs.f.riseSeen) { gs.f.riseSeen = 1; run(riseIntro); } }
   else newGame();
 }
@@ -1405,7 +1573,7 @@ async function newGame() {
   gs = null; view.demo = true; hud();
   const me = await createChar(); audioWake();
   gs = freshGS(); gs.me = me; gs.ng = meta().clears || 0; Object.assign(gs, ORIGIN[me.o][2]); buildMe();
-  await howTo(true); view.demo = false; initCritters();
+  await howTo(true); view.demo = false; initCritters(); { const M = meta(); M.lastDay = null; saveMeta(M); } dailyCheck();
   fx.fade = 0; fx.fadeTo = 0; view.place = null; TQ.length = 0; ['c1', 'c2', 'c3', 'c4'].forEach((id) => { E[id].wander = [11, 9, 24, 15]; });
   E.tim.wander = [25, 16, 31, 17]; E.crip.sp = SPEC.cripSit; E.kid.sp = SPEC.kid; P0.sp = SPEC.me;
   setWorld('arrive'); save(); run(intro);
@@ -1437,7 +1605,7 @@ function updCritters(dt, tnow, dark) {
         c.t -= dt; if (c.t < 0) { c.t = rnd(.3, 1.8); c.fr = Math.random() < .5 ? 1 : 0; if (Math.random() < .45) { c.tx = Math.max(11 * T + 4, Math.min(24 * T + 8, c.x + rnd(-12, 12))); c.ty = Math.max(9 * T + 8, Math.min(15 * T + 8, c.y + rnd(-6, 6))); } }
         const dx = c.tx - c.x, dy = c.ty - c.y, L = Math.hypot(dx, dy); if (L > .5) { c.x += (dx / L) * 14 * dt; c.y += (dy / L) * 14 * dt; c.dir = dx < 0 ? 1 : 2; }
         const near = live && (d < 26 || (scriptOn && ents.some((e) => e.vis && e.moving && Math.hypot(e.px + 8 - c.x, e.py + 12 - c.y) < 18)));
-        if (near) { c.st = 'fly'; c.vx = (c.x >= px ? 1 : -1) * rnd(55, 85); c.vy = rnd(-14, 14); c.dir = c.vx < 0 ? 1 : 2; if (Math.random() < .5) tone(rnd(900, 1300), .04, 'triangle', .015); }
+        if (near) { if (gs && gs.step === 'free' && Math.random() < .2 && PICKS.length < 16) { const tx = Math.floor(c.x / T), ty = Math.floor(c.y / T); if (!solidAt(tx, ty) && !PICKS.some((p) => p.x === tx && p.y === ty) && !(tx === P0.x && ty === P0.y)) PICKS.push({ x: tx, y: ty, k: 'feather', id: 'f', tmp: true }); } c.st = 'fly'; c.vx = (c.x >= px ? 1 : -1) * rnd(55, 85); c.vy = rnd(-14, 14); c.dir = c.vx < 0 ? 1 : 2; if (Math.random() < .5) tone(rnd(900, 1300), .04, 'triangle', .015); }
       } else if (c.st === 'fly') { c.x += c.vx * dt; c.y += c.vy * dt; c.alt += 52 * dt; c.fr = Math.floor(tnow * 14) % 2; if (c.alt > 140) { c.st = 'gone'; c.t = rnd(6, 12); } }
       else if (c.st === 'gone') { c.t -= dt; if (c.t < 0 && Math.hypot(c.hx - px, c.hy - py) > 70) { c.st = 'land'; c.x = c.hx; c.y = c.hy; c.tx = c.hx; c.ty = c.hy; c.alt = 90; } }
       else if (c.st === 'land') { c.alt -= 60 * dt; c.fr = Math.floor(tnow * 14) % 2; if (c.alt <= 0) { c.alt = 0; c.st = 'peck'; } }
@@ -1468,6 +1636,20 @@ function updChatter(dt) {
   if (gs.ws >= 1) L.push('저 공방에서 바느질 소리가 나던데요?'); if (gs.ws >= 2) L.push('에우니케네 마당 차양, 그늘이 좋더구먼!'); if (gs.ws >= 3) L.push('검은 염소털 천막이라니, 광야의 장막 같소!');
   if (gs.q && gs.q.goat === 3) L.push('멜리가 돌아왔다며?'); if ((gs.aff[pidOf(e.id)] || 0) >= 2) L.push(fill('{n}, 또 보네요!'));
   bubble(e, L[Math.floor(Math.random() * L.length)], 2.6);
+}
+function drawSeason(tnow, dark, layer) {
+  if (!SEASON || !gs) return;
+  if (layer === 'ground') {
+    if (SEASON.id === 'advent') { const X = 14 * T + 8, Y = 12 * T + 8, lit = adventCandles(); ctx.fillStyle = '#2f5a36'; for (let a = 0; a < 16; a++) { const an = a / 16 * Math.PI * 2; ctx.fillRect(Math.round(X + Math.cos(an) * 7) - 1, Math.round(Y + Math.sin(an) * 4) - 1, 3, 2); } ctx.fillStyle = '#c0392b'; ctx.fillRect(X - 1, Y - 5, 2, 1);
+      [[-6, -1], [-2, -4], [3, -4], [6, -1]].forEach(([dx, dy], i) => { const col = i === 2 ? '#e889a0' : '#7a4a9a'; ctx.fillStyle = col; ctx.fillRect(X + dx, Y + dy - 5, 2, 6); if (i < lit) { const f = Math.floor(tnow * 8 + i) % 2; ctx.fillStyle = '#f0a43a'; ctx.fillRect(X + dx, Y + dy - 7 - f, 2, 2); ctx.fillStyle = '#fff3cf'; ctx.fillRect(X + dx, Y + dy - 7, 1, 1); } }); }
+    return;
+  }
+  // 광장 등불 줄
+  const x0 = 11 * T, x1 = 25 * T, y0 = 9 * T - 10; ctx.fillStyle = '#5a3d25';
+  for (let x = x0; x < x1; x += 2) { const k = ((x - x0) % 72) / 72; ctx.fillRect(x, Math.round(y0 + Math.sin(k * Math.PI) * 5), 2, 1); }
+  for (let i = 0; i < 7; i++) { const lx = x0 + 8 + i * 36 + (i ? 0 : 0), k = ((lx - x0) % 72) / 72, ly = Math.round(y0 + Math.sin(k * Math.PI) * 5) + 1, sw = Math.round(Math.sin(tnow * 2 + i) * .6);
+    ctx.fillStyle = '#3b2f2a'; ctx.fillRect(lx - 1 + sw, ly, 5, 1); ctx.fillStyle = SEASON.id === 'advent' ? (i % 2 ? '#7a4a9a' : '#e2b65c') : (i % 2 ? '#c0392b' : '#e2b65c'); ctx.fillRect(lx - 1 + sw, ly + 1, 5, 5); ctx.fillStyle = dark > .1 ? '#fff3cf' : '#f7e08a'; ctx.fillRect(lx + sw, ly + 2, 3, 3); }
+  if (SEASON.id === 'xmas') { const sx = 17 * T + 8, sy = 3 * T + Math.round(Math.sin(tnow) * 1), a = .6 + Math.sin(tnow * 3) * .3; ctx.globalAlpha = a; ctx.fillStyle = '#fff3cf'; ctx.fillRect(sx, sy - 6, 1, 13); ctx.fillRect(sx - 6, sy, 13, 1); ctx.fillRect(sx - 2, sy - 2, 5, 5); ctx.globalAlpha = 1; }
 }
 function drawGuide(tnow) {
   const pth = view.guide; for (let i = 0; i < pth.length; i++) { const [x, y] = pth[i], a = .35 + .65 * Math.max(0, Math.sin(tnow * 4 - i * .55)); const nx = pth[i + 1] || [x + (x - (pth[i - 1] || [x, y])[0]), y + (y - (pth[i - 1] || [x, y])[1])], hor = nx[1] === y; const side = i % 2 ? 3 : -3;
@@ -1568,7 +1750,7 @@ function update(dt) {
   for (const b of BIRDS) b.x += b.vx * dt;
   for (let i = BIRDS.length - 1; i >= 0; i--) if (BIRDS[i].x > MW * T + 40) BIRDS.splice(i, 1);
   updCritters(dt, performance.now() / 1000);
-  updGuide(dt); updChatter(dt);
+  updGuide(dt); updChatter(dt); updDaily();
   musicTick();
 }
 
@@ -1607,12 +1789,13 @@ function draw(dt) {
   }
   ART.workshop(ctx, gs ? gs.ws || 0 : 0, tnow, 'ground');
   if (view.guide && view.guide.length) drawGuide(tnow);
+  drawPicks(tnow); drawSeason(tnow, dark, 'ground');
   for (const c of CRIT) { if (c.k === 'dove' && c.st === 'peck') ART.dove(ctx, c.x, c.y, c.fr, false, c.dir === 1); else if (c.k === 'hen') ART.hen(ctx, c.x, c.y, c.dir, c.fr, c.run > 0); }
   if (dark > .08) { ctx.fillStyle = `rgba(255,190,100,${Math.min(.85, dark * 2)})`; for (const [hx, hy] of ART.houses) { ctx.fillRect(hx * T + 7, hy * T + 8, 7, 6); ctx.fillRect(hx * T + 47, hy * T + 8, 7, 6); } }
   if (Math.floor(tnow * 2) % 2) { ctx.fillStyle = '#8fc0d6'; ctx.fillRect(21 * T + 9, 12 * T + 9, 1, 1); ctx.fillRect(21 * T + 6, 12 * T + 7, 1, 1); }
   const list = ents.filter((e) => e.vis).sort((a, b) => (a.py + (a.lying ? -6 : 0)) - (b.py + (b.lying ? -6 : 0)));
   const R = (v) => Math.round(v * s) / s;
-  let wsDrawn = false; const wsLv = gs ? gs.ws || 0 : 0;
+  let wsDrawn = false; const wsLv = gs ? gs.ws || 0 : 0; ART.wsDeco = gs ? gs.deco : null;
   for (const e of list) {
     if (!wsDrawn && e.py >= 16 * T) { wsDrawn = true; ART.workshop(ctx, wsLv, tnow, 'mid'); }
     const walkFr = e.moving ? [1, 0, 2, 0][Math.floor(e.anim * 2) % 4] : 0;
@@ -1627,7 +1810,7 @@ function draw(dt) {
   if (gs && gs.q && gs.q.water === 2) { const x = Math.round(P0.px + 5), y = Math.round(P0.py - 10); ctx.fillStyle = '#261a14'; ctx.fillRect(x - 1, y - 1, 8, 7); ctx.fillStyle = '#b4553a'; ctx.fillRect(x, y + 1, 6, 4); ctx.fillStyle = '#8f3f2b'; ctx.fillRect(x + 4, y + 1, 2, 4); ctx.fillStyle = '#8fc0d6'; ctx.fillRect(x + 1, y, 4, 1); }
   ctx.drawImage(ART.O, 0, 0);
   for (const c of ART.canopies) { if (c.x > cx + view.w + 8 || c.x + c.c.width < cx - 8 || c.y > cy + view.h || c.y + c.c.height < cy) continue; const off = RM.matches ? 0 : Math.round((Math.sin(tnow * 1.15 + c.s) * .55 + Math.sin(tnow * .4 + c.s * .3) * .45) * wind * (c.k === 'c' ? .9 : 1.4)); ctx.drawImage(c.c, c.x + off, c.y); }
-  ART.workshop(ctx, gs ? gs.ws || 0 : 0, tnow, 'top');
+  ART.workshop(ctx, gs ? gs.ws || 0 : 0, tnow, 'top'); drawSeason(tnow, dark, 'top');
   drawSparkles(tnow);
   ART.laundry(ctx, tnow, RM.matches ? 0 : wind);
   for (const c of CRIT) { if (c.k === 'dove' && c.st !== 'peck' && c.st !== 'gone') ART.dove(ctx, c.x, c.y - c.alt, c.fr, true, c.dir === 1); else if (c.k === 'bfly' && dark < .1) ART.butterfly(ctx, c.x, c.y, Math.floor(tnow * 10 + c.ph) % 2, c.col); else if (c.k === 'hen' && c.say > 0) { ctx.fillStyle = '#f4ecdd'; ctx.font = '6px sans-serif'; ctx.fillText('꼬꼬!', Math.round(c.x - 2), Math.round(c.y - 4)); } }
@@ -1672,7 +1855,7 @@ function draw(dt) {
   if (dark > .05) {
     ctx.globalCompositeOperation = 'lighter';
     const LS = [[25 * T + 8, 26 * T - 2, 46, 1]];
-    if (dark > .08) { LS.push([16 * T + 3, 18 * T + 3, 36, .85], [19 * T + 12, 18 * T + 3, 36, .85]); if (gs && gs.ws >= 3) LS.push([5 * T + 36, 16 * T - 8, 30, .9]); for (const [hx, hy] of ART.houses) LS.push([hx * T + 10, hy * T + 12, 20, .5], [hx * T + 50, hy * T + 12, 20, .5]); }
+    if (dark > .08) { LS.push([16 * T + 3, 18 * T + 3, 36, .85], [19 * T + 12, 18 * T + 3, 36, .85]); if (gs && gs.ws >= 3) LS.push([5 * T + 36, 16 * T - 8, 30, .9]); if (SEASON) for (let i = 0; i < 7; i++) LS.push([11 * T + 8 + i * 36, 9 * T - 4, 16, .6]); for (const [hx, hy] of ART.houses) LS.push([hx * T + 10, hy * T + 12, 20, .5], [hx * T + 50, hy * T + 12, 20, .5]); }
     for (const [lx, ly, r, a] of LS) { const sx = (lx - cx) * s, sy = (ly - cy) * s, R2 = r * s; if (sx < -R2 || sy < -R2 || sx > cv.width + R2 || sy > cv.height + R2) continue; const fl = .86 + Math.sin(tnow * 9 + lx) * .08 + Math.sin(tnow * 23 + ly) * .05; const gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, R2); gr.addColorStop(0, `rgba(255,170,80,${Math.min(.5, dark * 1.25) * a * fl})`); gr.addColorStop(1, 'rgba(255,140,60,0)'); ctx.fillStyle = gr; ctx.fillRect(sx - R2, sy - R2, R2 * 2, R2 * 2); }
     ctx.globalCompositeOperation = 'source-over';
   }
@@ -1735,7 +1918,7 @@ function frame(t) {
 requestAnimationFrame(frame);
 
 /* 테스트용 손잡이 */
-window.__lystra = { get gs() { return gs; }, E, P0, setWorld, place, run, advance, actionPress, busy, setTint, view };
+window.__lystra = { get picks() { return PICKS; }, get gs() { return gs; }, E, P0, setWorld, place, run, advance, actionPress, busy, setTint, view };
 
 const boot = (d) => {
   if (d && d.step && !d.done) { gs = norm(d); view.demo = false; buildMe(); setWorld(gs.step); hud(); return; }
