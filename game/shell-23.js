@@ -311,22 +311,18 @@ $('nnBack').onclick = home;
 $('cfNo').onclick = home;
 $('cfYes').onclick = () => { CH.forEach((c) => { try { localStorage.removeItem(c.kind === 'story' ? 'paul-story-' + c.ep : c.save); } catch (e) {} }); const M = get(MK, {}); delete M.me; put(MK, M); put(PK, { done: {}, acts: {}, ans: {}, fu: {} }); begin(0); };
 $('chat').addEventListener('click', () => { FAST = true; });
-/* ---------- 배경음악 (메인 테마: Sunlit Overworld · Suno로 제작) ---------- */
+/* ---------- 배경음악: 첫 화면·지도 = 메인 테마, 단톡 = 성찰, 여정 끝 = 엔딩 (Suno로 제작) ---------- */
 (() => {
-  const BK = 'paul-bgm'; let on = get(BK, 'on') !== 'off', started = false, raf = 0;
-  const au = new Audio('audio/theme.mp3'); au.loop = true; au.preload = 'none'; au.volume = 0;
+  if (!window.PaulMusic) return; const M = window.PaulMusic;
   const btn = el('button', 'bgm'); btn.type = 'button'; document.body.appendChild(btn);
-  const label = () => { btn.textContent = on ? '♪ 켬' : '♪ 끔'; btn.setAttribute('aria-label', on ? '배경음악 끄기' : '배경음악 켜기'); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); };
-  const fade = (to, ms, done) => { cancelAnimationFrame(raf); const from = au.volume, t0 = performance.now(); const f = (now) => { const k = Math.min(1, (now - t0) / ms); au.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k < 1) raf = requestAnimationFrame(f); else if (done) done(); }; raf = requestAnimationFrame(f); };
-  const want = () => on && started && document.visibilityState === 'visible' && $('frame').style.display !== 'block';
-  const sync = () => { if (want()) { if (au.paused) { const p = au.play(); if (p && p.catch) p.catch(() => {}); } fade(.32, 1200); } else if (!au.paused) fade(0, 500, () => { if (!want()) au.pause(); }); };
-  const start = () => { if (started) return; started = true; sync(); };
-  document.addEventListener('pointerdown', start, { capture: true, once: false });
-  document.addEventListener('keydown', start, { capture: true });
-  btn.onclick = (e) => { e.stopPropagation(); on = !on; put(BK, on ? 'on' : 'off'); started = true; label(); sync(); };
-  document.addEventListener('visibilitychange', sync);
-  setInterval(() => { btn.style.display = $('frame').style.display === 'block' ? 'none' : ''; sync(); }, 700);
-  label();
+  const label = () => { const on = M.isOn(); btn.textContent = on ? '♪ 켬' : '♪ 끔'; btn.setAttribute('aria-pressed', on ? 'true' : 'false'); btn.setAttribute('aria-label', on ? '배경음악 끄기' : '배경음악 켜기'); };
+  btn.onclick = (e) => { e.stopPropagation(); M.toggle(!M.isOn()); label(); };
+  const pick = () => {
+    const inFrame = $('frame').style.display === 'block'; btn.style.display = inFrame ? 'none' : ''; M.mute(inFrame); if (inFrame) return;
+    const on = (id) => $(id) && $(id).classList.contains('on'); const P = prog(); const all = CH.every((c) => P.done[c.ep]);
+    M.set(on('today') ? (all && /로마|달릴 길/.test($('tdK').textContent) ? 'ending' : 'reflect') : (on('notebook') && all ? 'ending' : 'theme'));
+  };
+  setInterval(pick, 600); pick(); label();
 })();
 window.__journey = { CH, begin, after, home }; window.__travel = (i) => travel(i);
 home();

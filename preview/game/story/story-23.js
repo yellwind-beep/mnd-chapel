@@ -26,7 +26,7 @@ const sfx = { tap: () => tone(660, .05, 'square', .02), card: () => { tone(784, 
 
 
 /* ---------- 배경 소리 ---------- */
-const SND_K = 'paul-story-sound'; let sndOn = get(SND_K, 1) !== 0, AMB = null, ambKind = '', noiseBuf = null;
+const SND_K = 'paul-story-sound'; let sndOn = get(SND_K, 'on') !== 'off' && get(SND_K, 1) !== 0, AMB = null, ambKind = '', noiseBuf = null;
 const AMB_OF = { road: 'wind', city: 'crowd', agora: 'crowd', rome: 'crowd', theatre: 'mob', room: 'room', upper: 'room', jail2: 'room', workshop: 'work', prison: 'cell', harbor: 'sea', storm: 'storm', beach: 'shore' };
 function noise() { const a = ac(); if (!noiseBuf) { noiseBuf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate); const d = noiseBuf.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = (b + .02 * w) / 1.02; d[i] = w * .5 + b * 3; } } const n = a.createBufferSource(); n.buffer = noiseBuf; n.loop = true; return n; }
 function ambStop() { if (!AMB) return; const a = ac(), A = AMB; AMB = null; try { A.out.gain.setTargetAtTime(0, a.currentTime, .4); } catch (e) {} setTimeout(() => { A.stop.forEach((f) => { try { f(); } catch (e) {} }); }, 1500); }
@@ -764,10 +764,15 @@ function ending() {
   });
 }
 window.__story = { play: (p) => play(p), get town() { return TW; }, ttalk: (p) => twTalk(p), tgo: (x, y, map) => { if (map) TW.cur = map; TW.me.x = TW.me.tx = x; TW.me.y = TW.me.ty = y; TW.me.moving = false; twArrive(); }, scene: (s) => setScene(s), advance, get typing() { return typing; }, S, C, get walk() { return WK; }, talk: (p) => talkTo(p), exit: () => { if (WK) { WK.people.forEach((p) => p.done = true); WK.me.x = WK.w - 8; } } };
-$('snd').onclick = (e) => { e.stopPropagation(); sndOn = !sndOn; put(SND_K, sndOn ? 1 : 0); sndBtn(); if (sndOn) { ambKind = ''; ambFor(cur.bg); } else ambStop(); };
+$('snd').onclick = (e) => { e.stopPropagation(); sndOn = !sndOn; put(SND_K, sndOn ? 'on' : 'off'); sndBtn(); if (sndOn) { ambKind = ''; ambFor(cur.bg); } else ambStop(); };
 sndBtn();
 const wake = () => { const a = ac(); if (a && a.state === 'suspended') a.resume(); if (sndOn && !AMB) { ambKind = ''; ambFor(cur.bg); } };
 document.addEventListener('pointerdown', wake); document.addEventListener('keydown', wake);
 document.addEventListener('visibilitychange', () => { const a = AC; if (!a) return; if (document.hidden) a.suspend(); else a.resume(); });
 draw(); run();
+/* ---------- 장면별 배경음악: 마을 = 시장 음악, 소동·폭풍·감옥 = 긴장, 로마 끝 = 엔딩 ---------- */
+if (window.PaulMusic) { const PM = window.PaulMusic; PM.volume(.22);
+  setInterval(() => { PM.mute(!sndOn);
+    const g = document.querySelector('.game'), tense = (g && (ID === 'ephesus' || ID === 'storm')) || cur.fx === 'storm' || cur.bg === 'prison' || (ID === 'ephesus' && /소동|극장|군중/.test(($('place') || {}).textContent || ''));
+    PM.set(TW ? 'town' : tense ? 'tense' : (ID === 'rome' && document.querySelector('#ovl.show') && /끝|마침|다 달려/.test(($('ovl') || {}).textContent || '')) ? 'ending' : ''); }, 500); }
 })();
