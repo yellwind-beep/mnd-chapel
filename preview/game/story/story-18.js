@@ -80,6 +80,7 @@ function person(x, y, sp, pose = 'stand', dir = 1, bob = 0) {
   else if (sp.bald) { px(hair, x - 3, hy + 1, 1, 2); px(hair, x + 2, hy + 1, 1, 2); }
   else px(hair, x - 3, hy - 1, 6, 2);
   if (sp.beard) px(sp.beardC || hair, x - 3, hy + 4, 6, 2);
+  if (pose === 'back') { if (!sp.helm && !sp.fem && !sp.cloth) px(hair, x - 3, hy, 6, sp.bald ? 3 : 5); else px(sp.helm || sp.veil || sp.cloth || hair, x - 3, hy, 6, 5); return; }
   px('#1a1410', x + (dir > 0 ? 1 : -2), hy + 2, 1, 1);
 }
 
@@ -255,11 +256,13 @@ let shake = 0;
 
 /* ---------- 장면 상태 ---------- */
 let cur = { bg: 'road', t: 'day', fx: null, cast: [], place: '' }, speaking = null;
-function setScene(s) { cur = { bg: s.bg || cur.bg, t: s.t || cur.t, fx: s.fx === undefined ? null : s.fx, cast: (s.cast || []).map((c, i) => ({ id: c[0], x: c[1], tx: c[1], x0: c[1] + (c[1] < 96 ? -14 - i * 3 : 14 + i * 3), t0: performance.now() + i * 60, pose: c[2] || 'stand', dir: c[3] || 1 })), place: s.place || cur.place }; $('place').textContent = cur.place; $('place').style.display = cur.place ? 'block' : 'none'; if (AC || sndOn) ambFor(cur.bg); if (s.quake) { shake = 1.4; tone(70, .6, 'sawtooth', .06); } }
+let fadeT = 0;
+function setScene(s) { fadeT = performance.now(); cur = { bg: s.bg || cur.bg, t: s.t || cur.t, fx: s.fx === undefined ? null : s.fx, cast: (s.cast || []).map((c, i) => ({ id: c[0], x: c[1], tx: c[1], x0: c[1] + (c[1] < 96 ? -14 - i * 3 : 14 + i * 3), t0: performance.now() + i * 60, pose: c[2] || 'stand', dir: c[3] || 1 })), place: s.place || cur.place }; $('place').textContent = cur.place; $('place').style.display = cur.place ? 'block' : 'none'; if (AC || sndOn) ambFor(cur.bg); if (s.quake) { shake = 1.4; tone(70, .6, 'sawtooth', .06); } }
 const T0 = performance.now();
 function draw() {
   const tt = RM ? 0 : (performance.now() - T0) / 1000;
-  if (TW) { twTick(); g.save(); twDraw(tt); effect(cur.fx, tt); g.restore(); requestAnimationFrame(draw); return; }
+  const fa = RM ? 0 : Math.max(0, 1 - (performance.now() - fadeT) / 380);
+  if (TW) { twTick(); g.save(); twDraw(tt); effect(cur.fx, tt); g.restore(); if (fa > 0) { g.fillStyle = `rgba(8,16,24,${fa})`; g.fillRect(0, 0, 160, VH); } requestAnimationFrame(draw); return; }
   if (WK) walkTick();
   g.save(); g.translate(WK ? -Math.round(WK.cam) : -16, -6); if (shake > 0 && !RM) { g.translate(Math.round((Math.random() - .5) * 4 * shake), Math.round((Math.random() - .5) * 3 * shake)); shake -= 1 / 60; }
   if (WK) { for (let k = 0; k * W < WK.w + 32; k++) { g.save(); g.translate(k * W, 0); (BG[cur.bg] || BG.road).call({}, cur.t, tt); g.restore(); } walkDraw(tt); }
@@ -272,6 +275,7 @@ function draw() {
   effect(cur.fx, tt);
   if (cur.t === 'night' && cur.bg !== 'prison') { g.fillStyle = 'rgba(10,20,50,.22)'; g.fillRect(0, 0, W, H); }
   g.restore();
+  if (fa > 0) { g.fillStyle = `rgba(8,16,24,${fa})`; g.fillRect(0, 0, 160, VH); }
   requestAnimationFrame(draw);
 }
 
@@ -448,16 +452,18 @@ document.addEventListener('keydown', (e) => { if (!WK || WK.busy) return; if (e.
 document.addEventListener('keyup', (e) => { if (WK && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) WK.hold = 0; });
 
 /* ---------- 마을 돌아다니기 (위에서 내려다보는 도트 지도) ---------- */
-let TW = null, twLast = 0;
+let TW = null, twLast = 0, VH = 100;
+function setView(town) { const h = town ? 124 : 100; if (sc.height === h) return; sc.height = h; VH = h; sc.style.aspectRatio = town ? '160/124' : '16/10'; g.imageSmoothingEnabled = false; }
 const OVER = new Set(['c', 'T', 'Y', 'L', 'a', 'e', 'n', 'b', 's', 'F', 'f']);
-const TS = 10, SOLID = new Set(['i', '#', 'r', 'R', 'T', 'Y', 'c', 's', 'x', 'f', 'w', 'b', 'k', 'F', 'v', 'h', 'o', 'u', 'q', 'a', 'e', 'j']);
+const TS = 10, SOLID = new Set(['O', 'A', 'W', 'i', '#', 'r', 'R', 'T', 'Y', 'c', 's', 'x', 'f', 'w', 'b', 'k', 'F', 'v', 'h', 'o', 'u', 'q', 'a', 'e', 'j']);
 const TALL = new Set(['i', '#', 'r', 'h', 'c', 'T', 'Y', 'a', 'L', 'n']);
 const TPAL = { day: { st: '#cdbb94', st2: '#bfab82', st3: '#d9c9a4', road: '#b9a47c', grass: '#7f9c55', sand: '#d8c49a', dirt: '#a88c64' }, dusk: { st: '#c4a888', st2: '#b29676', st3: '#d0b696', road: '#a8916e', grass: '#6f8a4d', sand: '#cdb48c', dirt: '#987c58' }, night: { st: '#6f6a78', st2: '#625e6c', st3: '#7a7584', road: '#5a5666', grass: '#3f5240', sand: '#77705e', dirt: '#5e5446' } };
 function twDrawTile(c, x, y, tt, P) {
   const X = x * TS, Y = y * TS, F = (col, a, b, w, h) => px(col, X + a, Y + b, w, h), seed = ((x * 73 + y * 37) ^ (x * y)) % 13;
   const nb = (dx, dy) => twTile(x + dx, y + dy);
   const cobble = (base) => { F(base, 0, 0, TS, TS); const off = (y % 2) * 3; for (let r = 0; r < 2; r++) for (let k = -1; k < 3; k++) { const sx = k * 5 + off + (r ? 2 : 0), sy = r * 5; F(shade(base, .9), sx, sy + 4, 5, 1); F(shade(base, .9), sx + 4, sy, 1, 5); F(shade(base, 1.06), sx, sy, 4, 1); } if (seed === 3) F(P.grass, 2, 8, 2, 1); if (seed === 7) F(shade(base, .82), 6, 2, 2, 2); };
-  const ground = () => { cobble(P.st); if (seed === 1) F(P.st3, 1, 1, 3, 3); };
+  const base = TW && twMap().base;
+  const ground = () => { if (base === ':') { F(P.sand, 0, 0, TS, TS); if (seed < 4) F(shade(P.sand, .9), seed * 2 % 8, 5, 2, 1); return; } if (base === 'g') { F(P.grass, 0, 0, TS, TS); if (seed < 4) F(shade(P.grass, 1.15), seed * 2, 3, 1, 2); return; } cobble(P.st); if (seed === 1) F(P.st3, 1, 1, 3, 3); };
   const shadowS = () => { if (TALL.has(nb(0, -1))) { F('rgba(40,30,20,.22)', 0, 0, TS, 3); } if (TALL.has(nb(-1, 0)) && nb(-1, 0) !== 'c') F('rgba(40,30,20,.12)', 0, 0, 2, TS); };
   switch (c) {
     case 'g': F(P.grass, 0, 0, TS, TS); for (let i = 0; i < 4; i++) { const a = (seed * 3 + i * 7) % 9, b = (seed * 5 + i * 3) % 9; F(shade(P.grass, i % 2 ? 1.18 : .82), a, b, 1, 2); } if (seed === 2) { F('#e8d070', 3, 4, 1, 1); F('#e07a7a', 6, 6, 1, 1); } if (nb(0, -1) !== 'g' && !SOLID.has(nb(0, -1))) F(shade(P.grass, 1.25), 0, 0, TS, 1); shadowS(); break;
@@ -491,9 +497,12 @@ function twDrawTile(c, x, y, tt, P) {
     case 'R': { const tier = y % 2; F(tier ? '#c8ba9a' : '#d6c8a8', 0, 0, TS, TS); F('#a89a7a', 0, 0, TS, 1); F('#e4d8bc', 0, 1, TS, 1); F(tier ? '#b8aa8a' : '#c6b898', 0, 6, TS, 4); F('#a89a7a', 0, 9, TS, 1); if (x % 5 === 2) { F('#b4a684', 3, 0, 4, TS); F('#9a8c6c', 3, 0, 4, 1); F('#9a8c6c', 3, 5, 4, 1); } break; }
     case 'i': { const bot = nb(0, 1) !== 'i'; F('#e4d6b8', 0, 0, TS, TS); F('#d8c8a6', 0, 0, TS, 2); if (bot) { F('#8a6a44', 0, 7, TS, 3); F('#a8845a', 0, 7, TS, 1); } if (nb(0, -1) !== 'i') F('#f0e4c8', 0, 0, TS, 1); if (x % 6 === 3 && y === 0) { F('#5a7a9a', 3, 2, 4, 4); F('#8a6a44', 2, 2, 1, 4); F('#8a6a44', 7, 2, 1, 4); } break; }
     case 'b': F('#2a5c7c', 0, 0, TS, TS); F('#5a3a22', 0, 2, TS, 7); F('#7a5232', 0, 2, TS, 1); F('#3a2414', 0, 8, TS, 1); if (nb(-1, 0) !== 'b') { F('#5a3a22', 0, 3, 2, 4); } if (x % 2) { F('#3a2a1a', 4, -14, 1, 16); F('#efe6d2', 0, -12, 9, 9); F('#a8423a', 0, -7, 9, 2); } break;
-    case 'F': ground(); F('rgba(255,180,90,.15)', -4, -4, 18, 18); F('#4a3020', 1, 7, 8, 2); F('#3a2418', 0, 6, 3, 2); F('#3a2418', 7, 6, 3, 2); F('#f7a24a', 3, 3, 4, 4); F(Math.sin(tt * 14 + x) > 0 ? '#f7d27a' : '#fff1b0', 4, 1, 2, 3); for (let i = 0; i < 3; i++) { const sy = -((tt * 12 + i * 5) % 14); F('rgba(120,110,100,.4)', 4 + Math.round(Math.sin(tt * 2 + i) * 2), sy, 2, 2); } break;
+    case 'F': ground(); { const gr = g.createRadialGradient(X + 5, Y + 4, 1, X + 5, Y + 4, 22 + Math.sin(tt * 9) * 1.5); gr.addColorStop(0, 'rgba(255,190,100,.35)'); gr.addColorStop(1, 'rgba(255,190,100,0)'); g.fillStyle = gr; g.fillRect(X - 20, Y - 20, 50, 50); } F('#4a3020', 1, 7, 8, 2); F('#3a2418', 0, 6, 3, 2); F('#3a2418', 7, 6, 3, 2); F('#f7a24a', 3, 3, 4, 4); F(Math.sin(tt * 14 + x) > 0 ? '#f7d27a' : '#fff1b0', 4, 1, 2, 3); for (let i = 0; i < 3; i++) { const sy = -((tt * 12 + i * 5) % 14); F('rgba(120,110,100,.4)', 4 + Math.round(Math.sin(tt * 2 + i) * 2), sy, 2, 2); } break;
     case 'L': ground(); F('#3a2a1a', 4, -8, 2, 17); F('#5a3a22', 3, 8, 4, 1); F('#3a2a1a', 3, -10, 4, 2); F(Math.sin(tt * 9 + x) > 0 ? '#f7d27a' : '#f0b64a', 4, -12, 2, 2); if ((twMap().t || TW.t) !== 'day') { g.fillStyle = 'rgba(255,200,120,.16)'; g.beginPath(); g.arc(X + 5, Y - 11, 14, 0, 7); g.fill(); } break;
     case 'n': ground(); F('#3a2a1a', 4, -12, 1, 21); const fl = Math.round(Math.sin(tt * 4 + x) * 1); F('#a8423a', 5, -12, 4 + fl, 6); F('#e2b65c', 5, -10, 4 + fl, 1); break;
+    case 'O': ground(); F('rgba(30,30,30,.25)', 1, 7, 9, 3); F('#7a7468', 1, 2, 8, 6); F('#948e80', 2, 2, 5, 2); F('#5e584c', 1, 7, 8, 1); F('#6a6458', 6, 4, 2, 3); break;
+    case 'A': ground(); F('rgba(40,30,20,.22)', 1, 8, 10, 2); F('#8a7a6a', 0, 1, TS, 8); F('#b8a88e', -1, 0, 12, 2); F('#6a5a4a', 2, 4, 6, 1); F('#6a5a4a', 2, 6, 4, 1); F('#f7d27a', 4, -2, 2, 2); break;
+    case 'W': ground(); F('rgba(40,30,20,.2)', 0, 7, TS, 2); F('#6a4a2a', 0, 5, TS, 2); F('#8a5a32', 1, 3, 8, 2); F('#5a3a22', 2, 7, 7, 1); F('#a87a4a', 0, 5, 1, 2); F('#a87a4a', 9, 3, 1, 2); break;
     default: ground(); shadowS();
   }
 }
@@ -505,7 +514,7 @@ function X0(v) { return v; }
 function twTick() {
   const now = performance.now(), dt = Math.min(.05, (now - (twLast || now)) / 1000); twLast = now; const me = TW.me, m = twMap();
   // 주인공 이동
-  if (me.moving) { me.t += dt * 5.2; if (me.t >= 1) { me.t = 1; me.moving = false; me.x = me.tx; me.y = me.ty; twArrive(); } }
+  if (me.moving) { me.t += dt * 5.2; if (me.t >= 1) { me.t = 1; me.moving = false; me.x = me.tx; me.y = me.ty; if (sndOn && AC) { const tl = twTile(me.x, me.y); tone(tl === 'p' ? 180 : tl === 'g' || tl === ':' ? 120 : 150, .04, 'triangle', .012); } twArrive(); } }
   if (!me.moving && !TW.busy) {
     let d = TW.hold; if (d < 0 && TW.path && TW.path.length) { const [nx, ny] = TW.path.shift(); d = nx > me.x ? 2 : nx < me.x ? 1 : ny > me.y ? 0 : 3; if (!TW.path.length) TW.path = null; }
     if (d >= 0) { me.dir = d; const [dx, dy] = [[0, 1], [-1, 0], [1, 0], [0, -1]][d], nx = me.x + dx, ny = me.y + dy; const blocker = m.people.find((p) => !p.gone && p.x === nx && p.y === ny); if (!twSolid(nx, ny, me)) { me.tx = nx; me.ty = ny; me.t = 0; me.moving = true; } else if (blocker && blocker.wander && !SOLID.has(twTile(me.x, me.y))) { blocker.x = me.x; blocker.y = me.y; me.tx = nx; me.ty = ny; me.t = 0; me.moving = true; } else if (TW.path) { TW.path = null; } }
@@ -515,7 +524,7 @@ function twTick() {
   for (const p of m.people) { if (!p.wander || p.gone || TW.busy) continue; p.wt = (p.wt || Math.random() * 3) - dt; if (p.wt < 0) { p.wt = 2 + Math.random() * 3; const d = Math.floor(Math.random() * 4), [dx, dy] = [[0, 1], [-1, 0], [1, 0], [0, -1]][d], nx = p.x + dx, ny = p.y + dy; if (Math.abs(nx - p.hx) <= 2 && Math.abs(ny - p.hy) <= 2 && !twSolid(nx, ny, p) && !(twMap().doors || []).some((q) => q.x === nx && q.y === ny)) { p.x = nx; p.y = ny; } p.dir = dx > 0 ? 1 : dx < 0 ? -1 : p.dir; } }
   const mx = me.moving ? lerp2(me.x, me.tx, me.t) : me.x, my = me.moving ? lerp2(me.y, me.ty, me.t) : me.y; me.px = mx; me.py = my;
   const MW = m.rows[0].length * TS, MH = m.rows.length * TS;
-  TW.cx = MW <= 160 ? (MW - 160) / 2 : Math.max(0, Math.min(MW - 160, mx * TS + 5 - 80)); TW.cy = MH <= 100 ? (MH - 100) / 2 : Math.max(0, Math.min(MH - 100, my * TS + 5 - 55));
+  TW.cx = MW <= 160 ? (MW - 160) / 2 : Math.max(0, Math.min(MW - 160, mx * TS + 5 - 80)); TW.cy = MH <= VH ? (MH - VH) / 2 : Math.max(0, Math.min(MH - VH, my * TS + 5 - VH / 2 - 5));
   const near = twNear(); if (near !== TW.near) { TW.near = near; twUI(); }
 }
 const lerp2 = (a, b, t) => a + (b - a) * t;
@@ -525,7 +534,7 @@ async function twArrive() {
   const door = (m.doors || []).find((d) => d.x === me.x && d.y === me.y);
   if (door) {
     if (door.exit) { if (TW.ok()) { const r = TW.res; TW = null; r(); return; } TW.busy = true; await show('n', door.wait || '아직 만나야 할 사람이 있어요. 머리 위에 느낌표가 뜬 사람을 찾아보세요.'); TW.busy = false; me.dir = (me.dir + 0) % 4; twStepBack(door); twUI(); return; }
-    if (door.to) { TW.busy = true; TW.cur = door.to; const t2 = twMap(); me.x = me.tx = door.tx; me.y = me.ty = door.ty; me.dir = door.tdir !== undefined ? door.tdir : 0; TW.path = null; setScene({ bg: t2.bg || 'city', t: t2.t || TW.t, place: t2.place, cast: [] }); if (t2.enter && !t2.entered) { t2.entered = 1; for (const l of t2.enter) await runStep(l); } TW.busy = false; twUI(); return; }
+    if (door.to) { TW.busy = true; TW.cur = door.to; const t2 = twMap(); me.x = me.tx = door.tx; me.y = me.ty = door.ty; me.dir = door.tdir !== undefined ? door.tdir : 0; TW.path = null; setScene({ bg: t2.bg || 'city', t: t2.t || TW.t, place: t2.place, fx: t2.fx || null, cast: [] }); if (t2.enter && !t2.entered) { t2.entered = 1; for (const l of t2.enter) await runStep(l); } TW.busy = false; twUI(); return; }
   }
   const trg = (m.triggers || []).find((q) => !q.fired && me.x >= q.x && me.x < q.x + (q.w || 1) && me.y >= q.y && me.y < q.y + (q.h || 1) && (!q.after || q.after.every((id) => twDone(id))));
   if (trg) { trg.fired = true; TW.busy = true; TW.hold = -1; TW.path = null; for (const l of trg.lines) await runStep(l); if (TW) { TW.busy = false; twUI(); } }
@@ -542,16 +551,16 @@ async function twTalk(p) {
 }
 function twDraw(tt) {
   const m = twMap(), P = TPAL[m.t || TW.t] || TPAL.day, R = m.rows;
-  px('#1a1410', 0, 0, 160, 100);
+  px('#1a1410', 0, 0, 160, VH);
   g.save(); g.translate(-Math.round(TW.cx), -Math.round(TW.cy));
-  const x0 = Math.max(0, Math.floor(TW.cx / TS) - 1), y0 = Math.max(0, Math.floor(TW.cy / TS) - 1), x1 = Math.min(R[0].length, x0 + 19), y1 = Math.min(R.length, y0 + 13);
+  const x0 = Math.max(0, Math.floor(TW.cx / TS) - 1), y0 = Math.max(0, Math.floor(TW.cy / TS) - 1), x1 = Math.min(R[0].length, x0 + 19), y1 = Math.min(R.length, y0 + 16);
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const c = R[y][x]; if (!OVER.has(c)) twDrawTile(c, x, y, tt, P); else twDrawTile(c === 'T' || c === 'Y' ? 'g' : c === 'b' ? 'w' : '.', x, y, tt, P); }
   // 위로 솟은 것과 사람: 아래 줄부터
   const ents = m.people.filter((p) => !p.gone).map((p) => ({ y: p.y, p })); ents.push({ y: TW.me.py, me: 1 });
   for (let y = y0; y < y1; y++) {
     for (let x = x0; x < x1; x++) { const c = R[y][x]; if (OVER.has(c)) twDrawTile(c, x, y, tt, P); }
     for (const e of ents) { if (Math.round(e.y) !== y) continue;
-      if (e.me) { const me = TW.me; const dir = me.dir === 1 ? -1 : me.dir === 2 ? 1 : (TW.lastH || 1); if (me.dir === 1 || me.dir === 2) TW.lastH = dir; person(me.px * TS + 5, me.py * TS + 10, specOf('me'), 'stand', dir, me.moving ? Math.floor(performance.now() / 110) % 2 : 0); continue; }
+      if (e.me) { const me = TW.me; const dir = me.dir === 1 ? -1 : me.dir === 2 ? 1 : (TW.lastH || 1); if (me.dir === 1 || me.dir === 2) TW.lastH = dir; person(me.px * TS + 5, me.py * TS + 10, specOf('me'), me.dir === 3 ? 'back' : 'stand', dir, me.moving ? Math.floor(performance.now() / 110) % 2 : 0); continue; }
       const p = e.p; if (p.obj) continue; person(p.x * TS + 5, p.y * TS + 10, specOf(p.id), p.pose || 'stand', p.face || p.dir || -1, speaking === p.id && !RM ? Math.floor(tt * 4) % 2 : 0);
       if (!p.done && p.need !== false) { const by = p.y * TS - 22 + Math.round(Math.sin(tt * 4 + p.x) * 1.5); px('#1f2a30', p.x * TS + 2, by - 1, 7, 9); px('#ffe2a8', p.x * TS + 3, by, 5, 7); px('#1f2a30', p.x * TS + 5, by + 1, 1, 3); px('#1f2a30', p.x * TS + 5, by + 5, 1, 1); }
     }
@@ -562,7 +571,7 @@ function twDraw(tt) {
   for (const d of (m.doors || [])) if (d.exit && TW.ok()) { const b = Math.round(Math.sin(tt * 5) * 2); px('#1f2a30', d.x * TS + 1, d.y * TS - 12 + b, 9, 9); px('#e2b65c', d.x * TS + 2, d.y * TS - 11 + b, 7, 7); px('#1f2a30', d.x * TS + 5, d.y * TS - 10 + b, 1, 5); px('#1f2a30', d.x * TS + 3, d.y * TS - 8 + b, 5, 1); }
   if (TW.path && TW.path.length) { const [tx, ty] = TW.path[TW.path.length - 1]; g.strokeStyle = 'rgba(255,226,168,.7)'; g.strokeRect(tx * TS + .5, ty * TS + .5, TS - 1, TS - 1); }
   g.restore();
-  if ((m.t || TW.t) === 'night') { const gr = g.createRadialGradient(80, 55, 20, 80, 55, 110); gr.addColorStop(0, 'rgba(10,20,50,0)'); gr.addColorStop(1, 'rgba(10,20,50,.5)'); g.fillStyle = gr; g.fillRect(0, 0, 160, 100); }
+  if ((m.t || TW.t) === 'night') { const gr = g.createRadialGradient(80, VH / 2, 20, 80, VH / 2, 120); gr.addColorStop(0, 'rgba(10,20,50,0)'); gr.addColorStop(1, 'rgba(10,20,50,.5)'); g.fillStyle = gr; g.fillRect(0, 0, 160, VH); }
 }
 function twUI() {
   if (!TW || TW.busy) return;
@@ -587,7 +596,7 @@ function twBFS(tx, ty, adj) {
   return null;
 }
 function twTap(e) {
-  if (!TW || TW.busy) return; const r = sc.getBoundingClientRect(), lx = (e.clientX - r.left) / r.width * 160 + TW.cx, ly = (e.clientY - r.top) / r.height * 100 + TW.cy;
+  if (!TW || TW.busy) return; const r = sc.getBoundingClientRect(), lx = (e.clientX - r.left) / r.width * 160 + TW.cx, ly = (e.clientY - r.top) / r.height * VH + TW.cy;
   const tx = Math.floor(lx / TS), ty = Math.floor(ly / TS), m = twMap();
   const p = m.people.find((q) => !q.gone && ((q.x === tx && (q.y === ty || q.y === ty + 1)))) || (m.things || []).find((q) => q.x === tx && q.y === ty);
   if (p) { const me = TW.me; if (Math.abs(p.x - me.x) + Math.abs(p.y - me.y) === 1) { me.dir = p.x > me.x ? 2 : p.x < me.x ? 1 : p.y > me.y ? 0 : 3; twTalk(p); return; } const path = twBFS(p.x, p.y, true); if (path) { TW.path = path; TW.goTalk = p; } return; }
@@ -596,11 +605,11 @@ function twTap(e) {
 function townStep(st) {
   const T = st.town, prev = cur;
   return new Promise((res0) => {
-    const res = () => { if (T.keep) return res0(); cur = prev; $('place').textContent = cur.place || ''; res0(); };
+    const res = () => { setView(false); if (T.keep) return res0(); cur = prev; $('place').textContent = cur.place || ''; res0(); };
     const maps = {}; for (const [k, m] of Object.entries(T.maps)) maps[k] = Object.assign({}, m, { people: (m.people || []).map((p) => Object.assign({ hx: p.x, hy: p.y }, p)), things: (m.things || []).map((q) => Object.assign({ obj: true }, q)), doors: m.doors || [], triggers: (m.triggers || []).map((q) => Object.assign({}, q)) });
     const s0 = T.start; TW = { maps, cur: s0.map, t: T.t || 'day', me: { x: s0.x, y: s0.y, tx: s0.x, ty: s0.y, t: 1, moving: false, dir: s0.dir || 0, px: s0.x, py: s0.y }, hold: -1, path: null, busy: false, near: null, res, title: T.title, hint: T.hint, doneHint: T.doneHint, doneLine: T.doneLine, awn: T.awn, cx: 0, cy: 0 };
     TW.ok = () => Object.values(TW.maps).every((m) => m.people.concat(m.things).filter((p) => p.need !== false).every((p) => p.done));
-    const m0 = maps[s0.map]; setScene({ bg: m0.bg || 'city', t: m0.t || TW.t, place: m0.place, cast: [] });
+    const m0 = maps[s0.map]; setScene({ bg: m0.bg || 'city', t: m0.t || TW.t, place: m0.place, fx: m0.fx || null, cast: [] }); setView(true);
     twLast = 0; twUI();
     (async () => { if (m0.enter && !m0.entered) { m0.entered = 1; TW.busy = true; for (const l of m0.enter) await runStep(l); TW.busy = false; twUI(); } })();
   });
@@ -629,7 +638,12 @@ async function runStep(st) {
   if (st.town) { await townStep(st); return; }
   if (st.play) { const good = await play(st); for (const l of ((good ? st.win : st.lose) || [])) await runStep(l); return; }
 }
+function titleCard() {
+  const n = Q.get('n');
+  return overlay((box, close) => { box.style.textAlign = 'center'; box.appendChild(el('div', 'kick', (n ? n + '장 · ' : '') + C.cite)); box.appendChild(el('h2', '', C.title)); const l = el('p', 'mut', C.lesson); box.appendChild(l); if (WORRY) { const w = el('p', 'mut', `${WORRY.who}의 고민 · ${WORRY.sum}`); w.style.color = '#ffe2a8'; box.appendChild(w); } const b = el('button', 'btn', '길을 걷기 시작하기'); b.onclick = () => close(); box.appendChild(b); setTimeout(() => b.focus(), 50); });
+}
 async function run() {
+  if (!(S.sc > 0) && !S.done) await titleCard();
   // 이어 하기: 마지막 장면부터
   let i = S.sc || 0; if (i > SEQ.length) i = 0;
   for (let k = i; k >= 0; k--) { const s = SEQ[k]; if (s && !Array.isArray(s) && (s.bg || s.cast)) { setScene(s); i = k + 1; break; } if (s && (s.walk || s.town)) { i = k; break; } }

@@ -152,7 +152,7 @@ function play(i, replay) {
   cancelAnimationFrame(loop); f.style.display = 'block'; f.dataset.i = i;
   const fresh = replay || !inProg(c);
   const F1 = FRAME[c.ep], wq = F1 ? `&w=${encodeURIComponent((F1.f === 'all' ? '친구들' : FRIENDS[F1.f].n) + '|' + F1.sum)}` : '';
-  f.src = c.kind === 'story' ? `story/index.html?id=${c.ep}&embed=1${fresh ? '&new=1' : ''}${wq}` : `${c.dir}/index.html?embed=1${replay ? '&new=1' : ''}${wq}`;
+  f.src = c.kind === 'story' ? `story/index.html?id=${c.ep}&embed=1&n=${i + 1}${fresh ? '&new=1' : ''}${wq}` : `${c.dir}/index.html?embed=1${replay ? '&new=1' : ''}${wq}`;
   f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} };
 }
 function inProg(c) { if (c.kind === 'story') { const s = get('paul-story-' + c.ep, null); return s && !s.done && s.sc > 0; } const s = get(c.save, null); return s && !s.done && s.step && s.step !== 'arrive'; }
