@@ -117,6 +117,8 @@ canvas.map{box-shadow:0 0 0 2px #0b1b27,0 0 0 4px #7a5634,0 0 0 5px #c9a14e,0 10
 .nanum{margin:10px 0;padding:12px 14px;border-radius:12px;background:#fbf3e2;color:#3a2a1a;box-shadow:0 0 0 2px #c9a14e,0 4px 12px rgba(0,0,0,.3)}
 .nanum b{display:block;color:#7a4a1a;margin-bottom:4px}.nanum p{margin:6px 0;line-height:1.55}.nanum small{display:block;color:#7a6a5a;font-size:12px;margin-top:2px}
 #printArea .pv p{margin:3pt 0}
+.bgm{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;z-index:50;padding:5px 9px;border-radius:999px;border:1px solid #c9a14e;background:rgba(12,28,40,.92);color:#ffe2a8;font-size:12px;font-weight:700;line-height:1;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.bgm[aria-pressed=false]{color:#9fb6c6;border-color:#3f6a88}
 </style>
 </head>
 <body>
@@ -125,7 +127,7 @@ canvas.map{box-shadow:0 0 0 2px #0b1b27,0 0 0 4px #7a5634,0 0 0 5px #c9a14e,0 10
 
 <section id="home" class="scr" aria-labelledby="ttl">
   <div class="in">
-    <div class="kick">사도행전 9–28장 · 다마스쿠스에서 로마까지</div>
+    <div class="kick" style="padding-right:64px">사도행전 9–28장 · 다마스쿠스에서 로마까지</div>
     <h1 id="ttl">바오로의 길</h1>
     <p class="mut">바오로 사도의 짐을 지고 걷는 길동무가 되어 보세요. 장마다 오늘을 사는 네 친구 가운데 한 명의 고민을 안고 걷고, 돌아와 길에서 들은 말씀으로 답해 줘요.</p>
     <canvas class="map" id="homeMap" width="640" height="480" role="img" aria-label="다마스쿠스에서 로마까지 바오로의 여정 지도"></canvas>
@@ -135,6 +137,7 @@ canvas.map{box-shadow:0 0 0 2px #0b1b27,0 0 0 4px #7a5634,0 0 0 5px #c9a14e,0 10
     <div id="mainBtns" class="in" style="gap:8px"></div>
     <div id="chList" class="in" style="gap:8px"></div>
     <p class="mut" style="font-size:13px">장마다 5~15분 · 모든 장이 열려 있어요 · 진행은 자동으로 저장돼요</p>
+    <p class="mut" style="font-size:12px;text-align:center">음악: Sunlit Overworld (Suno로 제작)</p>
     <a id="homeLink" class="mut" href="/" style="text-align:center;padding:6px;display:none">← 성당 홈으로</a>
   </div>
 </section>
@@ -192,10 +195,10 @@ canvas.map{box-shadow:0 0 0 2px #0b1b27,0 0 0 4px #7a5634,0 0 0 5px #c9a14e,0 10
   </div>
 </section>
 
-<script src="world-geo-21.js"></script>
-<script src="world-21.js"></script>
-<script src="story/chapters-21.js"></script>
-<script src="frames-21.js"></script>
-<script src="shell-21.js"></script>
+<script src="world-geo-22.js"></script>
+<script src="world-22.js"></script>
+<script src="story/chapters-22.js"></script>
+<script src="frames-22.js"></script>
+<script src="shell-22.js"></script>
 </body>
 </html>
