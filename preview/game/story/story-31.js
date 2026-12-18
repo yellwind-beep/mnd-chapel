@@ -258,7 +258,9 @@ let shake = 0;
 /* ---------- 장면 상태 ---------- */
 let cur = { bg: 'road', t: 'day', fx: null, cast: [], place: '' }, speaking = null;
 let fadeT = 0;
-function setScene(s) { fadeT = performance.now(); cur = { bg: s.bg || cur.bg, t: s.t || cur.t, fx: s.fx === undefined ? null : s.fx, cast: (s.cast || []).map((c, i) => ({ id: c[0], x: c[1], tx: c[1], x0: c[1] + (c[1] < 96 ? -14 - i * 3 : 14 + i * 3), t0: performance.now() + i * 60, pose: c[2] || 'stand', dir: c[3] || 1 })), place: s.place || cur.place }; $('place').textContent = cur.place; $('place').style.display = cur.place ? 'block' : 'none'; if (AC || sndOn) ambFor(cur.bg); if (s.quake) { shake = 1.4; tone(70, .6, 'sawtooth', .06); } }
+/* 인물 도감: 만난 사람 기록 (paul-lystra-rpg-v1-meta.met) */
+function meet(id) { if (!id || id === 'me' || id === 'n' || typeof CAST === 'undefined' || !CAST[id]) return; try { const M = get(MK, {}); M.met = M.met || {}; if (!M.met[id]) { M.met[id] = 1; put(MK, M); } } catch (e) {} }
+function setScene(s) { (s.cast || []).forEach((c) => meet(c[0])); fadeT = performance.now(); cur = { bg: s.bg || cur.bg, t: s.t || cur.t, fx: s.fx === undefined ? null : s.fx, cast: (s.cast || []).map((c, i) => ({ id: c[0], x: c[1], tx: c[1], x0: c[1] + (c[1] < 96 ? -14 - i * 3 : 14 + i * 3), t0: performance.now() + i * 60, pose: c[2] || 'stand', dir: c[3] || 1 })), place: s.place || cur.place }; $('place').textContent = cur.place; $('place').style.display = cur.place ? 'block' : 'none'; if (AC || sndOn) ambFor(cur.bg); if (s.quake) { shake = 1.4; tone(70, .6, 'sawtooth', .06); } }
 /* AI 도트 배경 (Retro Diffusion으로 제작, 192×112) — 없으면 기존 그림으로 */
 const BGI = {}; for (const k of ['upper', 'rome', 'beach', 'storm', 'harbor', 'theatre', 'workshop', 'agora', 'prison', 'city', 'road', 'room']) { const im = new Image(); im.src = '../bg/' + k + '.png'; BGI[k] = im; }
 function bgImg(t, tt) {
@@ -300,7 +302,7 @@ function drawFrame() {
 /* ---------- 대사 ---------- */
 let typing = null, waitRes = null, guardT = 0;
 const who = $('who'), txt = $('txt'), hint = $('hint'), chs = $('chs');
-function show(id, text) {
+function show(id, text) { meet(id);
   text = fill(text); const narr = id === 'n'; speaking = narr ? null : id;
   who.className = narr ? 'narr' : ''; who.textContent = narr ? '' : nameOf(id);
   const pc = $('por'); pc.style.display = narr ? 'none' : 'block'; if (!narr) { if (!(window.PFACE && PFACE(id, pc))) { if (pc.width !== 32) { pc.width = 32; pc.height = 32; } const q = pc.getContext('2d'); q.imageSmoothingEnabled = false; q.clearRect(0, 0, 32, 32); q.drawImage(faceOf(id), 0, 0); } pc.setAttribute('aria-label', nameOf(id) + ' 얼굴'); } txt.className = narr ? 'narr' : '';
@@ -674,7 +676,7 @@ async function twArrive() {
 }
 function twStepBack(door) { const me = TW.me; const back = door.back || [0, -1]; if (!twSolid(me.x + back[0], me.y + back[1], me)) { me.x += back[0]; me.y += back[1]; me.tx = me.x; me.ty = me.y; } }
 function twDone(id) { for (const m of Object.values(TW.maps)) { const p = m.people.find((q) => q.id === id || q.key === id); if (p) return !!p.done; } return false; }
-async function twTalk(p) {
+async function twTalk(p) { meet(p.id);
   if (!TW || TW.busy) return; TW.busy = true; TW.hold = -1; TW.path = null;
   if (p.x !== undefined && !p.obj) { const me = TW.me; p.face = me.x < p.x ? -1 : 1; }
   const lines = p.done && p.again ? p.again : p.lines;
@@ -775,6 +777,7 @@ async function runStep(st) {
   if (st.fx !== undefined && Object.keys(st).length === 1) { cur.fx = st.fx; return; }
   if (st.add || st.pose || st.drop || st.quake) {
     if (st.drop) cur.cast = cur.cast.filter((c) => !st.drop.includes(c.id));
+    if (st.add) for (const c of st.add) meet(c[0]);
     if (st.add) for (const c of st.add) cur.cast.push({ id: c[0], x: c[1], tx: c[1], x0: c[1] < 96 ? -10 : W + 10, t0: performance.now(), dur: 900, pose: c[2] || 'stand', dir: c[3] || 1 });
     if (st.pose) for (const [id, p, d] of st.pose) { const c = cur.cast.find((x) => x.id === id); if (c) { c.pose = p; if (d) c.dir = d; } }
     if (st.quake) { shake = 1.6; if (window.PaulSFX && PaulSFX.on()) PaulSFX.play('quake', .7); else tone(70, .6, 'sawtooth', .06); }
