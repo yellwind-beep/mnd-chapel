@@ -225,7 +225,7 @@ async function after(i) {
   if (L) {
     friendMsg(fid, '아까 그 얘기 말이야…'); await sleep(500);
     bub('sys', `바로 답하기 전에, ${FN}의 이야기를 먼저 들어 봐요. 무엇을 물어볼까요?`);
-    for (const round of L.q) { const qk = await opts(round.map((q) => q[0])); const q = round[qk]; bub('me', q[0]); await sleep(650); friendMsg(fid, q[1]); good += q[2] ? 1 : 0; await sleep(700); }
+    for (const round0 of L.q) { const round = round0.slice().sort(() => Math.random() - .5); const qk = await opts(round.map((q) => q[0])); const q = round[qk]; bub('me', q[0]); await sleep(650); friendMsg(fid, q[1]); good += q[2] ? 1 : 0; await sleep(700); }
     bub('sys', good === 2 ? '✎ 마음 메모 · ' + L.hint : good === 1 ? '✎ 마음 메모 · ' + L.hint.replace('필요해 보여요', '필요한 것 같기도 해요') : `${FN}의 마음을 다 듣지는 못했어요. 그래도 말씀을 건네 볼 수 있어요.`); await sleep(500);
     friendMsg(fid, '너라면 나한테 뭐라고 해 줄래?'); await sleep(400);
     bub('sys', F.ask); bub('sys', `틀린 말씀은 없어요. 다만 지금 ${FN}에게 더 닿는 말이 있어요.`);
@@ -235,7 +235,7 @@ async function after(i) {
   }
   const A = ansOf(c);
   const give = async (a) => { const vb = bub('me v', a.full); vb.appendChild(el('small', '', a.cite)); if (window.PaulVoice && VOICED.has(c.ep + '.' + a.k)) { const pb = PaulVoice.button(c.ep + '.' + a.k, 'vb'); vb.appendChild(pb); } await sleep(900); };
-  let k = await opts(A.map((a) => [a.t, a.cite])); let a = A[k]; await give(a); let fitS = 0;
+  const perm = A.map((_, j) => j).sort(() => Math.random() - .5); let k = perm[await opts(perm.map((j) => [A[j].t, A[j].cite]))]; let a = A[k]; await give(a); let fitS = 0;
   if (L && !L.fit.includes(k)) {
     friendMsg(fid, L.miss[k] || '맞는 말인데… 지금 나한테는 조금 멀게 들려'); await sleep(700);
     bub('sys', `${FN}에게 지금 더 닿는 말이 있을지도 몰라요.`);
@@ -300,7 +300,7 @@ const RECALL = {
 };
 const THANKS = {
   hajun: (t) => `네가 보내 준 “${t}”, 입대할 때 수첩 맨 앞에 적어 갔어. 힘들 때마다 꺼내 봐`,
-  sua: (t) => `“${t}”. 기다리는 동안 이 말 붙잡고 버텼어. 결과는 아직이지만 이제 안 무너져`,
+  sua: (t) => `“${t}”. 기다리는 동안 이 말 붙잡고 버텼어. 진짜로`,
   doyun: (t) => `“${t}”. 이거 근무 설 때 속으로 계속 되뇌었어. 진짜야`,
   yerin: (t) => `네가 건넨 “${t}” 덕분에 지수한테 먼저 연락할 수 있었어`
 };
@@ -313,11 +313,17 @@ async function finale() {
   const og = { sol: '퇴역 군인', mer: '떠돌이 상인', med: '길 위의 의원' }[(get(MK, {}).me || {}).o]; bub('sys', `다마스쿠스에서 로마까지, ${og ? og + ' ' : ''}${me}도 바오로와 함께 걸었어요. 그 길에서 친구들에게 건넨 말씀이 이렇게 남았어요.`); await sleep(900);
   for (const [fid, f] of Object.entries(FRIENDS)) {
     const eps = CH.filter((c) => FRAME[c.ep] && FRAME[c.ep].f === fid && P.ans[c.ep]); if (!eps.length) continue;
+    const pick = { hajun: 'miletus', sua: 'caesarea', doyun: 'storm', yerin: 'split' }[fid];
+    const lines = [THANKS[fid](P.ans[pick] || P.ans[eps[eps.length - 1].ep])];
+    const bd = typeof BOND !== 'undefined' && BOND[fid]; if (bd) { const sc = eps.reduce((t, c) => t + ((P.tr && P.tr[c.ep]) || 0), 0) / bd.max; const lv = sc >= .75 ? 'deep' : sc >= .45 ? 'mid' : 'low'; bond[fid] = lv; for (const m of bd[lv]) lines.push(m.replace(/^\[.+?\] /, '')); }
     const card = el('div', 'fin-card'); const av = el('img', 'av'); av.src = avatarOf(f); av.alt = ''; const hd = el('div', 'fin-hd'); hd.append(av, el('b', '', f.n), el('em', '', f.b || '')); card.appendChild(hd);
-    const ul = el('div', 'fin-v'); for (const c of eps) { const r = el('div', ''); r.append(el('small', '', `${CH.indexOf(c) + 1}장 · ${c.name}`), el('span', '', `“${P.ans[c.ep]}”`)); ul.appendChild(r); } card.appendChild(ul);
-    card.style.borderColor = f.c; C$().appendChild(card); card.scrollIntoView({ block: 'end', behavior: 'smooth' }); await sleep(700);
-    const pick = { hajun: 'miletus', sua: 'caesarea', doyun: 'storm', yerin: 'split' }[fid]; friendMsg(fid, THANKS[fid](P.ans[pick] || P.ans[eps[eps.length - 1].ep])); await sleep(1100);
-    const bd = typeof BOND !== 'undefined' && BOND[fid]; if (bd) { const sc = eps.reduce((t, c) => t + ((P.tr && P.tr[c.ep]) || 0), 0) / bd.max; const lv = sc >= .65 ? 'deep' : sc >= .35 ? 'mid' : 'low'; bond[fid] = lv; for (const m of bd[lv]) { friendMsg(fid, m); await sleep(900); } }
+    const q = el('div', 'fin-q'); card.appendChild(q);
+    const tg = el('button', 'fin-tg', `내가 건넨 말씀 ${eps.length}개 보기 ▾`); tg.type = 'button'; const ul = el('div', 'fin-v'); ul.hidden = true;
+    for (const c of eps) { const r = el('div', ''); r.append(el('small', '', `${CH.indexOf(c) + 1}장 · ${c.name}`), el('span', '', `“${P.ans[c.ep]}”`)); ul.appendChild(r); }
+    tg.onclick = () => { ul.hidden = !ul.hidden; tg.textContent = ul.hidden ? `내가 건넨 말씀 ${eps.length}개 보기 ▾` : '접기 ▴'; };
+    card.append(tg, ul); card.style.borderColor = f.c; C$().appendChild(card);
+    for (const t of lines) { q.appendChild(el('p', '', t)); card.scrollIntoView({ block: 'end', behavior: 'smooth' }); await sleep(FAST ? 150 : 1100); }
+    await sleep(400);
   }
   const nA = Object.keys(P.acts).length, nM = Object.values(P.my || {}).filter((x) => x && x.t).length;
   const st = el('div', 'fin-stat'); for (const [n, u] of [[15, '장을 걸었어요'], [nA, '개의 다짐'], [nM, '줄의 기록']]) { const d = el('div'); d.append(el('b', '', String(n)), el('span', '', u)); st.appendChild(d); } C$().appendChild(st); await sleep(900);
