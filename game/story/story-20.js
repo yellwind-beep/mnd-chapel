@@ -260,9 +260,14 @@ let fadeT = 0;
 function setScene(s) { fadeT = performance.now(); cur = { bg: s.bg || cur.bg, t: s.t || cur.t, fx: s.fx === undefined ? null : s.fx, cast: (s.cast || []).map((c, i) => ({ id: c[0], x: c[1], tx: c[1], x0: c[1] + (c[1] < 96 ? -14 - i * 3 : 14 + i * 3), t0: performance.now() + i * 60, pose: c[2] || 'stand', dir: c[3] || 1 })), place: s.place || cur.place }; $('place').textContent = cur.place; $('place').style.display = cur.place ? 'block' : 'none'; if (AC || sndOn) ambFor(cur.bg); if (s.quake) { shake = 1.4; tone(70, .6, 'sawtooth', .06); } }
 const T0 = performance.now();
 function draw() {
+  try { g.setTransform(1, 0, 0, 1, 0, 0); drawFrame(); } catch (e) { try { console.error(e); } catch (e2) {} }
+  requestAnimationFrame(draw);
+}
+function drawFrame() {
   const tt = RM ? 0 : (performance.now() - T0) / 1000;
   const fa = RM ? 0 : Math.max(0, 1 - (performance.now() - fadeT) / 380);
-  if (TW) { twTick(); g.save(); twDraw(tt); effect(cur.fx, tt); g.restore(); if (fa > 0) { g.fillStyle = `rgba(8,16,24,${fa})`; g.fillRect(0, 0, 160, VH); } requestAnimationFrame(draw); return; }
+  if (TW) twTick();
+  if (TW) { g.save(); twDraw(tt); effect(cur.fx, tt); g.restore(); if (fa > 0) { g.fillStyle = `rgba(8,16,24,${fa})`; g.fillRect(0, 0, 160, VH); } return; }
   if (WK) walkTick();
   g.save(); g.translate(WK ? -Math.round(WK.cam) : -16, -6); if (shake > 0 && !RM) { g.translate(Math.round((Math.random() - .5) * 4 * shake), Math.round((Math.random() - .5) * 3 * shake)); shake -= 1 / 60; }
   if (WK) { for (let k = 0; k * W < WK.w + 32; k++) { g.save(); g.translate(k * W, 0); (BG[cur.bg] || BG.road).call({}, cur.t, tt); g.restore(); } walkDraw(tt); }
@@ -276,7 +281,6 @@ function draw() {
   if (cur.t === 'night' && cur.bg !== 'prison') { g.fillStyle = 'rgba(10,20,50,.22)'; g.fillRect(0, 0, W, H); }
   g.restore();
   if (fa > 0) { g.fillStyle = `rgba(8,16,24,${fa})`; g.fillRect(0, 0, 160, VH); }
-  requestAnimationFrame(draw);
 }
 
 /* ---------- 대사 ---------- */
@@ -610,6 +614,7 @@ function twTick() {
   const now = performance.now(), dt = Math.min(.05, (now - (twLast || now)) / 1000); twLast = now; const me = TW.me, m = twMap();
   // 주인공 이동
   if (me.moving) { me.t += dt * 5.2; if (me.t >= 1) { me.t = 1; me.moving = false; me.x = me.tx; me.y = me.ty; if (sndOn && AC) { const tl = twTile(me.x, me.y); tone(tl === 'p' ? 180 : tl === 'g' || tl === ':' ? 120 : 150, .04, 'triangle', .012); } twArrive(); } }
+  if (!TW) return;
   if (!me.moving && !TW.busy) {
     let d = TW.hold; if (d < 0 && TW.path && TW.path.length) { const [nx, ny] = TW.path.shift(); d = nx > me.x ? 2 : nx < me.x ? 1 : ny > me.y ? 0 : 3; if (!TW.path.length) TW.path = null; }
     if (d >= 0) { me.dir = d; const [dx, dy] = [[0, 1], [-1, 0], [1, 0], [0, -1]][d], nx = me.x + dx, ny = me.y + dy; const blocker = m.people.find((p) => !p.gone && p.x === nx && p.y === ny); if (!twSolid(nx, ny, me)) { me.tx = nx; me.ty = ny; me.t = 0; me.moving = true; } else if (blocker && blocker.wander && !SOLID.has(twTile(me.x, me.y))) { blocker.x = me.x; blocker.y = me.y; me.tx = nx; me.ty = ny; me.t = 0; me.moving = true; } else if (TW.path) { TW.path = null; } }
