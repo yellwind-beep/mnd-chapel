@@ -35,6 +35,34 @@ let loop = 0;
 function mapLoop(fn) { cancelAnimationFrame(loop); const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; const t0 = performance.now(); const f = () => { fn(reduce ? 99 : (performance.now() - t0) / 1000); if (!reduce) loop = requestAnimationFrame(f); }; f(); }
 const lastCity = (c) => c.route.filter((r) => r[0] !== '@').slice(-1)[0].replace('~', '');
 
+
+/* ---------- 장 아이콘 (도트) ---------- */
+const ICON = { damascus: 'light', jerusalem: 'hands', lystra: 'stone', derbe: 'bread', antioch: 'road', return: 'ship', split: 'split', philippi: 'chain', athens: 'column', corinth: 'needle', ephesus: 'crowd', miletus: 'lamp', caesarea: 'hour', storm: 'wave', rome: 'arch' };
+const icCache = {};
+function iconOf(ep) {
+  if (icCache[ep]) return icCache[ep]; const c = document.createElement('canvas'); c.width = 22; c.height = 22; const q = c.getContext('2d'); const F = (col, x, y, w = 1, h = 1) => { q.fillStyle = col; q.fillRect(x, y, w, h); };
+  const bg = { light: '#2a3a5a', hands: '#3a2a3a', stone: '#4a3a2a', bread: '#4a3a24', road: '#3a4a2a', ship: '#1e4a6a', split: '#3a2a2a', philippi: '#1a1c24', chain: '#1a1c24', column: '#3a4a6a', needle: '#3a2a20', crowd: '#5a4a2a', lamp: '#1a2440', hour: '#2a2a3a', wave: '#14263a', arch: '#4a3a2a' }[ICON[ep]] || '#17344a';
+  F(bg, 0, 0, 22, 22); F('rgba(255,255,255,.08)', 0, 0, 22, 8);
+  switch (ICON[ep]) {
+    case 'light': for (let i = 0; i < 6; i++) F('#fff3c4', 10, 1 + i * 2, 2, 1); F('#fff3c4', 6, 4, 10, 1); F('#ffe2a8', 4, 8, 14, 2); F('#8a5a3a', 7, 16, 8, 3); F('#d8a07a', 15, 16, 3, 3); break;
+    case 'hands': F('#d8a07a', 3, 10, 7, 4); F('#e2b48c', 12, 10, 7, 4); F('#d8a07a', 9, 11, 4, 2); F('#5a6a4a', 1, 12, 3, 6); F('#6a4a6a', 18, 12, 3, 6); break;
+    case 'stone': F('#8a8070', 4, 12, 6, 5); F('#a89a80', 4, 12, 6, 1); F('#7a7060', 12, 10, 6, 6); F('#a89a80', 12, 10, 6, 1); F('#8a5a3a', 9, 3, 4, 7); F('#d8a07a', 9, 1, 4, 3); break;
+    case 'bread': F('#c98f4a', 4, 9, 14, 7); F('#e0b06a', 5, 8, 12, 2); F('#8a5a2a', 7, 11, 1, 3); F('#8a5a2a', 11, 11, 1, 3); F('#8a5a2a', 15, 11, 1, 3); break;
+    case 'road': F('#c9ae80', 0, 14, 22, 8); F('#e6d3ac', 8, 14, 6, 8); F('#6f8a52', 2, 6, 5, 5); F('#5a4430', 4, 11, 1, 3); F('#f7c27a', 15, 4, 4, 4); break;
+    case 'ship': F('#2c5f7e', 0, 15, 22, 7); F('#5a3a22', 3, 13, 16, 3); F('#3a2a1a', 10, 2, 1, 11); F('#efe6d2', 5, 3, 5, 9); F('#efe6d2', 11, 4, 4, 8); F('#a8423a', 5, 7, 5, 1); break;
+    case 'split': F('#8a5a3a', 3, 8, 5, 8); F('#d8a07a', 4, 5, 3, 3); F('#4a6a4a', 14, 8, 5, 8); F('#d8a07a', 15, 5, 3, 3); F('#e48a6a', 10, 6, 2, 10); break;
+    case 'chain': case 'philippi': for (let x = 2; x < 20; x += 4) F('#5a5e68', x, 2, 2, 18); F('#ffe2a8', 9, 9, 4, 4); F('#f4ecdd', 13, 5, 1, 5); F('#f4ecdd', 13, 5, 3, 1); break;
+    case 'column': F('#ece4d0', 2, 4, 18, 2); F('#ece4d0', 4, 6, 3, 12); F('#ece4d0', 10, 6, 3, 12); F('#ece4d0', 16, 6, 3, 12); F('#d8ccb4', 2, 18, 18, 2); F('#ece4d0', 5, 1, 12, 3); break;
+    case 'needle': F('#3a3430', 2, 6, 18, 12); F('#e2b65c', 4, 11, 3, 1); F('#e2b65c', 9, 11, 3, 1); F('#e2b65c', 14, 11, 3, 1); F('#d8d8d8', 16, 2, 1, 9); F('#c9a14e', 15, 2, 3, 1); break;
+    case 'crowd': for (let i = 0; i < 8; i++) { const x = 1 + (i * 5) % 20, y = 8 + (i % 2) * 5; F(['#8a3a2a', '#3f6f8a', '#6a8a4a', '#a87a3a'][i % 4], x, y, 3, 5); F('#d8a07a', x, y - 2, 3, 2); } F('#d8a07a', 3, 2, 1, 4); F('#d8a07a', 18, 2, 1, 4); break;
+    case 'lamp': F('#8a6a4a', 7, 13, 8, 3); F('#a8845a', 6, 12, 10, 1); F('#f7d27a', 10, 7, 2, 5); F('#fff1b0', 10, 6, 2, 2); F('rgba(255,210,130,.25)', 4, 2, 14, 14); break;
+    case 'hour': F('#c9a14e', 5, 2, 12, 2); F('#c9a14e', 5, 18, 12, 2); F('#e8dcc0', 7, 4, 8, 5); F('#e8dcc0', 9, 9, 4, 4); F('#e8dcc0', 7, 13, 8, 5); F('#d8b46a', 8, 14, 6, 4); F('#d8b46a', 10, 10, 2, 3); break;
+    case 'wave': F('#24485a', 0, 10, 22, 12); F('#4a88a6', 2, 9, 6, 2); F('#4a88a6', 12, 12, 7, 2); F('#e8f4f8', 3, 8, 3, 1); F('#e8f4f8', 14, 11, 3, 1); F('#f4ecdd', 9, 2, 2, 2); F('#ffffff', 16, 1, 1, 6); break;
+    case 'arch': F('#cdbd9c', 2, 4, 18, 16); F('#7a6a52', 7, 10, 8, 10); F('#7a6a52', 8, 8, 6, 2); F('#a8423a', 1, 3, 20, 2); F('#e8e0cc', 3, 6, 2, 12); F('#e8e0cc', 17, 6, 2, 12); break;
+  }
+  return (icCache[ep] = c.toDataURL());
+}
+
 /* ---------- 처음 화면 ---------- */
 function home() {
   const P = prog(), M = get(MK, {}); show('home');
@@ -45,6 +73,7 @@ function home() {
   const meH = M.me || {}; mapLoop((t) => PaulWorld.draw($('homeMap'), { t, past, visited, me: meH, z: 0, ws: 2, ...(next >= 0 ? { route: [CH[next].route[0]], p: 0 } : {}), now: next >= 0 ? lastCity(CH[next]) : 'rome', cities: ['jerusalem', 'damascus', 'antioch', 'lystra', 'philippi', 'athens', 'corinth', 'ephesus', 'caesarea', 'malta', 'rome'], labels: ['jerusalem', 'antioch', 'ephesus', 'athens', 'philippi', 'malta', 'rome'] }));
   const fr = $('friends'); fr.innerHTML = ''; for (const f of Object.values(FRIENDS)) { const s = el('span', ''); const im = el('img', 'av'); im.src = avatarOf(f); im.alt = ''; s.append(im, document.createTextNode(`${f.n} · ${f.about}`)); s.style.borderColor = f.c; fr.appendChild(s); }
   $('who').textContent = M.me ? `동행자 · ${M.me.name}` + (doneN ? ` · ${N}장 가운데 ${doneN}장을 걸었어요` : '') : '';
+  $('prog').innerHTML = `<span>${doneN}/${N}장</span><div class="bar"><i style="width:${Math.round(doneN / N * 100)}%"></i></div>`;
   const mb = $('mainBtns'); mb.innerHTML = '';
   if (next < 0) { const t = el('div', 'box'); t.innerHTML = '<b>바오로의 길을 끝까지 걸었어요!</b><p class="mut" style="margin-top:4px">수첩에서 내 여정 카드를 만들어 보거나, 원하는 장을 골라 다른 선택으로 다시 걸어 보세요.</p>'; mb.appendChild(t); }
   else { const b = el('button', 'btn', doneN || P.started ? `이어서 걷기 · ${next + 1}장 ${CH[next].name}` : '여정 시작하기'); b.onclick = () => begin(next); mb.appendChild(b); }
@@ -57,8 +86,8 @@ function home() {
     const done = P.done[c.ep], now = i === next, fr2 = FRAME[c.ep] && FRIENDS[FRAME[c.ep].f];
     const b = el('button', 'ch' + (done ? ' done' : '') + (now ? ' now' : ''));
     const a = P.acts[c.ep];
-    b.innerHTML = `<span class="no">${i + 1}</span><span><b></b><small></small>${a ? '<small style="color:#ffe2a8"></small>' : ''}</span><span class="st">${done ? '다시 걷기' : now ? '지금 여기' : '걷기'}</span>`;
-    b.querySelector('b').textContent = c.name; b.querySelectorAll('small')[0].textContent = `${c.cite} · ${fr2 ? fr2.n + '의 고민' : '모두의 이야기'}`; if (a) b.querySelectorAll('small')[1].textContent = '다짐 · ' + a;
+    b.innerHTML = `<img class="ic" alt="" src="${iconOf(c.ep)}"><span><b></b><small></small>${a ? '<small style="color:#ffe2a8"></small>' : ''}</span>${fr2 ? `<img class="fav" alt="" src="${avatarOf(fr2)}">` : ''}<span class="st">${done ? '✓ 다시' : now ? '지금 여기' : '걷기'}</span>`;
+    b.querySelector('b').textContent = `${i + 1}. ${c.name}`; b.querySelectorAll('small')[0].textContent = `${c.cite} · ${fr2 ? fr2.n + '의 고민' : '모두의 이야기'}`; if (a) b.querySelectorAll('small')[1].textContent = '다짐 · ' + a;
     b.setAttribute('aria-label', `${i + 1}장 ${c.name}, ${done ? '다 걸음, 다시 걷기' : now ? '지금 걸을 차례' : '걷기'}`);
     b.onclick = () => begin(i, done); L.appendChild(b);
   });
@@ -106,10 +135,15 @@ function avatarOf(f) {
 
 /* ---------- 오늘: 친구 단톡방 ---------- */
 const C$ = () => $('chat');
-function bub(kind, text, f) { const b = el('div', 'bub ' + kind); let row = b; if (kind === 'f' && f) { const n = el('span', 'nm', f.n); n.style.color = f.c; b.appendChild(n); row = el('div', 'frow'); const im = el('img', 'av'); im.src = avatarOf(f); im.alt = ''; row.append(im, b); } b.appendChild(document.createTextNode(text)); C$().appendChild(row); row.scrollIntoView({ block: 'end', behavior: 'smooth' }); return b; }
+const nowTm = () => { const d = new Date(); return `${d.getHours() < 12 ? '오전' : '오후'} ${((d.getHours() + 11) % 12) + 1}:${String(d.getMinutes()).padStart(2, '0')}`; };
+function bub(kind, text, f) { const b = el('div', 'bub ' + kind); let row = b; if (kind === 'f' && f) { const n = el('span', 'nm', f.n); n.style.color = f.c; b.appendChild(n); row = el('div', 'frow'); const im = el('img', 'av'); im.src = avatarOf(f); im.alt = ''; row.append(im, b);
+    if (!FAST && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const ty = el('div', 'typing'); ty.innerHTML = '<i></i><i></i><i></i>'; b.style.display = 'none'; row.appendChild(ty); setTimeout(() => { ty.remove(); b.style.display = ''; }, 300); } }
+  b.appendChild(document.createTextNode(text)); if (kind === 'f' || kind === 'me') b.appendChild(el('span', 'tm', nowTm())); C$().appendChild(row); row.scrollIntoView({ block: 'end', behavior: 'smooth' }); return b; }
 function friendMsg(fid, text) { let f = FRIENDS[fid]; const m = /^\[(.+?)\] (.*)$/.exec(text); if (m) { f = Object.values(FRIENDS).find((x) => x.n === m[1]) || f; text = m[2]; } return bub('f', text, f); }
 function opts(list) { FAST = false; const O = $('tdOpt'); O.innerHTML = ''; return new Promise((res) => { list.forEach((o, i) => { const b = el('button', 'o'); if (typeof o === 'string') b.textContent = o; else { b.appendChild(el('b', '', o[0])); if (o[1]) b.appendChild(el('small', '', o[1])); } b.onclick = () => { O.innerHTML = ''; res(i); }; O.appendChild(b); }); const f = O.querySelector('button'); if (f && !matchMedia('(pointer:coarse)').matches) f.focus(); }); }
-function chatHead(c, i, after) { const F = FRAME[c.ep]; show('today'); $('tdK').textContent = `${i + 1}장 · ${c.name}`; $('tdT').textContent = after ? '다시, 오늘' : '오늘'; C$().innerHTML = ''; $('tdOpt').innerHTML = ''; C$().appendChild(el('div', 'chd', F.f === 'all' ? '우리 다섯 · 단톡방' : `우리 다섯 · ${FRIENDS[F.f].n}의 메시지`)); }
+function chatHead(c, i, after) { const F = FRAME[c.ep]; show('today'); $('tdK').textContent = `${i + 1}장 · ${c.name}`; $('tdT').textContent = after ? '다시, 오늘' : '오늘'; C$().innerHTML = ''; $('tdOpt').innerHTML = '';
+  let hd = $('chathd'); if (!hd) { hd = el('div', 'chathd'); hd.id = 'chathd'; C$().parentNode.insertBefore(hd, C$()); } hd.innerHTML = ''; const avs = el('div', 'avs'); for (const f of Object.values(FRIENDS)) { const im = el('img'); im.src = avatarOf(f); im.alt = ''; avs.appendChild(im); } hd.append(avs, el('b', '', '우리 다섯'), el('small', '', after ? '방금 전' : '새 메시지'));
+  C$().appendChild(el('div', 'chd', F.f === 'all' ? '모두 함께' : `${FRIENDS[F.f].n}의 메시지`)); }
 async function begin(i, replay) {
   const c = CH[i], F = FRAME[c.ep], P = prog();
   if (!get(MK, {}).me) await makeMe();
