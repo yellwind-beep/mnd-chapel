@@ -82,6 +82,7 @@ function home() {
   else { const b = el('button', 'btn', doneN || P.started ? `이어서 걷기 · ${next + 1}장 ${CH[next].name}` : '여정 시작하기'); b.onclick = () => begin(next); mb.appendChild(b); }
   const nb = notebookData(); if (nb.length) { const b = el('button', 'btn ghost', `말씀 수첩 · ${nb.length}장의 기록`); b.onclick = notebook; mb.appendChild(b); }
   { const b = el('button', 'btn ghost', '모임용 나눔지 · 장마다 함께 나눌 질문'); b.onclick = nanumSheet; mb.appendChild(b); }
+  if (typeof DEX !== 'undefined') { const st = dexState(); const nw = DEX.filter((d) => st.has(d.k) && !(st.seen || {})[d.k]).length; const b = el('button', 'btn ghost', `사도행전 인물 도감 · ${st.n}/${DEX.length}${nw ? ` · 새 카드 ${nw}` : ''}`); b.onclick = dex; mb.appendChild(b); }
   if (doneN || P.started) { const b = el('button', 'btn ghost', '처음부터 새 여정'); b.onclick = () => show('confirm'); mb.appendChild(b); }
   const L = $('chList'); L.innerHTML = '';
   let part = -1;
@@ -269,6 +270,7 @@ async function after(i) {
   await sleep(400);
   if (NANUM[c.ep]) { const nb = el('div', 'nanum'); nb.append(el('b', '', '함께 나눠 볼 질문'), el('p', '', '① ' + NANUM[c.ep][0]), el('p', '', '② ' + NANUM[c.ep][1]), el('small', '', '성당 모임이나 친구와 이야기해 보세요. 말씀 수첩에도 남아요.')); C$().appendChild(nb); nb.scrollIntoView({ block: 'end', behavior: 'smooth' }); await sleep(900); }
   bub('sys', `${i + 1}장 순례 도장을 받았어요.`); if (window.PaulSFX) PaulSFX.play('stamp', .55);
+  if (typeof DEX !== 'undefined') { const st = dexState(), M = get(MK, {}); M.dexAnn = M.dexAnn || {}; const nw = DEX.filter((d) => st.has(d.k) && !M.dexAnn[d.k]); if (nw.length) { nw.forEach((d) => { M.dexAnn[d.k] = 1; }); put(MK, M); await sleep(400); bub('sys', `인물 카드 ${nw.length}장을 새로 모았어요 · ${nw.slice(0, 3).map((d) => d.n).join(', ')}${nw.length > 3 ? ' 외' : ''} (도감 ${st.n}/${DEX.length})`); } }
   const nx = i + 1 < N ? CH[i + 1] : null;
   if (!nx) await finale();
   const k2 = await opts(nx ? [[`다음 길로 · ${i + 2}장 ${nx.name}`, nx.cite], '처음 화면으로'] : [['여정을 마치며 · 말씀 수첩 보기', '내가 들은 말씀과 다짐을 모아 봐요'], '처음 화면으로']);
@@ -291,6 +293,35 @@ function brief(i) {
   draw();
 }
 const PART_END = new Set(['jerusalem', 'return', 'corinth', 'miletus']);
+/* ---------- 사도행전 인물 도감 ---------- */
+function dexState() {
+  const M = get(MK, {}), met = M.met || {}; const R = Object.assign({}, M.dexR || {});
+  CH.forEach((c) => { if (c.kind !== 'rpg') return; const sv = get(c.save, null); if (sv && sv.met) for (const pid in sv.met) R[c.ep + ':' + pid] = 1; });
+  if (JSON.stringify(R) !== JSON.stringify(M.dexR || {})) { M.dexR = R; put(MK, M); }
+  const open = new Set(DEX.filter((d) => (d.s || []).some((x) => met[x]) || (d.r || []).some((x) => R[x])).map((d) => d.k));
+  return { has: (k) => open.has(k), n: open.size, seen: M.dexSeen || {} };
+}
+function dex() {
+  show('dex'); if (window.PaulSFX) PaulSFX.play('page', .4); const st = dexState(); const L = $('dxList'); L.innerHTML = '';
+  $('dxSub').textContent = `${st.n} / ${DEX.length}명을 만났어요. 장을 걸으며 사람들과 이야기하면 카드가 열려요. 보라색 테두리는 숨은 인물이에요.`;
+  $('dxBar').style.width = (st.n / DEX.length * 100).toFixed(1) + '%';
+  CH.forEach((c, i) => {
+    const list = DEX.filter((d) => d.ch[0] === c.ep); if (!list.length) return;
+    const got = list.filter((d) => st.has(d.k)).length; L.appendChild(el('h3', 'dx-ch', `${i + 1}장 · ${c.name}  ${got}/${list.length}`));
+    const g = el('div', 'dx-grid');
+    for (const d of list) { const on = st.has(d.k); const b = el('button', 'dx' + (on ? '' : ' lock') + (d.h ? ' hid' : '')); b.type = 'button'; const im = el('img'); im.src = 'faces/' + d.f + '.png'; im.alt = ''; im.loading = 'lazy'; b.append(im, el('span', '', on ? d.n : (d.h ? '숨은 인물' : '???'))); if (on && !st.seen[d.k]) b.appendChild(el('i', 'nw', 'NEW')); b.onclick = () => dexPop(d, on, i); g.appendChild(b); }
+    L.appendChild(g);
+  });
+  const M = get(MK, {}); M.dexSeen = Object.assign({}, M.dexSeen); DEX.forEach((d) => { if (st.has(d.k)) M.dexSeen[d.k] = 1; }); put(MK, M);
+}
+function dexPop(d, on, i) {
+  const P = $('dxPop'); $('dxImg').src = 'faces/' + d.f + '.png'; $('dxImg').style.filter = on ? '' : 'grayscale(1) brightness(.28) contrast(1.6) blur(1px)';
+  $('dxN').textContent = on ? d.n : (d.h ? '숨은 인물' : '아직 만나지 못한 사람');
+  $('dxC').textContent = on ? d.c : ''; $('dxD').textContent = on ? d.d : (d.h ? `${i + 1}장 마을 어딘가에 숨어 있어요. 꼭 만나야 하는 사람이 아니라서, 이곳저곳 다니며 말을 걸어야 만날 수 있어요.` : `${i + 1}장 ${CH[i].name}에서 만날 수 있어요.`);
+  $('dxW').textContent = on ? '만난 곳 · ' + d.ch.map((e) => { const j = CH.findIndex((c) => c.ep === e); return `${j + 1}장 ${CH[j].name}`; }).join(', ') : '';
+  P.hidden = false; if (on && window.PaulSFX) PaulSFX.play('chime', .35);
+}
+$('dxClose').onclick = () => { $('dxPop').hidden = true; }; $('dxPop').onclick = (e) => { if (e.target.id === 'dxPop') $('dxPop').hidden = true; }; $('dxBack').onclick = home;
 /* ---------- 앞서 건넨 말씀을 친구가 기억함 ---------- */
 const RECALL = {
   hajun: (t) => `저번에 네가 보내 준 “${t}”, 그거 아직 폰 메모장에 있다`,
