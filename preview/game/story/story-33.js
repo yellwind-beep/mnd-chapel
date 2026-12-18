@@ -385,8 +385,78 @@ function play(p) {
     let last = performance.now();
     const loop = (fn) => { const f = () => { const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; fn(dt, (now - t0) / 1000); if (!done) raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); };
 
-    /* ---- 1. 찬미가: 세 줄 리듬 ---- */
-    if (p.play === 'rhythm') {
+    /* ---- 0. 찬미가 리듬 게임: 실제 노래(Suno)에 맞춰 떨어지는 음표 ---- */
+    if (p.play === 'rhythm' && p.song) {
+      const RK = 'paul-rhythm', W = 180, H = 228, HIT = 194, SPD = { easy: 92, normal: 118, hard: 148 };
+      const DIFF = [['easy', '쉬움', '박자 둘마다 한 음'], ['normal', '보통', '박자마다 한 음'], ['hard', '어려움', '엇박과 두 음 동시']];
+      const rec = () => { try { return JSON.parse(localStorage.getItem(RK) || '{}'); } catch (e) { return {}; } };
+      cv.width = W; cv.height = H; cv.classList.add('rhy'); q.imageSmoothingEnabled = false;
+      let map = null, ab = null, actx = null, gain = null, srcN = null, T0 = 0, lat = 0, diff = 'normal', notes = [], N = 0;
+      let combo = 0, best = 0, pf = 0, gd = 0, ms = 0, score = 0, light = 0, playing = false, ended = false; const hfx = [0, 0, 0];
+      const now = () => (actx ? actx.currentTime - T0 - lat : -9);
+      const scene = (t, dt) => {
+        P('#0b0d12', 0, 0, W, H);
+        for (let y = 0; y < H; y += 8) for (let x = ((y / 8) % 2) * 9 - 9; x < W; x += 18) P('#151922', x, y, 17, 7);
+        const gr = q.createRadialGradient(W / 2, H - 20, 4, W / 2, H - 20, 30 + light * 170); gr.addColorStop(0, `rgba(255,220,140,${.12 + light * .5})`); gr.addColorStop(1, 'rgba(255,220,140,0)'); q.fillStyle = gr; q.fillRect(0, 0, W, H);
+        // 쇠사슬: 빛이 차오르면 풀린다
+        for (const cx of [6, W - 10]) for (let k = 0; k < 9; k++) { const sx = light > .85 ? cx + (cx < 50 ? -1 : 1) * k * 1.5 : cx + Math.sin(t * 3 + k) * .6; P(k % 2 ? '#6a6a72' : '#8a8a92', sx, 10 + k * 7, 4, 5); }
+        for (let l = 0; l < 3; l++) { const x = 18 + l * 50; P('rgba(244,236,221,.05)', x, 0, 44, H); if (hfx[l] > 0) { P(`rgba(255,226,168,${hfx[l] * .35})`, x, 0, 44, H); hfx[l] = Math.max(0, hfx[l] - dt * 3); } P('#e2b65c', x + 2, HIT, 40, 2); P('rgba(226,182,92,.22)', x + 2, HIT - 4, 40, 10); }
+        const bob = Math.floor(t * 2.3) % 2; for (const [x, c] of [[W / 2 - 16, '#8a5a3a'], [W / 2 + 12, '#6a4a6a']]) { P(c, x - 4, H - 22 - bob, 9, 14); P('#d8a07a', x - 3, H - 29 - bob, 7, 7); P('#3a2a1a', x - 3, H - 25 - bob, 7, 2); P('#77777f', x - 6, H - 8, 12, 2); }
+        if (light > .45) for (let i = 0; i < 4; i++) { const yy = H - 40 - ((t * 18 + i * 14) % 60); P('#ffe2a8', W / 2 + Math.sin(t * 2 + i * 1.7) * 26, yy, 2, 3); P('#ffe2a8', W / 2 + Math.sin(t * 2 + i * 1.7) * 26 + 2, yy - 3, 1, 3); }
+      };
+      const drawNote = (x, y, gold) => { const c = gold ? '#ffe2a8' : '#f4ecdd'; P('rgba(255,226,168,.25)', x - 9, y - 6, 18, 12); P(c, x - 6, y - 3, 10, 7); P(c, x - 7, y - 2, 12, 5); P(c, x + 3, y - 14, 2, 12); P(c, x + 5, y - 14, 4, 2); P('#c9a14e', x - 6, y + 3, 10, 1); };
+      const menu = () => {
+        playing = false; ctrl.innerHTML = ''; st.textContent = ''; const R = (rec()[p.song] || {});
+        const wrap = el('div', 'rdiff'); for (const [k, nm, ds] of DIFF) { const b = el('button', 'btn ghost'); const r = R[k]; b.append(el('b', '', nm), el('small', '', ds + (r ? ` · 최고 ${Math.round(r.acc * 100)}% ${'★'.repeat(r.stars)}` : ''))); b.onclick = () => go(k); wrap.appendChild(b); }
+        ctrl.appendChild(wrap); scene(0, 0); hud.innerHTML = '<span>이어폰을 끼면 더 좋아요</span><span>A·S·D 키도 돼요</span>';
+      };
+      const tap = (l) => {
+        if (!playing || ended) return; hfx[l] = 1; const t = now(); let n = null, bd = 9;
+        for (const o of notes) { if (o.st || o.l !== l) continue; const d = Math.abs(o.t - t); if (d < bd) { bd = d; n = o; } }
+        const px = (18 + l * 50 + 22) / W * 100;
+        if (!n || bd > .2) return;
+        if (bd < .075) { n.st = 2; pf++; combo++; score += 100 + Math.min(combo, 50) * 2; light = Math.min(1, light + .03); pop('완벽!', 'pf', px, 76); burst(18 + l * 50 + 22, HIT, '#ffe2a8', 9); buzz(10); }
+        else if (bd < .15) { n.st = 1; gd++; combo++; score += 60 + Math.min(combo, 50); light = Math.min(1, light + .015); pop('좋아요', 'gd', px, 76); burst(18 + l * 50 + 22, HIT, '#f4ecdd', 5); }
+        else { n.st = -1; ms++; combo = 0; light = Math.max(0, light - .05); pop('아쉬워요', 'ms', px, 76); }
+        best = Math.max(best, combo); if (combo && combo % 25 === 0) pop(combo + ' 콤보!', 'cb', 50, 30);
+      };
+      const end = () => {
+        if (ended) return; ended = true; playing = false;
+        try { if (gain) { gain.gain.cancelScheduledValues(actx.currentTime); gain.gain.setTargetAtTime(0, actx.currentTime, .4); } setTimeout(() => { try { srcN.stop(); actx.close(); } catch (e) {} }, 1600); } catch (e) {}
+        if (window.PaulMusic) PaulMusic.mute(false);
+        const acc = N ? (pf + gd * .6) / N : 0, stars = acc >= .9 ? 3 : acc >= .6 ? 2 : 1;
+        const R = rec(); R[p.song] = R[p.song] || {}; const old = R[p.song][diff]; const nb = !old || acc > old.acc; if (nb) { R[p.song][diff] = { acc, stars, score, combo: best }; try { localStorage.setItem(RK, JSON.stringify(R)); } catch (e) {} }
+        const msg = (acc >= .9 ? '한밤의 감옥이 노래로 가득 찼어요. 다른 수인들이 숨죽여 듣고 있어요.' : acc >= .5 ? '떨렸지만 끝까지 불렀어요. 그 노래를 누군가 듣고 있었어요.' : '목소리가 자꾸 끊겼어요. 그래도 실라스가 곁에서 계속 불러요.') + `\n정확도 ${Math.round(acc * 100)}% · 최고 콤보 ${best} · 완벽 ${pf} · 좋아요 ${gd} · 놓침 ${ms}${nb ? ' · 새 기록!' : ''}`;
+        finish(acc, acc >= .5, msg);
+      };
+      const go = async (k) => {
+        diff = k; ctrl.innerHTML = ''; st.textContent = '노래 준비 중…';
+        try { actx = new (window.AudioContext || window.webkitAudioContext)(); const b = await actx.decodeAudioData(ab.slice(0)); gain = actx.createGain(); gain.gain.value = 0; gain.connect(actx.destination); srcN = actx.createBufferSource(); srcN.buffer = b; srcN.connect(gain);
+          lat = (actx.outputLatency || actx.baseLatency || 0); T0 = actx.currentTime + 2.4; srcN.start(T0, map.start, map.len + .5); gain.gain.setValueAtTime(0, T0); gain.gain.linearRampToValueAtTime(.95, T0 + .8); gain.gain.setValueAtTime(.95, T0 + map.len - 2); gain.gain.linearRampToValueAtTime(0, T0 + map.len);
+        } catch (e) { st.textContent = '소리를 켤 수 없어요. 간단한 방식으로 할게요.'; p.song = null; setTimeout(() => close('again'), 900); return; }
+        if (window.PaulMusic) PaulMusic.mute(true); if (window.PaulSFX) PaulSFX.only([]); { const dp = box.querySelector(':scope > p.mut'); if (dp) dp.style.display = 'none'; }
+        notes = map[k].map(([t, l]) => ({ t, l, st: 0 })); N = notes.length; combo = best = pf = gd = ms = score = 0; light = 0; ended = false; playing = true; st.textContent = '';
+        const row = el('div', 'lanes'); for (let l = 0; l < 3; l++) { const b = el('button', 'lane', '♪'); b.setAttribute('aria-label', ['왼쪽', '가운데', '오른쪽'][l] + ' 음 부르기'); b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 90); tap(l); }); row.appendChild(b); } ctrl.appendChild(row);
+        loop((dt) => {
+          const t = now(); scene(Math.max(0, t), dt);
+          if (t < 0) { const c = Math.ceil(-t); if (c <= 3) { q.fillStyle = '#ffe2a8'; q.font = 'bold 28px sans-serif'; q.textAlign = 'center'; q.fillText(String(c), W / 2, H / 2); } }
+          for (const n of notes) { if (n.st) continue; const y = HIT - (n.t - t) * SPD[diff]; if (y < -16) continue; if (t - n.t > .2) { n.st = -1; ms++; combo = 0; light = Math.max(0, light - .04); pop('놓침', 'ms', (18 + n.l * 50 + 22) / W * 100, 76); continue; } drawNote(18 + n.l * 50 + 22, y, Math.abs(n.t - t) < .15); }
+          drawParts(dt);
+          const acc = (pf + gd + ms) ? Math.round((pf + gd * .6) / (pf + gd + ms) * 100) : 100;
+          hud.innerHTML = `<span>점수 <b>${score}</b></span><span>콤보 <b>${combo}</b></span><span>정확도 <b>${acc}%</b></span>`;
+          if (t > map.len - .2 || (notes.every((o) => o.st) && t > notes[N - 1].t + 1)) end();
+        });
+      };
+      window.__rhy = { now, tap, get notes() { return notes; }, get playing() { return playing; } };
+      cv.addEventListener('pointerdown', (e) => { if (!playing) return; const r = cv.getBoundingClientRect(); const xx = (e.clientX - r.left) / r.width * W; tap(Math.max(0, Math.min(2, Math.floor((xx - 18) / 50)))); });
+      document.addEventListener('keydown', function kd(e) { if (done) { document.removeEventListener('keydown', kd); return; } const k = { a: 0, s: 1, d: 2, j: 0, k: 1, l: 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 }[e.key]; if (k !== undefined && playing) { e.preventDefault(); tap(k); } });
+      window.__play = { win: () => finish(1, true, '잘했어요!') };
+      st.textContent = '노래를 불러오는 중…'; scene(0, 0);
+      Promise.all([fetch('../rhythm/' + p.song + '.json').then((r) => r.json()), fetch('../audio/' + p.song + '.mp3').then((r) => r.arrayBuffer())])
+        .then(([m, b]) => { map = m; ab = b; menu(); })
+        .catch(() => { st.textContent = '노래를 불러오지 못했어요. 간단한 방식으로 할게요.'; p.song = null; setTimeout(() => close('again'), 900); });
+    }
+    else if (p.play === 'rhythm') {
       const pat = [0, 1, 2, 1, 0, 2, 1, 1, 0, 2, 0, 1, 2, 2, 1, 0, 1, 2], N = Math.min(pat.length, (p.n || 10) + 6), SPD = 46, HIT = 92;
       const notes = pat.slice(0, N).map((l, i) => ({ l, t: 1.6 + i * .62 - (i > 9 ? (i - 9) * .05 : 0), st: 0 }));
       let combo = 0, best = 0, perfect = 0, good2 = 0, miss = 0, light = 0;
@@ -815,6 +885,7 @@ function ending() {
     const b = el('button', 'btn', EMBED ? '오늘로 돌아가기' : '처음부터 다시 보기'); b.onclick = () => { if (EMBED) parent.postMessage({ paul: 'next', ep: ID }, '*'); else { put(SK, null); location.reload(); } }; box.appendChild(b);
   });
 }
+window.__playStep = (p) => play(p);
 window.__dbg = () => { const t = twNextTarget(); return { t: t && (t.id || t), pth: t && (twBFS(t.x, t.y, !t.exit) || 'null').length, hold: TW.hold, path: TW.path }; };
 window.__story = { play: (p) => play(p), get town() { return TW; }, ttalk: (p) => twTalk(p), tgo: (x, y, map) => { if (map) TW.cur = map; TW.me.x = TW.me.tx = x; TW.me.y = TW.me.ty = y; TW.me.moving = false; twArrive(); }, scene: (s) => setScene(s), advance, get typing() { return typing; }, S, C, get walk() { return WK; }, talk: (p) => talkTo(p), exit: () => { if (WK) { WK.people.forEach((p) => p.done = true); WK.me.x = WK.w - 8; } } };
 $('snd').onclick = (e) => { e.stopPropagation(); sndOn = !sndOn; put(SND_K, sndOn ? 'on' : 'off'); sndBtn(); if (sndOn) { ambKind = ''; ambFor(cur.bg); } else ambStop(); };
