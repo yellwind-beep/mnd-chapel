@@ -7,7 +7,7 @@ window.PaulVoice = (() => {
   const duck = (on) => { try { if (window.PaulMusic) window.PaulMusic.volume(on ? .08 : (window.__musicVol || .3)); } catch (e) {} };
   const stop = () => { if (cur) { try { cur.pause(); } catch (e) {} cur = null; } label(curBtn, false); curBtn = null; duck(false); };
   const play = (key, btn) => {
-    stop(); const a = new Audio(base + key + '.mp3'); cur = a; curBtn = btn || null; label(curBtn, true); duck(true);
+    stop(); const a = new Audio(base + key + '.mp3'); try { const v = parseFloat(localStorage.getItem('paul-vol-s')); const vv = isNaN(v) ? 1 : Math.max(0, Math.min(1, v)); if (window.PaulVol) PaulVol.set(a, vv); else a.volume = vv; } catch (e) {} cur = a; curBtn = btn || null; label(curBtn, true); duck(true);
     a.onended = () => { if (cur === a) stop(); }; a.onerror = () => { if (cur === a) { stop(); if (btn) btn.remove(); } };
     const p = a.play(); if (p && p.catch) p.catch(() => { if (cur === a) stop(); });
   };

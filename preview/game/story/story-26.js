@@ -577,18 +577,31 @@ const OVER = new Set(['c', 'T', 'Y', 'L', 'a', 'e', 'n', 'b', 's', 'F', 'f']);
 const TS = 10, SOLID = new Set(['O', 'A', 'W', 'i', '#', 'r', 'R', 'T', 'Y', 'c', 's', 'x', 'f', 'w', 'b', 'k', 'F', 'v', 'h', 'o', 'u', 'q', 'a', 'e', 'j']);
 const TALL = new Set(['i', '#', 'r', 'h', 'c', 'T', 'Y', 'a', 'L', 'n']);
 const TPAL = { day: { st: '#cdbb94', st2: '#bfab82', st3: '#d9c9a4', road: '#b9a47c', grass: '#7f9c55', sand: '#d8c49a', dirt: '#a88c64' }, dusk: { st: '#c4a888', st2: '#b29676', st3: '#d0b696', road: '#a8916e', grass: '#6f8a4d', sand: '#cdb48c', dirt: '#987c58' }, night: { st: '#6f6a78', st2: '#625e6c', st3: '#7a7584', road: '#5a5666', grass: '#3f5240', sand: '#77705e', dirt: '#5e5446' } };
+/* AI 바닥 질감 (Retro Diffusion, 이음매 없는 64px) — 시간대 색으로 물들여 씀 */
+const TEXI = {}; for (const k of ['stone', 'grass', 'sand', 'dirt']) { const im = new Image(); im.src = '../tex/' + k + '.png'; TEXI[k] = im; }
+const TEXC = {};
+function texOf(k, col) {
+  const key = k + col; if (TEXC[key]) return TEXC[key]; const im = TEXI[k]; if (!im || !im.complete || !im.naturalWidth) return null;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256; const q = c.getContext('2d');
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) q.drawImage(im, i * 128, j * 128, 128, 128);
+  try { const d = q.getImageData(0, 0, 256, 256), a = d.data; let r = 0, gg = 0, b = 0, n = 0; for (let i = 0; i < a.length; i += 4) { r += a[i]; gg += a[i + 1]; b += a[i + 2]; n++; }
+    const h = col.replace('#', ''), tr = parseInt(h.slice(0, 2), 16), tg = parseInt(h.slice(2, 4), 16), tb = parseInt(h.slice(4, 6), 16), kr = tr / (r / n), kg = tg / (gg / n), kb = tb / (b / n);
+    for (let i = 0; i < a.length; i += 4) { a[i] = Math.min(255, a[i] * kr); a[i + 1] = Math.min(255, a[i + 1] * kg); a[i + 2] = Math.min(255, a[i + 2] * kb); } q.putImageData(d, 0, 0); } catch (e) {}
+  return (TEXC[key] = c);
+}
 function twDrawTile(c, x, y, tt, P) {
   const X = x * TS, Y = y * TS, F = (col, a, b, w, h) => px(col, X + a, Y + b, w, h), seed = ((x * 73 + y * 37) ^ (x * y)) % 13;
   const nb = (dx, dy) => twTile(x + dx, y + dy);
-  const cobble = (base) => { F(base, 0, 0, TS, TS); const off = (y % 2) * 3; for (let r = 0; r < 2; r++) for (let k = -1; k < 3; k++) { const sx = k * 5 + off + (r ? 2 : 0), sy = r * 5; F(shade(base, .9), sx, sy + 4, 5, 1); F(shade(base, .9), sx + 4, sy, 1, 5); F(shade(base, 1.06), sx, sy, 4, 1); } if (seed === 3) F(P.grass, 2, 8, 2, 1); if (seed === 7) F(shade(base, .82), 6, 2, 2, 2); };
+  const tex = (k, col) => { const t = texOf(k, col); if (!t) return false; g.drawImage(t, ((X % 128) + 128) % 128, ((Y % 128) + 128) % 128, TS, TS, X, Y, TS, TS); return true; };
+  const cobble = (base) => { if (tex('stone', base)) { if (seed === 3) F(P.grass, 2, 8, 2, 1); return; } F(base, 0, 0, TS, TS); const off = (y % 2) * 3; for (let r = 0; r < 2; r++) for (let k = -1; k < 3; k++) { const sx = k * 5 + off + (r ? 2 : 0), sy = r * 5; F(shade(base, .9), sx, sy + 4, 5, 1); F(shade(base, .9), sx + 4, sy, 1, 5); F(shade(base, 1.06), sx, sy, 4, 1); } if (seed === 3) F(P.grass, 2, 8, 2, 1); if (seed === 7) F(shade(base, .82), 6, 2, 2, 2); };
   const base = TW && twMap().base;
-  const ground = () => { if (base === ':') { F(P.sand, 0, 0, TS, TS); if (seed < 4) F(shade(P.sand, .9), seed * 2 % 8, 5, 2, 1); return; } if (base === 'g') { F(P.grass, 0, 0, TS, TS); if (seed < 4) F(shade(P.grass, 1.15), seed * 2, 3, 1, 2); return; } cobble(P.st); if (seed === 1) F(P.st3, 1, 1, 3, 3); };
+  const ground = () => { if (base === ':') { if (tex('sand', P.sand)) return; F(P.sand, 0, 0, TS, TS); if (seed < 4) F(shade(P.sand, .9), seed * 2 % 8, 5, 2, 1); return; } if (base === 'g') { if (tex('grass', P.grass)) return; F(P.grass, 0, 0, TS, TS); if (seed < 4) F(shade(P.grass, 1.15), seed * 2, 3, 1, 2); return; } cobble(P.st); if (seed === 1) F(P.st3, 1, 1, 3, 3); };
   const shadowS = () => { if (TALL.has(nb(0, -1))) { F('rgba(40,30,20,.22)', 0, 0, TS, 3); } if (TALL.has(nb(-1, 0)) && nb(-1, 0) !== 'c') F('rgba(40,30,20,.12)', 0, 0, 2, TS); };
   switch (c) {
-    case 'g': F(P.grass, 0, 0, TS, TS); for (let i = 0; i < 4; i++) { const a = (seed * 3 + i * 7) % 9, b = (seed * 5 + i * 3) % 9; F(shade(P.grass, i % 2 ? 1.18 : .82), a, b, 1, 2); } if (seed === 2) { F('#e8d070', 3, 4, 1, 1); F('#e07a7a', 6, 6, 1, 1); } if (nb(0, -1) !== 'g' && !SOLID.has(nb(0, -1))) F(shade(P.grass, 1.25), 0, 0, TS, 1); shadowS(); break;
-    case 'y': F(P.grass, 0, 0, TS, TS); for (let i = 0; i < 5; i++) { const a = (seed * 3 + i * 5) % 9, b = (seed * 7 + i * 4) % 8; F(['#e8d070', '#e07a7a', '#f4ecdd', '#b48ae0'][i % 4], a, b, 1, 1); F(shade(P.grass, .8), a, b + 1, 1, 1); } break;
-    case ':': F(P.sand, 0, 0, TS, TS); if (seed < 5) { F(shade(P.sand, .9), seed * 2 % 8, 5, 2, 1); F(shade(P.sand, 1.08), (seed * 3) % 8, 2, 1, 1); } if (nb(0, -1) === 'w') { const k = Math.floor(tt * 2 + x) % 3; F('rgba(255,255,255,.55)', 0, k, TS, 1); } shadowS(); break;
-    case 'd': F(P.dirt, 0, 0, TS, TS); F(shade(P.dirt, .88), seed % 7, 3, 3, 1); F(shade(P.dirt, 1.1), (seed * 2) % 8, 7, 2, 1); shadowS(); break;
+    case 'g': if (!tex('grass', P.grass)) { F(P.grass, 0, 0, TS, TS); for (let i = 0; i < 4; i++) { const a = (seed * 3 + i * 7) % 9, b = (seed * 5 + i * 3) % 9; F(shade(P.grass, i % 2 ? 1.18 : .82), a, b, 1, 2); } } if (seed === 2) { F('#e8d070', 3, 4, 1, 1); F('#e07a7a', 6, 6, 1, 1); } if (nb(0, -1) !== 'g' && !SOLID.has(nb(0, -1))) F(shade(P.grass, 1.25), 0, 0, TS, 1); shadowS(); break;
+    case 'y': if (!tex('grass', P.grass)) F(P.grass, 0, 0, TS, TS); for (let i = 0; i < 5; i++) { const a = (seed * 3 + i * 5) % 9, b = (seed * 7 + i * 4) % 8; F(['#e8d070', '#e07a7a', '#f4ecdd', '#b48ae0'][i % 4], a, b, 1, 1); F(shade(P.grass, .8), a, b + 1, 1, 1); } break;
+    case ':': if (!tex('sand', P.sand)) { F(P.sand, 0, 0, TS, TS); } if (seed < 5 && !TEXC['sand' + P.sand]) { F(shade(P.sand, .9), seed * 2 % 8, 5, 2, 1); F(shade(P.sand, 1.08), (seed * 3) % 8, 2, 1, 1); } if (nb(0, -1) === 'w') { const k = Math.floor(tt * 2 + x) % 3; F('rgba(255,255,255,.55)', 0, k, TS, 1); } shadowS(); break;
+    case 'd': if (!tex('dirt', P.dirt)) { F(P.dirt, 0, 0, TS, TS); F(shade(P.dirt, .88), seed % 7, 3, 3, 1); F(shade(P.dirt, 1.1), (seed * 2) % 8, 7, 2, 1); } shadowS(); break;
     case 'z': cobble(P.st); F('rgba(60,110,140,.55)', 2, 3, 6, 4); F('rgba(200,230,245,.6)', 3 + Math.floor(tt) % 3, 4, 2, 1); break;
     case '=': { F(P.road, 0, 0, TS, TS); F(shade(P.road, .86), 0, 4, TS, 1); F(shade(P.road, .86), (y % 2) * 5, 0, 1, 4); F(shade(P.road, .86), (y % 2) * 5 + 5, 5, 1, 5); F(shade(P.road, 1.07), (y % 2) * 5 + 1, 1, 3, 1); if (nb(0, -1) !== '=') F(shade(P.road, .7), 0, 0, TS, 1); if (nb(0, 1) !== '=') F(shade(P.road, .7), 0, 9, TS, 1); if (seed === 5) { F('#8a7656', 3, 6, 1, 1); F('#8a7656', 6, 7, 1, 1); } shadowS(); break; }
     case 'w': { F('#2a5c7c', 0, 0, TS, TS); const k = Math.floor(tt * 2 + x * .7 + y) % 4; F('#3f7a9c', (k * 3) % 8, 3 + (x % 3), 4, 1); F('#36708f', (k * 3 + 5) % 8, 7, 3, 1); if (Math.sin(tt * 3 + x * 1.7 + y) > .93) F('#e8f4f8', (x * 3) % 8, (y * 5) % 8, 1, 1);

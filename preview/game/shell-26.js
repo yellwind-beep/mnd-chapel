@@ -319,9 +319,16 @@ $('chat').addEventListener('click', () => { FAST = true; });
   if (!window.PaulMusic) return; const M = window.PaulMusic;
   const btn = el('button', 'bgm'); btn.type = 'button'; document.body.appendChild(btn);
   const label = () => { const on = M.isOn(); btn.textContent = on ? '♪ 켬' : '♪ 끔'; btn.setAttribute('aria-pressed', on ? 'true' : 'false'); btn.setAttribute('aria-label', on ? '배경음악 끄기' : '배경음악 켜기'); };
-  btn.onclick = (e) => { e.stopPropagation(); M.toggle(!M.isOn()); label(); };
+  const pan = el('div', 'bgmP'); pan.hidden = true; document.body.appendChild(pan);
+  const tg = el('button', 'btn ghost'); tg.type = 'button'; const tgL = () => { tg.textContent = M.isOn() ? '배경음악 끄기' : '배경음악 켜기'; };
+  tg.onclick = () => { M.toggle(!M.isOn()); label(); tgL(); };
+  const slider = (name, get0, setv) => { const w = el('label', 'vsl'); w.append(el('span', '', name)); const r = el('input'); r.type = 'range'; r.min = 0; r.max = 100; r.step = 5; r.value = Math.round(get0() * 100); r.setAttribute('aria-label', name + ' 크기'); r.oninput = () => setv(r.value / 100); r.onchange = () => { if (window.PaulSFX && name !== '배경음악') PaulSFX.play('chime', .5); }; w.append(r); return w; };
+  pan.append(el('b', '', '소리'), tg, slider('배경음악', () => M.level, (v) => M.master(v)), slider('효과음·말씀 낭독', () => (window.PaulSFX ? PaulSFX.level() : 1), (v) => { try { localStorage.setItem('paul-vol-s', String(v)); } catch (e) {} if (window.PaulSFX) PaulSFX.setLevel(v); }));
+  btn.onclick = (e) => { e.stopPropagation(); pan.hidden = !pan.hidden; tgL(); };
+  pan.addEventListener('click', (e) => e.stopPropagation()); pan.addEventListener('pointerdown', (e) => e.stopPropagation());
+  document.addEventListener('click', () => { pan.hidden = true; });
   const pick = () => {
-    const inFrame = $('frame').style.display === 'block'; btn.style.display = inFrame ? 'none' : ''; M.mute(inFrame); if (inFrame) return;
+    const inFrame = $('frame').style.display === 'block'; btn.style.display = inFrame ? 'none' : ''; if (inFrame) pan.hidden = true; M.mute(inFrame); if (inFrame) return;
     const on = (id) => $(id) && $(id).classList.contains('on'); const P = prog(); const all = CH.every((c) => P.done[c.ep]);
     M.set(on('travel') && window.__trSea ? 'sea' : on('today') ? (all && /로마|달릴 길/.test($('tdK').textContent) ? 'ending' : 'reflect') : (on('notebook') && all ? 'ending' : 'theme'));
   };
