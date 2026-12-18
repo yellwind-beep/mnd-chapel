@@ -354,7 +354,7 @@ function play(p) {
     const parts = []; const burst = (x, y, col, n = 8) => { for (let i = 0; i < n; i++) parts.push({ x, y, vx: (Math.random() - .5) * 60, vy: -Math.random() * 60, life: .6, col }); };
     const drawParts = (dt) => { for (const s of parts) { s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 120 * dt; if (s.life > 0) P(s.col, s.x, s.y, 2, 2); } for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life <= 0) parts.splice(i, 1); };
     const finish = (score, good, msg) => {
-      if (done) return; done = true; cancelAnimationFrame(raf); stars = score >= .9 ? 3 : score >= .6 ? 2 : 1;
+      if (done) return; done = true; cancelAnimationFrame(raf); stars = score >= .9 ? 3 : score >= .6 ? 2 : 1; try { const SK = 'paul-stars', S = JSON.parse(localStorage.getItem(SK) || '{}'); const e = S[ID] = S[ID] || {}; const key = p.play || 'g'; if (!(e[key] >= stars)) { e[key] = stars; localStorage.setItem(SK, JSON.stringify(S)); } } catch (e2) {}
       ctrl.innerHTML = ''; const res = el('div', 'result'); res.appendChild(el('div', 'stars', '★'.repeat(stars) + '☆'.repeat(3 - stars))); res.appendChild(el('p', '', msg)); ctrl.appendChild(res);
       const row = el('div', 'row'); const again = el('button', 'btn ghost', '다시 하기'); again.onclick = () => close('again'); const go = el('button', 'btn', '계속'); go.onclick = () => close(good); row.append(again, go); ctrl.appendChild(row); setTimeout(() => go.focus(), 60);
       (good ? sfx.ok : sfx.no)(); if (good) buzz([20, 40, 20]);

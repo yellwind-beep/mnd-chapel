@@ -74,10 +74,14 @@ function home() {
   const fr = $('friends'); fr.innerHTML = ''; for (const f of Object.values(FRIENDS)) { const s = el('span', ''); const im = el('img', 'av'); im.src = avatarOf(f); im.alt = ''; s.append(im, document.createTextNode(`${f.n} · ${f.about}`)); s.style.borderColor = f.c; fr.appendChild(s); }
   $('who').textContent = M.me ? `동행자 · ${M.me.name}` + (doneN ? ` · ${N}장 가운데 ${doneN}장을 걸었어요` : '') : '';
   $('prog').innerHTML = `<span>${doneN}/${N}장</span><div class="bar"><i style="width:${Math.round(doneN / N * 100)}%"></i></div>`;
+  const ST = get('paul-stars', {}); const starN = Object.values(ST).reduce((a, e) => a + Object.values(e || {}).reduce((x, y) => x + (+y || 0), 0), 0);
+  const sp = $('stamps'); sp.innerHTML = ''; const sh = el('div', 'sth'); sh.append(el('b', '', '순례 도장'), el('span', '', `${doneN}/${N}` + (starN ? ` · 놀이 별 ★ ${starN}` : ''))); sp.appendChild(sh);
+  const sg = el('div', 'stg'); CH.forEach((c, i) => { const d = el('div', 'stp' + (P.done[c.ep] ? ' on' : '')); const im = el('img'); im.src = iconOf(c.ep); im.alt = ''; d.append(im, el('small', '', String(i + 1))); d.title = `${i + 1}장 ${c.name}` + (P.done[c.ep] ? ' · 도장 받음' : ''); sg.appendChild(d); }); sp.appendChild(sg);
   const mb = $('mainBtns'); mb.innerHTML = '';
   if (next < 0) { const t = el('div', 'box'); t.innerHTML = '<b>바오로의 길을 끝까지 걸었어요!</b><p class="mut" style="margin-top:4px">수첩에서 내 여정 카드를 만들어 보거나, 원하는 장을 골라 다른 선택으로 다시 걸어 보세요.</p>'; mb.appendChild(t); }
   else { const b = el('button', 'btn', doneN || P.started ? `이어서 걷기 · ${next + 1}장 ${CH[next].name}` : '여정 시작하기'); b.onclick = () => begin(next); mb.appendChild(b); }
   const nb = notebookData(); if (nb.length) { const b = el('button', 'btn ghost', `말씀 수첩 · ${nb.length}장의 기록`); b.onclick = notebook; mb.appendChild(b); }
+  { const b = el('button', 'btn ghost', '모임용 나눔지 · 장마다 함께 나눌 질문'); b.onclick = nanumSheet; mb.appendChild(b); }
   if (doneN || P.started) { const b = el('button', 'btn ghost', '처음부터 새 여정'); b.onclick = () => show('confirm'); mb.appendChild(b); }
   const L = $('chList'); L.innerHTML = '';
   let part = -1;
@@ -87,7 +91,7 @@ function home() {
     const b = el('button', 'ch' + (done ? ' done' : '') + (now ? ' now' : ''));
     const a = P.acts[c.ep];
     b.innerHTML = `<img class="ic" alt="" src="${iconOf(c.ep)}"><span><b></b><small></small>${a ? '<small style="color:#ffe2a8"></small>' : ''}</span>${fr2 ? `<img class="fav" alt="" src="${avatarOf(fr2)}">` : ''}<span class="st">${done ? '✓ 다시' : now ? '지금 여기' : '걷기'}</span>`;
-    b.querySelector('b').textContent = `${i + 1}. ${c.name}`; b.querySelectorAll('small')[0].textContent = `${c.cite} · ${fr2 ? fr2.n + '의 고민' : '모두의 이야기'}`; if (a) b.querySelectorAll('small')[1].textContent = '다짐 · ' + a;
+    b.querySelector('b').textContent = `${i + 1}. ${c.name}`; b.querySelectorAll('small')[0].textContent = `${c.cite} · ${fr2 ? fr2.n + '의 고민' : '모두의 이야기'} · 약 ${MIN[c.ep] || 10}분`; if (a) b.querySelectorAll('small')[1].textContent = '다짐 · ' + a;
     b.setAttribute('aria-label', `${i + 1}장 ${c.name}, ${done ? '다 걸음, 다시 걷기' : now ? '지금 걸을 차례' : '걷기'}`);
     b.onclick = () => begin(i, done); L.appendChild(b);
   });
@@ -158,6 +162,9 @@ async function begin(i, replay) {
     friendMsg(FRAME[prev.ep].f === 'all' ? 'hajun' : FRAME[prev.ep].f, ['오 진짜? 그 한 걸음이 제일 어려운 건데. 고마워', '괜찮아, 다짐한 것만으로도 반은 온 거야. 이번 주에 같이 해 보자', '조금이면 충분해. 천막도 한 땀부터잖아'][k]);
     P.fu[prev.ep] = 1; saveP(P); await sleep(700);
   }
+  const pk = i > 0 ? CH[i - 1].kind : null;
+  if (pk && pk !== c.kind && !replay) bub('sys', c.kind === 'rpg' ? '여기부터 네 장은 도트 마을을 직접 걸어 다니는 장이에요. 화면의 방향 버튼(또는 원하는 곳 누르기)으로 움직이고, 머리 위에 느낌표가 뜬 사람에게 말을 걸어요. 1장에서 만든 내 캐릭터로 걸어요.' : '다시 이야기 장으로 돌아와요. 화면을 눌러 넘기고, 마을이 나오면 내 캐릭터로 걸어 다니며 사람들을 만나요.');
+  bub('sys', `이번 장은 약 ${MIN[c.ep] || 10}분 걸려요. 중간에 나가도 이어서 할 수 있어요.`);
   for (const m of F.pre) { await sleep(520); friendMsg(F.f === 'all' ? 'hajun' : F.f, m); }
   await sleep(400);
   bub('sys', F.f === 'all' ? '모두의 마음을 안고 마지막 길을 걸어요.' : `${FRIENDS[F.f].n}의 고민을 마음에 두고 바오로의 길을 걸어요. 길에서 들은 말씀으로 돌아와 답해 줄 수 있어요.`);
@@ -207,11 +214,21 @@ async function after(i) {
   bub('sys', F.f === 'all' ? '이 길을 시작할 때 친구들이 보낸 메시지' : `이 길을 시작할 때 ${iga(FRIENDS[F.f].n)} 보낸 고민`);
   const rec = el('div', 'recap'); for (const m of F.pre) { const t = /^\[(.+?)\] (.*)$/.exec(m); rec.appendChild(el('div', '', t ? `${t[1]}: ${t[2]}` : m)); } C$().appendChild(rec); await sleep(900);
   friendMsg(fid, F.f === 'all' ? '[하준] 다 모였다! 근데 너는 요즘 뭐 붙잡고 살아?' : '아까 그 얘기… 너라면 나한테 뭐라고 해 줄래?'); await sleep(500);
-  bub('sys', F.ask);
+  bub('sys', F.ask); bub('sys', '정답은 없어요. 길에서 들은 말씀 가운데 지금 내 마음에 가장 닿은 것을 골라 보세요.');
   const A = ansOf(c);
   const k = await opts(A.map((a) => [a.t, a.cite]));
   const a = A[k]; const vb = bub('me v', a.full); vb.appendChild(el('small', '', a.cite)); await sleep(900);
   friendMsg(fid, a.reply); P.ans[c.ep] = a.t; saveP(P); await sleep(700);
+  // 나라면? — 친구의 고민을 내 이야기로
+  friendMsg(fid, F.f === 'all' ? '[수아] 근데 너는? 너도 요즘 붙잡고 있는 거 있어?' : '근데 너는? 너도 이런 적 있어?');
+  const NR = ['나도 요즘 비슷해', '예전에 겪어 봤어', '지금은 아니지만 알 것 같아', '잘 모르겠어'];
+  const r = await opts(NR); bub('me', NR[r] + (r === 3 ? '…' : '')); await sleep(350);
+  friendMsg(fid, ['그랬구나… 말해 줘서 고마워. 우리 둘 다 이 말씀 붙잡자', '겪어 본 사람이 해 주는 말이라 더 와닿았나 봐', '알 것 같다는 것만으로도 큰 위로야', '괜찮아. 모르겠으면 모르겠다고 해도 돼'][r]); await sleep(400);
+  P.my = P.my || {}; P.my[c.ep] = { r, t: '' }; saveP(P);
+  bub('sys', '이 말씀이 내 삶 어디에 닿는지 한 줄로 적어 둘 수 있어요. (내 휴대폰에만 저장돼요)');
+  const wr = await opts(['한 줄 적기', '넘어가기']);
+  if (wr === 0) { const line = await new Promise((res) => { const O = $('tdOpt'); O.innerHTML = ''; const ta = el('textarea'); ta.maxLength = 120; ta.placeholder = '예: 나도 먼저 연락해 볼 사람이 있다'; ta.setAttribute('aria-label', '나의 한 줄'); const b = el('button', 'btn', '적어 두기'), sk = el('button', 'btn ghost', '그만두기'); b.onclick = () => { const v = ta.value.trim(); if (v) res(v); else ta.focus(); }; sk.onclick = () => res(''); O.append(ta, b, sk); ta.focus(); });
+    if (line) { bub('me', '✎ ' + line); P.my[c.ep].t = line; saveP(P); await sleep(400); } }
   bub('sys', '이번 주 나는…');
   const acts = F.acts.concat(['내 다짐 직접 쓰기']);
   let j = await opts(acts);
@@ -222,6 +239,8 @@ async function after(i) {
   bub('me', act); P.acts[c.ep] = act; delete P.fu[c.ep]; P.done[c.ep] = 1; saveP(P); await sleep(500);
   friendMsg(fid, ['좋다. 다음에 만나면 어땠는지 물어볼게', '오 멋있다. 나도 따라 해 볼까', '응원할게. 우리 같이 하자'][(i + j) % 3]);
   await sleep(400);
+  if (NANUM[c.ep]) { const nb = el('div', 'nanum'); nb.append(el('b', '', '함께 나눠 볼 질문'), el('p', '', '① ' + NANUM[c.ep][0]), el('p', '', '② ' + NANUM[c.ep][1]), el('small', '', '성당 모임이나 친구와 이야기해 보세요. 말씀 수첩에도 남아요.')); C$().appendChild(nb); nb.scrollIntoView({ block: 'end', behavior: 'smooth' }); await sleep(900); }
+  bub('sys', `${i + 1}장 순례 도장을 받았어요.`);
   const nx = i + 1 < N ? CH[i + 1] : null;
   if (!nx) { await sleep(600); bub('sys', '사도행전은 끝맺음 없이 열린 채로 끝나요. 이 단톡방도, 바오로의 길도 이제 당신이 이어 가요.'); await sleep(500); friendMsg('yerin', '[예린] 이번 주일에 같이 미사 갈 사람?'); await sleep(500); friendMsg('hajun', '[하준] 나 휴가 마지막 날이라 갈 수 있어!'); await sleep(400); }
   const k2 = await opts(nx ? [[`다음 길로 · ${i + 2}장 ${nx.name}`, nx.cite], '처음 화면으로'] : [['여정을 마치며 · 말씀 수첩 보기', '내가 들은 말씀과 다짐을 모아 봐요'], '처음 화면으로']);
@@ -231,13 +250,14 @@ async function after(i) {
 
 /* ---------- 수첩 ---------- */
 const SRC = (c) => (/^사도/.test(c) ? '사도행전' : /^(1|2)?(코린|테살|티모|로마|갈라|에페|필리|콜로)/.test(c) ? '바오로의 편지' : /^(마태|마르|루카|요한)/.test(c) ? '복음서' : '성경');
-function notebookData() { const M = get(MK, {}), P = prog(); const H = M.heard || {}, K = M.keep || {}; return CH.map((c, i) => ({ i, ep: c.ep, name: c.name, keep: K[c.ep], ans: P.ans[c.ep], act: P.acts[c.ep], words: Object.entries(H[c.ep] || {}) })).filter((x) => x.words.length || x.act); }
+function notebookData() { const M = get(MK, {}), P = prog(); const H = M.heard || {}, K = M.keep || {}; return CH.map((c, i) => ({ i, ep: c.ep, name: c.name, keep: K[c.ep], ans: P.ans[c.ep], act: P.acts[c.ep], my: P.my && P.my[c.ep] && P.my[c.ep].t, words: Object.entries(H[c.ep] || {}) })).filter((x) => x.words.length || x.act); }
 function notebook() {
   show('notebook'); const D = notebookData(); const n = D.reduce((a, x) => a + x.words.length, 0);
   $('nbSub').textContent = D.length ? `${D.length}개 장에서 들은 말씀 ${n}개 · 별표는 간직한 말씀, 노란 줄은 내 다짐이에요.` : '아직 기록이 없어요. 길을 걸으며 말씀을 들어 보세요.';
   const L = $('nbList'); L.innerHTML = '';
-  for (const x of D) { const sec = el('div', 'nb-city'); sec.appendChild(el('h3', '', `${x.i + 1}장 · ${x.name}`)); if (x.act) sec.appendChild(el('div', 'act', '다짐 · ' + x.act));
+  for (const x of D) { const sec = el('div', 'nb-city'); sec.appendChild(el('h3', '', `${x.i + 1}장 · ${x.name}`)); if (x.act) sec.appendChild(el('div', 'act', '다짐 · ' + x.act)); if (x.my) sec.appendChild(el('div', 'act', '나의 한 줄 · ' + x.my));
     for (const [k, [t, full, c, nt]] of x.words) { const w = el('div', 'wc' + (x.keep === k ? ' keep' : '')); if (x.keep === k) w.appendChild(el('div', 'kp', '★ 간직한 말씀')); w.append(el('b', '', t), el('span', '', full), el('small', '', c + ' · ' + SRC(c))); if (nt) { const nn = el('small', '', '풀이 · ' + nt); nn.style.cssText = 'display:block;margin-top:4px;color:#5a4a3a'; w.appendChild(nn); } sec.appendChild(w); }
+    if (NANUM[x.ep] && (x.act || x.words.length)) { const q = el('div', 'nanum'); q.append(el('b', '', '함께 나눠 볼 질문'), el('p', '', '① ' + NANUM[x.ep][0]), el('p', '', '② ' + NANUM[x.ep][1])); sec.appendChild(q); }
     L.appendChild(sec); }
   $('nbImg').disabled = $('nbPrint').disabled = !D.length; $('nbMsg').textContent = '';
 }
@@ -277,6 +297,17 @@ $('nbPrint').onclick = () => {
   P.appendChild(el('p', '', '성경 본문: 한국천주교주교회의 「성경」'));
   window.print();
 };
+function nanumSheet() {
+  const P = $('printArea'); P.innerHTML = '';
+  P.appendChild(el('h1', '', '바오로의 길 · 모임용 나눔지'));
+  P.appendChild(el('p', '', '게임에서 한 장을 걸은 뒤, 함께 모여 아래 질문으로 이야기를 나눠 보세요. 정답은 없습니다. 판단하지 않고 듣는 것이 먼저입니다.'));
+  CH.forEach((c, i) => { const F = FRAME[c.ep]; if (!F || !NANUM[c.ep]) return; const d = el('div', 'pv'); d.append(el('b', '', `${i + 1}장 · ${c.name} (${c.cite})`), el('small', '', `친구의 고민 · ${F.f === 'all' ? '친구들' : FRIENDS[F.f].n}: ${F.sum}`)); d.appendChild(el('p', '', '① ' + NANUM[c.ep][0])); d.appendChild(el('p', '', '② ' + NANUM[c.ep][1])); P.appendChild(d); });
+  P.appendChild(el('p', '', '성경 본문: 한국천주교주교회의 「성경」 · mndchapel.kr/game'));
+  show('nanum'); const L = $('nnList'); L.innerHTML = '';
+  CH.forEach((c, i) => { const F = FRAME[c.ep]; if (!F || !NANUM[c.ep]) return; const q = el('div', 'nanum'); q.append(el('b', '', `${i + 1}장 · ${c.name}`), el('small', '', `${c.cite} · ${F.f === 'all' ? '친구들' : FRIENDS[F.f].n}: ${F.sum}`), el('p', '', '① ' + NANUM[c.ep][0]), el('p', '', '② ' + NANUM[c.ep][1])); L.appendChild(q); });
+}
+$('nnPrint').onclick = () => window.print();
+$('nnBack').onclick = home;
 $('cfNo').onclick = home;
 $('cfYes').onclick = () => { CH.forEach((c) => { try { localStorage.removeItem(c.kind === 'story' ? 'paul-story-' + c.ep : c.save); } catch (e) {} }); const M = get(MK, {}); delete M.me; put(MK, M); put(PK, { done: {}, acts: {}, ans: {}, fu: {} }); begin(0); };
 $('chat').addEventListener('click', () => { FAST = true; });
