@@ -71,8 +71,8 @@ function home() {
   const past = CH.filter((c) => P.done[c.ep]).map((c) => c.route);
   const next = CH.findIndex((c) => !P.done[c.ep]);
   const meH = M.me || {}; mapLoop((t) => PaulWorld.draw($('homeMap'), { t, past, visited, me: meH, z: 0, ws: 2, ...(next >= 0 ? { route: [CH[next].route[0]], p: 0 } : {}), now: next >= 0 ? lastCity(CH[next]) : 'rome', cities: ['jerusalem', 'damascus', 'antioch', 'lystra', 'philippi', 'athens', 'corinth', 'ephesus', 'caesarea', 'malta', 'rome'], labels: ['jerusalem', 'antioch', 'ephesus', 'athens', 'philippi', 'malta', 'rome'] }));
-  const fr = $('friends'); fr.innerHTML = ''; for (const f of Object.values(FRIENDS)) { const s = el('span', ''); const im = el('img', 'av'); im.src = avatarOf(f); im.alt = ''; s.append(im, el('b', 'fn', f.n), el('em', 'bn', f.b), document.createTextNode(` · ${f.about}`)); s.style.borderColor = f.c; fr.appendChild(s); }
-  $('who').textContent = M.me ? `동행자 · ${M.me.name}` + (doneN ? ` · ${N}장 가운데 ${doneN}장을 걸었어요` : '') : '';
+  const fr = $('friends'); fr.innerHTML = ''; for (const f of Object.values(FRIENDS)) { const s = el('span', ''); const im = el('img', 'av'); im.src = avatarOf(f); im.alt = ''; const fid = Object.keys(FRIENDS).find((k) => FRIENDS[k] === f); const nDone = CH.filter((c) => FRAME[c.ep] && FRAME[c.ep].f === fid && P.done[c.ep]).length + (P.done.rome ? 1 : 0); const stt = (STATUS[fid] || [])[Math.min(nDone, (STATUS[fid] || ['']).length - 1)]; const tx = el('div', 'frt'); const l1 = el('div'); l1.append(el('b', 'fn', f.n), el('em', 'bn', f.b), document.createTextNode(` · ${f.about}`)); tx.appendChild(l1); if (stt) tx.appendChild(el('i', 'fst', '“' + stt + '”')); s.append(im, tx); s.style.borderColor = f.c; fr.appendChild(s); }
+  $('who').textContent = M.me ? `${titleNow(P)} ${M.me.name}` + (doneN ? ` · ${N}장 가운데 ${doneN}장을 걸었어요` : '') : '';
   $('prog').innerHTML = `<span>${doneN}/${N}장</span><div class="bar"><i style="width:${Math.round(doneN / N * 100)}%"></i></div>`;
   const ST = get('paul-stars', {}); const starN = Object.values(ST).reduce((a, e) => a + Object.values(e || {}).reduce((x, y) => x + (+y || 0), 0), 0);
   const sp = $('stamps'); sp.innerHTML = ''; const sh = el('div', 'sth'); sh.append(el('b', '', '순례 도장'), el('span', '', `${doneN}/${N}` + (starN ? ` · 놀이 별 ★ ${starN}` : ''))); sp.appendChild(sh);
@@ -271,6 +271,7 @@ async function after(i) {
   if (NANUM[c.ep]) { const nb = el('div', 'nanum'); nb.append(el('b', '', '함께 나눠 볼 질문'), el('p', '', '① ' + NANUM[c.ep][0]), el('p', '', '② ' + NANUM[c.ep][1]), el('small', '', '성당 모임이나 친구와 이야기해 보세요. 말씀 수첩에도 남아요.')); C$().appendChild(nb); nb.scrollIntoView({ block: 'end', behavior: 'smooth' }); await sleep(900); }
   bub('sys', `${i + 1}장 순례 도장을 받았어요.`); if (window.PaulSFX) PaulSFX.play('stamp', .55);
   if (typeof DEX !== 'undefined') { const st = dexState(), M = get(MK, {}); M.dexAnn = M.dexAnn || {}; const nw = DEX.filter((d) => st.has(d.k) && !M.dexAnn[d.k]); if (nw.length) { nw.forEach((d) => { M.dexAnn[d.k] = 1; }); put(MK, M); await sleep(400); bub('sys', `인물 카드 ${nw.length}장을 새로 모았어요 · ${nw.slice(0, 3).map((d) => d.n).join(', ')}${nw.length > 3 ? ' 외' : ''} (도감 ${st.n}/${DEX.length})`); } }
+  if (PART_END.has(c.ep)) await partEnd(c.part);
   const nx = i + 1 < N ? CH[i + 1] : null;
   if (!nx) await finale();
   const k2 = await opts(nx ? [[`다음 길로 · ${i + 2}장 ${nx.name}`, nx.cite], '처음 화면으로'] : [['여정을 마치며 · 말씀 수첩 보기', '내가 들은 말씀과 다짐을 모아 봐요'], '처음 화면으로']);
@@ -322,6 +323,36 @@ function dexPop(d, on, i) {
   P.hidden = false; if (on && window.PaulSFX) PaulSFX.play('chime', .35);
 }
 $('dxClose').onclick = () => { $('dxPop').hidden = true; }; $('dxPop').onclick = (e) => { if (e.target.id === 'dxPop') $('dxPop').hidden = true; }; $('dxBack').onclick = home;
+/* ---------- 동역자로 자라기: 칭호와 부 마무리 ---------- */
+function partsDone(P) { P = P || prog(); let n = 0; for (let k = 0; k < PARTS.length; k++) { if (CH.filter((c) => c.part === k).every((c) => P.done[c.ep])) n++; else break; } return n; }
+function titleNow(P) { return TITLES[Math.min(partsDone(P), TITLES.length - 1)]; }
+async function partEnd(k) {
+  const D = PARTEND[k]; if (!D) return; const me = (get(MK, {}).me || {}).name || '길동무';
+  await sleep(700); if (window.PaulSFX) PaulSFX.play('chime', .5);
+  const card = el('div', 'pe-card'); const im = el('img'); im.src = D.img; im.alt = '';
+  card.append(el('div', 'pe-k', `제${k + 1}부 완주`), im, el('b', '', PARTS[k].replace(/^\d부 · /, '')), el('p', 'pe-r', D.recap));
+  if (window.PaulVoice) { const vb = PaulVoice.button(D.voice, 'vb'); card.appendChild(vb); if (window.PaulSFX && PaulSFX.on()) setTimeout(() => { try { vb.click(); } catch (e) {} }, 600); }
+  C$().appendChild(card); card.scrollIntoView({ block: 'end', behavior: 'smooth' }); await sleep(FAST ? 300 : 3200);
+  const q = el('div', 'pe-say'); q.append(el('small', '', D.who), el('p', '', '“' + D.say.replace(/\{n\}/g, me) + '”')); C$().appendChild(q); q.scrollIntoView({ block: 'end', behavior: 'smooth' }); await sleep(FAST ? 300 : 2200);
+  const t = TITLES[Math.min(k + 1, TITLES.length - 1)]; const bd = el('div', 'pe-title'); bd.append(el('small', '', '새 칭호'), el('b', '', t), el('span', '', '맡은 일 · ' + D.task)); C$().appendChild(bd); bd.scrollIntoView({ block: 'end', behavior: 'smooth' });
+  if (window.PaulSFX) PaulSFX.play('stamp', .6); await sleep(900);
+}
+function paulLetter() {
+  const M = get(MK, {}), ch = M.choices || {}, me = (M.me || {}).name || '길동무', P = prog();
+  const deeds = []; for (const [k, map] of DEEDS) { if (ch[k] != null && map[ch[k]]) deeds.push(map[ch[k]]); }
+  const deep = Object.keys(BOND).filter((fid) => { const eps = CH.filter((c) => FRAME[c.ep] && FRAME[c.ep].f === fid); const sc = eps.reduce((t, c) => t + ((P.tr && P.tr[c.ep]) || 0), 0) / BOND[fid].max; return sc >= .75; }).length;
+  const st = typeof DEX !== 'undefined' ? dexState() : null;
+  const L = el('div', 'letter'); L.appendChild(el('div', 'lt-h', '로마에서, 바오로가'));
+  L.appendChild(el('p', 'lt-g', `나의 협력자 ${me}에게 안부를 전해 주십시오.`));
+  const pick = deeds.length > 4 ? [deeds[0], ...deeds.slice(-3)] : deeds;
+  for (const d of pick) L.appendChild(el('p', '', `그는 ${d.replace(/바오로 곁에/g, '내 곁에').replace(/바오로에게/g, '나에게').replace(/바오로의/g, '나의').replace(/바오로를/g, '나를')}입니다.`));
+  if (deep >= 2) L.appendChild(el('p', '', '그는 길 위에서 만난 젊은이들의 이야기를 끝까지 들어 주었습니다.'));
+  if (st && st.n >= 20) L.appendChild(el('p', '', `그가 이 길에서 만나 마음에 새긴 이가 ${st.n}명이나 됩니다.`));
+  L.appendChild(el('p', '', '그는 다마스쿠스에서 로마까지 나와 함께 달릴 길을 다 달렸습니다. 주님의 은총이 그와 함께하기를 빕니다.'));
+  L.appendChild(el('div', 'lt-s', '— 바오로'));
+  L.appendChild(el('small', 'lt-n', '로마서 16장의 안부 인사를 본떠 만든, 이 게임 속 편지예요.'));
+  return L;
+}
 /* ---------- 앞서 건넨 말씀을 친구가 기억함 ---------- */
 const RECALL = {
   hajun: (t) => `저번에 네가 보내 준 “${t}”, 그거 아직 폰 메모장에 있다`,
@@ -360,6 +391,7 @@ async function finale() {
   const st = el('div', 'fin-stat'); for (const [n, u] of [[15, '장을 걸었어요'], [nA, '개의 다짐'], [nM, '줄의 기록']]) { const d = el('div'); d.append(el('b', '', String(n)), el('span', '', u)); st.appendChild(d); } C$().appendChild(st); await sleep(900);
   friendMsg('hajun', bond.hajun === 'low' ? '[하준] 그래도 우리 이렇게 버틴 거, 너 덕분인 건 맞아' : '[하준] 우리 이렇게 버틴 거, 진짜 너 덕분이야'); await sleep(700);
   friendMsg('yerin', '[예린] 이번 주일에 같이 미사 갈 사람?'); await sleep(500); friendMsg('doyun', bond.doyun === 'low' ? '[도윤] 외출 되면 갈게. 안 되면 부대 성당에서 같이 기도할게' : '[도윤] 나 그 주에 외출 나가. 같이 가자'); await sleep(500); friendMsg('hajun', bond.hajun === 'low' ? '[하준] 미사는… 이번엔 생각해 볼게. 근데 밥은 같이 먹자' : '[하준] 나 휴가 마지막 날이라 갈 수 있어!'); await sleep(700);
+  { await sleep(600); bub('sys', '— 그리고 며칠 뒤, 바오로가 편지 한 통을 건넸어요 —'); await sleep(700); const lt = paulLetter(); C$().appendChild(lt); lt.scrollIntoView({ block: 'end', behavior: 'smooth' }); if (window.PaulSFX) PaulSFX.play('page', .5); await sleep(FAST ? 400 : 3500); }
   bub('sys', '사도행전은 28장에서 끝맺음 없이 열린 채로 끝나요. 바오로는 로마에서도 찾아오는 이들을 맞아 담대하게 하느님 나라를 전했어요. 29장은 이제 당신이 써요.'); await sleep(600);
   const k = await opts([['나의 사도행전 29장 첫 줄 쓰기', '내 휴대폰에만 저장돼요'], '마음에만 담기']);
   if (k === 0) {
