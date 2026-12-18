@@ -31,6 +31,7 @@ const AMB_OF = { road: 'wind', city: 'crowd', agora: 'crowd', rome: 'crowd', the
 function noise() { const a = ac(); if (!noiseBuf) { noiseBuf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate); const d = noiseBuf.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = (b + .02 * w) / 1.02; d[i] = w * .5 + b * 3; } } const n = a.createBufferSource(); n.buffer = noiseBuf; n.loop = true; return n; }
 function ambStop() { if (!AMB) return; const a = ac(), A = AMB; AMB = null; try { A.out.gain.setTargetAtTime(0, a.currentTime, .4); } catch (e) {} setTimeout(() => { A.stop.forEach((f) => { try { f(); } catch (e) {} }); }, 1500); }
 function ambStart(kind) {
+  if (window.PaulSFX && (kind === 'storm' || kind === 'mob' || kind === 'sea')) return;
   if (!sndOn || !kind) return; const a = ac(); if (!a) return; if (a.state === 'suspended') a.resume();
   const out = a.createGain(); out.gain.value = 0; out.connect(a.destination); out.gain.setTargetAtTime(1, a.currentTime, .8);
   const stop = [], iv = (fn, ms) => { const h = setInterval(() => { if (!document.hidden) fn(); }, ms); stop.push(() => clearInterval(h)); };
@@ -258,6 +259,19 @@ let shake = 0;
 let cur = { bg: 'road', t: 'day', fx: null, cast: [], place: '' }, speaking = null;
 let fadeT = 0;
 function setScene(s) { fadeT = performance.now(); cur = { bg: s.bg || cur.bg, t: s.t || cur.t, fx: s.fx === undefined ? null : s.fx, cast: (s.cast || []).map((c, i) => ({ id: c[0], x: c[1], tx: c[1], x0: c[1] + (c[1] < 96 ? -14 - i * 3 : 14 + i * 3), t0: performance.now() + i * 60, pose: c[2] || 'stand', dir: c[3] || 1 })), place: s.place || cur.place }; $('place').textContent = cur.place; $('place').style.display = cur.place ? 'block' : 'none'; if (AC || sndOn) ambFor(cur.bg); if (s.quake) { shake = 1.4; tone(70, .6, 'sawtooth', .06); } }
+/* AI 도트 배경 (Retro Diffusion으로 제작, 192×112) — 없으면 기존 그림으로 */
+const BGI = {}; for (const k of ['upper', 'rome', 'beach', 'storm', 'harbor', 'theatre', 'workshop', 'agora', 'prison', 'city', 'road', 'room']) { const im = new Image(); im.src = '../bg/' + k + '.png'; BGI[k] = im; }
+function bgImg(t, tt) {
+  const im = BGI[cur.bg]; if (!im || !im.complete || !im.naturalWidth) return false;
+  g.drawImage(im, 0, -4);
+  if (t === 'night' && cur.bg !== 'upper' && cur.bg !== 'prison') { g.fillStyle = 'rgba(8,14,44,.42)'; g.fillRect(0, 0, W, H); }
+  else if (t === 'dusk') { g.fillStyle = 'rgba(150,70,30,.16)'; g.fillRect(0, 0, W, H); }
+  if (!RM && cur.bg === 'storm') { g.fillStyle = 'rgba(200,220,255,.35)'; for (let i = 0; i < 40; i++) { const x = (i * 37 + tt * 160) % 200 - 4, y = (i * 53 + tt * 260) % 112; g.fillRect(x, y, 1, 4); } if (Math.sin(tt * 1.7) > .985) { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(0, 0, W, H); } }
+  if (!RM && (cur.bg === 'harbor' || cur.bg === 'beach')) { g.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 8; i++) { const x = (i * 29 + Math.floor(tt * 6) * 3) % 192, y = (cur.bg === 'harbor' ? 64 : 72) + (i * 7) % 12; g.fillRect(x, y, 2, 1); } }
+  // 인물이 배경에 묻히지 않도록 발밑 그림자
+  g.fillStyle = 'rgba(0,0,0,.28)'; for (const c of cur.cast) g.fillRect(Math.round(c.x) - 5, (c.y || 96) + 1, 10, 2);
+  return true;
+}
 const T0 = performance.now();
 function draw() {
   try { g.setTransform(1, 0, 0, 1, 0, 0); drawFrame(); } catch (e) { try { console.error(e); } catch (e2) {} }
@@ -271,7 +285,7 @@ function drawFrame() {
   if (WK) walkTick();
   g.save(); g.translate(WK ? -Math.round(WK.cam) : -16, -6); if (shake > 0 && !RM) { g.translate(Math.round((Math.random() - .5) * 4 * shake), Math.round((Math.random() - .5) * 3 * shake)); shake -= 1 / 60; }
   if (WK) { for (let k = 0; k * W < WK.w + 32; k++) { g.save(); g.translate(k * W, 0); (BG[cur.bg] || BG.road).call({}, cur.t, tt); g.restore(); } walkDraw(tt); }
-  else (BG[cur.bg] || BG.road).call({}, cur.t, tt);
+  else if (!bgImg(cur.t, tt)) (BG[cur.bg] || BG.road).call({}, cur.t, tt);
   const order = WK ? [] : cur.cast.slice().sort((a, b) => (a.y || 0) - (b.y || 0));
   const now = performance.now();
   for (const c of order) { let x = c.x, walk = 0; if (c.x0 !== undefined && !RM) { const k = Math.min(1, Math.max(0, (now - c.t0) / (c.dur || 500))); x = c.x0 + (c.tx - c.x0) * (1 - Math.pow(1 - k, 2)); if (k < 1) walk = Math.floor(now / 120) % 2; else c.x0 = undefined; }
@@ -289,7 +303,7 @@ const who = $('who'), txt = $('txt'), hint = $('hint'), chs = $('chs');
 function show(id, text) {
   text = fill(text); const narr = id === 'n'; speaking = narr ? null : id;
   who.className = narr ? 'narr' : ''; who.textContent = narr ? '' : nameOf(id);
-  const pc = $('por'); pc.style.display = narr ? 'none' : 'block'; if (!narr) { const q = pc.getContext('2d'); q.imageSmoothingEnabled = false; q.clearRect(0, 0, 32, 32); q.drawImage(faceOf(id), 0, 0); pc.setAttribute('aria-label', nameOf(id) + ' 얼굴'); } txt.className = narr ? 'narr' : '';
+  const pc = $('por'); pc.style.display = narr ? 'none' : 'block'; if (!narr) { if (!(window.PFACE && PFACE(id, pc))) { if (pc.width !== 32) { pc.width = 32; pc.height = 32; } const q = pc.getContext('2d'); q.imageSmoothingEnabled = false; q.clearRect(0, 0, 32, 32); q.drawImage(faceOf(id), 0, 0); } pc.setAttribute('aria-label', nameOf(id) + ' 얼굴'); } txt.className = narr ? 'narr' : '';
   txt.textContent = ''; hint.textContent = ''; chs.innerHTML = '';
   return new Promise((res) => { typing = { full: text, i: 0, done: false }; waitRes = res; if (RM) finish(); });
 }
@@ -297,7 +311,12 @@ function finish() { if (!typing) return; txt.textContent = typing.full; typing.d
 function advance() { if (!typing) return; if (!typing.done) { finish(); return; } if (performance.now() - guardT < 120) return; typing = null; hint.textContent = ''; sfx.tap(); const r = waitRes; waitRes = null; if (r) r(); }
 setInterval(() => { if (typing && !typing.done) { typing.i += 3; txt.textContent = typing.full.slice(0, typing.i); if (typing.i >= typing.full.length) finish(); } }, 33);
 $('dlg').addEventListener('click', (e) => { if (e.target.closest('button') || (WK && !WK.busy) || (TW && !TW.busy)) return; advance(); });
-sc.addEventListener('click', (e) => { if (TW) { twTap(e); return; } if (WK) { walkTap(e); return; } advance(); });
+let drag = null;
+sc.addEventListener('pointerdown', (e) => { if (!TW || TW.busy) return; drag = { x: e.clientX, y: e.clientY, on: false }; try { sc.setPointerCapture(e.pointerId); } catch (e2) {} });
+sc.addEventListener('pointermove', (e) => { if (!drag || !TW) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.on && Math.hypot(dx, dy) > 14) drag.on = true; if (drag.on) { TW.path = null; TW.goTalk = null; TW.mark = null; TW.hold = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 1) : (dy > 0 ? 0 : 3); } });
+const dragEnd = () => { if (drag && drag.on && TW) TW.hold = -1; };
+sc.addEventListener('pointerup', dragEnd); sc.addEventListener('pointercancel', () => { dragEnd(); drag = null; });
+sc.addEventListener('click', (e) => { if (TW) { const was = drag && drag.on; drag = null; if (!was) twTap(e); return; } if (WK) { walkTap(e); return; } advance(); });
 document.addEventListener('keydown', (e) => { if ((WK && !WK.busy) || (TW && !TW.busy)) return; if ((e.key === 'Enter' || e.key === ' ') && !$('ovl').classList.contains('show') && !chs.children.length) { e.preventDefault(); advance(); } });
 document.addEventListener('click', (e) => { if (performance.now() - guardT < 250 && e.target.closest && e.target.closest('#chs button, #box button')) { e.stopPropagation(); e.preventDefault(); } }, true);
 
@@ -305,7 +324,7 @@ function choose(q, opts) {
   speaking = null; who.className = 'narr'; who.textContent = '나라면?'; $('por').style.display = 'none'; txt.className = ''; txt.textContent = fill(q); hint.textContent = ''; chs.innerHTML = '';
   return new Promise((res) => { guardT = performance.now(); opts.forEach((o, i) => { const b = document.createElement('button'); b.className = 'ch'; b.innerHTML = ''; b.textContent = fill(o[0]); b.onclick = () => { sfx.ok(); chs.innerHTML = ''; res(i); }; chs.appendChild(b); }); });
 }
-function overlay(build) { return new Promise((res) => { const box = $('box'); box.innerHTML = ''; build(box, (v) => { $('ovl').classList.remove('show'); res(v); }); $('ovl').classList.add('show'); guardT = performance.now(); }); }
+function overlay(build) { return new Promise((res) => { const box = $('box'); box.innerHTML = ''; box.className = ''; build(box, (v) => { $('ovl').classList.remove('show'); res(v); }); $('ovl').classList.add('show'); guardT = performance.now(); }); }
 const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; };
 
 
@@ -323,7 +342,7 @@ const normV = (x) => x.replace(/\([^)]*\)/g, '').replace(/[\s“”‘’"'…\.
 /* ---------- 말씀 카드 ---------- */
 function heardSave(k) { const M2 = get(MK, {}); M2.heard = M2.heard || {}; M2.heard[ID] = M2.heard[ID] || {}; M2.heard[ID][k] = C.words[k]; put(MK, M2); }
 function verseCard(k) {
-  const [t, full, cite, note] = C.words[k]; sfx.card(); heardSave(k); S.heard = S.heard || {}; S.heard[k] = 1; save();
+  const [t, full, cite, note] = C.words[k]; sfx.card(); if (window.PaulSFX) PaulSFX.play('chime', .5); heardSave(k); S.heard = S.heard || {}; S.heard[k] = 1; save();
   return overlay((box, close) => {
     box.appendChild(el('div', 'kick', '말씀을 들었어요'));
     box.appendChild(el('h2', '', t));
@@ -331,7 +350,8 @@ function verseCard(k) {
     const c = el('div', 'card'); const fp = el('p', '', full); c.appendChild(fp); c.appendChild(el('small', '', cite)); if (note) c.appendChild(el('div', 'nt', note)); box.appendChild(c);
     if (heardNow && note) { fp.style.display = 'none'; const sb = el('button', 'btn ghost', '본문 다시 보기'); sb.style.minHeight = '40px'; sb.onclick = () => { fp.style.display = ''; sb.remove(); }; c.insertBefore(sb, c.firstChild.nextSibling); }
     if (WORRY) { const w = el('p', 'mut', `${WORRY.who}의 고민을 떠올려 보세요 · “${WORRY.sum}” 이 말씀을 건넬 수 있을까요?`); w.style.cssText = 'font-size:13.5px;color:#ffe2a8;margin:0'; box.appendChild(w); }
-    const b = el('button', 'btn', '마음에 담기'); b.onclick = () => close(); box.appendChild(b); setTimeout(() => b.focus(), 50);
+    if (window.PaulVoice) { const vb = PaulVoice.button(ID + '.' + k); vb.style.minHeight = '44px'; box.appendChild(vb); if (sndOn && !heardNow) setTimeout(() => { if (vb.isConnected) vb.click(); }, 450); }
+    const b = el('button', 'btn', '마음에 담기'); b.onclick = () => { if (window.PaulVoice) PaulVoice.stop(); close(); }; box.appendChild(b); setTimeout(() => b.focus(), 50);
   });
 }
 
@@ -634,7 +654,7 @@ async function twArrive() {
   const door = (m.doors || []).find((d) => d.x === me.x && d.y === me.y);
   if (door) {
     if (door.exit) { if (TW.ok()) { const r = TW.res; TW = null; r(); return; } TW.busy = true; await show('n', door.wait || '아직 만나야 할 사람이 있어요. 머리 위에 느낌표가 뜬 사람을 찾아보세요.'); TW.busy = false; me.dir = (me.dir + 0) % 4; twStepBack(door); twUI(); return; }
-    if (door.to) { TW.busy = true; TW.cur = door.to; const t2 = twMap(); me.x = me.tx = door.tx; me.y = me.ty = door.ty; me.dir = door.tdir !== undefined ? door.tdir : 0; TW.path = null; setScene({ bg: t2.bg || 'city', t: t2.t || TW.t, place: t2.place, fx: t2.fx || null, cast: [] }); if (t2.enter && !t2.entered) { t2.entered = 1; for (const l of t2.enter) await runStep(l); } TW.busy = false; twUI(); return; }
+    if (door.to) { if (window.PaulSFX) PaulSFX.play('door', .45); TW.busy = true; TW.cur = door.to; const t2 = twMap(); me.x = me.tx = door.tx; me.y = me.ty = door.ty; me.dir = door.tdir !== undefined ? door.tdir : 0; TW.path = null; setScene({ bg: t2.bg || 'city', t: t2.t || TW.t, place: t2.place, fx: t2.fx || null, cast: [] }); if (t2.enter && !t2.entered) { t2.entered = 1; for (const l of t2.enter) await runStep(l); } TW.busy = false; twUI(); return; }
   }
   const trg = (m.triggers || []).find((q) => !q.fired && me.x >= q.x && me.x < q.x + (q.w || 1) && me.y >= q.y && me.y < q.y + (q.h || 1) && (!q.after || q.after.every((id) => twDone(id))));
   if (trg) { trg.fired = true; TW.busy = true; TW.hold = -1; TW.path = null; for (const l of trg.lines) await runStep(l); if (TW) { TW.busy = false; twUI(); } }
@@ -656,6 +676,7 @@ function twDraw(tt) {
   const x0 = Math.max(0, Math.floor(TW.cx / TS) - 1), y0 = Math.max(0, Math.floor(TW.cy / TS) - 1), x1 = Math.min(R[0].length, x0 + 19), y1 = Math.min(R.length, y0 + 16);
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const c = R[y][x]; if (!OVER.has(c)) twDrawTile(c, x, y, tt, P); else twDrawTile(c === 'T' || c === 'Y' ? 'g' : c === 'b' ? 'w' : '.', x, y, tt, P); }
   // 위로 솟은 것과 사람: 아래 줄부터
+  if (TW.mark && TW.path) { const k = (performance.now() - TW.mark.t) / 1000, a = Math.max(0, .9 - k * .25); if (a > 0) { g.strokeStyle = `rgba(255,226,168,${a})`; g.lineWidth = 1; const r = 2 + (Math.floor(k * 4) % 2); g.strokeRect(TW.mark.x * TS + 5 - r - .5, TW.mark.y * TS + 5 - r - .5, r * 2 + 1, r * 2 + 1); } } else if (!TW.path) TW.mark = null;
   const ents = m.people.filter((p) => !p.gone).map((p) => ({ y: p.y, p })); ents.push({ y: TW.me.py, me: 1 });
   for (let y = y0; y < y1; y++) {
     for (let x = x0; x < x1; x++) { const c = R[y][x]; if (OVER.has(c)) twDrawTile(c, x, y, tt, P); }
@@ -681,26 +702,41 @@ function twUI() {
   hint.textContent = '방향 버튼으로 걷거나, 화면을 눌러 그곳으로 가요';
   chs.innerHTML = '';
   const wrap = el('div', ''); wrap.style.cssText = 'display:flex;gap:10px;align-items:center;justify-content:space-between';
-  const pad = el('div', ''); pad.style.cssText = 'display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,44px);gap:3px';
+  const pad = el('div', ''); pad.style.cssText = 'display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,48px);gap:4px;touch-action:none';
   const mk = (lab, d, col, row) => { const b = el('button', 'ch', lab); b.style.cssText = `grid-column:${col};grid-row:${row};min-height:0;padding:0;text-align:center;font-size:18px`; b.setAttribute('aria-label', ['아래', '왼쪽', '오른쪽', '위'][d] + '로 걷기'); const on = (e) => { e.preventDefault(); if (TW) { TW.hold = d; TW.path = null; } }, off = () => { if (TW) TW.hold = -1; }; b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); return b; };
   pad.append(mk('▲', 3, 2, 1), mk('◀', 1, 1, 2), mk('▶', 2, 3, 2), mk('▼', 0, 2, 3));
   const n = TW.near, nm = n ? (n.obj ? n.n : nameOf(n.id)) : '';
-  const a = el('button', 'btn', n ? `말 걸기\n${nm}` : '말 걸기'); a.style.cssText = 'flex:1;min-height:96px;white-space:pre-line;font-size:16px;line-height:1.3'; if (!n) { a.disabled = true; a.style.opacity = '.45'; }
-  a.onclick = () => { if (TW && TW.near) twTalk(TW.near); };
-  wrap.append(pad, a); chs.appendChild(wrap);
+  const tgt = twNextTarget(); const talkFirst = n && (!n.done || !tgt);
+  const go = () => { if (!TW || TW.busy) return; const t2 = twNextTarget(); if (!t2) return; if (t2.exit) { const pth = twBFS(t2.x, t2.y, false); if (pth) { TW.path = pth; TW.goTalk = null; TW.mark = { x: t2.x, y: t2.y, t: performance.now() }; } } else { const pth = twBFS(t2.x, t2.y, true); if (pth && pth.length) { TW.path = pth; TW.goTalk = t2; TW.mark = { x: t2.x, y: t2.y, t: performance.now() }; } else if (pth) twTalk(t2); } };
+  const a = el('button', 'btn', talkFirst ? `말 걸기\n${nm}` : tgt ? (tgt.exit ? '출구로\n가기 ▶' : '다음 사람에게\n가기 ▶') : '말 걸기'); a.style.cssText = 'flex:1;min-height:108px;white-space:pre-line;font-size:16px;line-height:1.3'; if (!talkFirst && !tgt) { a.disabled = true; a.style.opacity = '.45'; }
+  if (!talkFirst && tgt) a.classList.add('ghost');
+  a.onclick = () => { if (!TW || TW.busy) return; if (talkFirst && TW.near) { twTalk(TW.near); return; } go(); };
+  const col = el('div', ''); col.style.cssText = 'flex:1;display:flex;flex-direction:column;gap:6px'; col.appendChild(a);
+  if (n && !talkFirst) { const b2 = el('button', 'ch', `${nm}에게 다시 말 걸기`); b2.style.cssText = 'min-height:40px;font-size:13.5px;text-align:center'; b2.onclick = () => { if (TW && TW.near) twTalk(TW.near); }; col.appendChild(b2); a.style.minHeight = '62px'; }
+  wrap.append(pad, col); chs.appendChild(wrap);
 }
-function twBFS(tx, ty, adj) {
+/* 가장 가까운 '아직 못 만난 사람' (없으면 이 지도에서 나가는 문/출구) */
+function twNextTarget() {
+  if (!TW) return null; const m = twMap(), me = TW.me; const cand = m.people.concat(m.things || []).filter((p) => !p.gone && !p.done && p.need !== false);
+  let best = null, bd = 1e9; for (const p of cand) { const pth = twBFS(p.x, p.y, true); if (pth && pth.length < bd) { bd = pth.length; best = p; } }
+  if (best) return best;
+  const others = Object.entries(TW.maps).some(([k, mm]) => k !== TW.cur && mm.people.concat(mm.things || []).some((p) => !p.done && p.need !== false));
+  const doors = (m.doors || []).filter((d) => TW.ok() ? d.exit || (d.to && TW.cur !== Object.keys(TW.maps)[0]) : d.to && others);
+  let bdoor = null; bd = 1e9; for (const d of doors) { const pth = twBFS(d.x, d.y, false); if (pth && pth.length < bd) { bd = pth.length; bdoor = d; } }
+  return bdoor ? { x: bdoor.x, y: bdoor.y, exit: true } : null;
+}
+function twBFS(tx, ty, adj, avoid = true) {
   const me = TW.me, m = twMap(), H = m.rows.length, Wd = m.rows[0].length, key = (x, y) => y * Wd + x, prev = new Map([[key(me.x, me.y), null]]), q = [[me.x, me.y]];
   while (q.length) { const [x, y] = q.shift(); if (adj ? Math.abs(x - tx) + Math.abs(y - ty) === 1 : x === tx && y === ty) { const path = []; let k = key(x, y); while (prev.get(k) !== null) { path.unshift([k % Wd, Math.floor(k / Wd)]); k = prev.get(k); } return path; }
-    for (const [dx, dy] of [[0, 1], [-1, 0], [1, 0], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= Wd || ny >= H) continue; const k = key(nx, ny); if (prev.has(k) || SOLID.has(m.rows[ny][nx])) continue; prev.set(k, key(x, y)); q.push([nx, ny]); } if (prev.size > 4000) break; }
-  return null;
+    for (const [dx, dy] of [[0, 1], [-1, 0], [1, 0], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= Wd || ny >= H) continue; const k = key(nx, ny); if (prev.has(k) || SOLID.has(m.rows[ny][nx]) || (avoid && m.people.some((p) => !p.gone && !p.wander && p.x === nx && p.y === ny))) continue; prev.set(k, key(x, y)); q.push([nx, ny]); } if (prev.size > 4000) break; }
+  return avoid ? twBFS(tx, ty, adj, false) : null;
 }
 function twTap(e) {
   if (!TW || TW.busy) return; const r = sc.getBoundingClientRect(), lx = (e.clientX - r.left) / r.width * 160 + TW.cx, ly = (e.clientY - r.top) / r.height * VH + TW.cy;
   const tx = Math.floor(lx / TS), ty = Math.floor(ly / TS), m = twMap();
   const p = m.people.find((q) => !q.gone && ((q.x === tx && (q.y === ty || q.y === ty + 1)))) || (m.things || []).find((q) => q.x === tx && q.y === ty);
   if (p) { const me = TW.me; if (Math.abs(p.x - me.x) + Math.abs(p.y - me.y) === 1) { me.dir = p.x > me.x ? 2 : p.x < me.x ? 1 : p.y > me.y ? 0 : 3; twTalk(p); return; } const path = twBFS(p.x, p.y, true); if (path) { TW.path = path; TW.goTalk = p; } return; }
-  const path = twBFS(tx, ty, false); if (path) { TW.path = path; TW.goTalk = null; }
+  const path = twBFS(tx, ty, false); if (path) { TW.path = path; TW.goTalk = null; TW.mark = { x: tx, y: ty, t: performance.now() }; }
 }
 function townStep(st) {
   const T = st.town, prev = cur;
@@ -728,7 +764,7 @@ async function runStep(st) {
     if (st.drop) cur.cast = cur.cast.filter((c) => !st.drop.includes(c.id));
     if (st.add) for (const c of st.add) cur.cast.push({ id: c[0], x: c[1], tx: c[1], x0: c[1] < 96 ? -10 : W + 10, t0: performance.now(), dur: 900, pose: c[2] || 'stand', dir: c[3] || 1 });
     if (st.pose) for (const [id, p, d] of st.pose) { const c = cur.cast.find((x) => x.id === id); if (c) { c.pose = p; if (d) c.dir = d; } }
-    if (st.quake) { shake = 1.6; tone(70, .6, 'sawtooth', .06); }
+    if (st.quake) { shake = 1.6; if (window.PaulSFX && PaulSFX.on()) PaulSFX.play('quake', .7); else tone(70, .6, 'sawtooth', .06); }
     return;
   }
   if (st.verse) { await verseCard(st.verse); return; }
@@ -763,6 +799,7 @@ function ending() {
     const b = el('button', 'btn', EMBED ? '오늘로 돌아가기' : '처음부터 다시 보기'); b.onclick = () => { if (EMBED) parent.postMessage({ paul: 'next', ep: ID }, '*'); else { put(SK, null); location.reload(); } }; box.appendChild(b);
   });
 }
+window.__dbg = () => { const t = twNextTarget(); return { t: t && (t.id || t), pth: t && (twBFS(t.x, t.y, !t.exit) || 'null').length, hold: TW.hold, path: TW.path }; };
 window.__story = { play: (p) => play(p), get town() { return TW; }, ttalk: (p) => twTalk(p), tgo: (x, y, map) => { if (map) TW.cur = map; TW.me.x = TW.me.tx = x; TW.me.y = TW.me.ty = y; TW.me.moving = false; twArrive(); }, scene: (s) => setScene(s), advance, get typing() { return typing; }, S, C, get walk() { return WK; }, talk: (p) => talkTo(p), exit: () => { if (WK) { WK.people.forEach((p) => p.done = true); WK.me.x = WK.w - 8; } } };
 $('snd').onclick = (e) => { e.stopPropagation(); sndOn = !sndOn; put(SND_K, sndOn ? 'on' : 'off'); sndBtn(); if (sndOn) { ambKind = ''; ambFor(cur.bg); } else ambStop(); };
 sndBtn();
@@ -770,9 +807,11 @@ const wake = () => { const a = ac(); if (a && a.state === 'suspended') a.resume(
 document.addEventListener('pointerdown', wake); document.addEventListener('keydown', wake);
 document.addEventListener('visibilitychange', () => { const a = AC; if (!a) return; if (document.hidden) a.suspend(); else a.resume(); });
 draw(); run();
-/* ---------- 장면별 배경음악: 마을 = 시장 음악, 소동·폭풍·감옥 = 긴장, 로마 끝 = 엔딩 ---------- */
-if (window.PaulMusic) { const PM = window.PaulMusic; PM.volume(.22);
+/* ---------- 장면별 배경음악: 마을 = 시장 음악, 필리피 감옥 = 한밤의 찬미가, 바다 = 바닷길, 소동·폭풍 = 긴장, 로마 끝 = 엔딩 ---------- */
+if (window.PaulMusic) { const PM = window.PaulMusic; window.__musicVol = .22; PM.volume(.22);
   setInterval(() => { PM.mute(!sndOn);
     const g = document.querySelector('.game'), tense = (g && (ID === 'ephesus' || ID === 'storm')) || cur.fx === 'storm' || cur.bg === 'prison' || (ID === 'ephesus' && /소동|극장|군중/.test(($('place') || {}).textContent || ''));
-    PM.set(TW ? 'town' : tense ? 'tense' : (ID === 'rome' && document.querySelector('#ovl.show') && /끝|마침|다 달려/.test(($('ovl') || {}).textContent || '')) ? 'ending' : ''); }, 500); }
+    { const SF = window.PaulSFX; if (SF) { const L = []; const g2 = document.querySelector('.game'); const bg = TW ? '' : cur.bg; if (sndOn) { if (bg === 'storm' || cur.fx === 'storm' || (g2 && ID === 'storm')) L.push('storm'); if (bg === 'theatre' || (g2 && ID === 'ephesus')) L.push('crowd'); if (bg === 'harbor' || bg === 'beach') L.push('sail'); if (!TW && cur.cast.some((c) => c.id === 'magus')) L.push('fire'); } for (const n of L) SF.loop(n, n === 'sail' ? .25 : .32); SF.only(L); if (bg === 'prison' && window.__lastBg !== 'prison' && sndOn) SF.play('chains', .5); window.__lastBg = bg; } }
+    const hymn = cur.bg === 'prison' && ID === 'philippi', sea = !tense && !TW && (cur.bg === 'harbor' || cur.bg === 'beach' || (ID === 'storm' && cur.fx !== 'storm'));
+    PM.set(TW ? 'town' : hymn ? 'hymn' : tense ? 'tense' : sea ? 'sea' : (ID === 'rome' && document.querySelector('#ovl.show') && /끝|마침|다 달려/.test(($('ovl') || {}).textContent || '')) ? 'ending' : ''); }, 500); }
 })();
