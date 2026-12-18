@@ -14,6 +14,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #hud .res{display:none}
+
+/* ===== 디자인 다듬기 (공통) ===== */
+.btn{background:linear-gradient(#ecc670,#d4a84c);box-shadow:0 4px 0 #8a6a2a,inset 0 1px 0 rgba(255,255,255,.35);transition:transform .06s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #8a6a2a}
+.btn.ghost{background:#102638;box-shadow:0 3px 0 #0b1b27}
+.mbtn{background:linear-gradient(#2a3e52,#17344a)!important;border:2px solid #c9a14e!important;color:#ffe2a8!important;box-shadow:0 4px 0 #0b1b27!important}
+.mbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #0b1b27!important;background:linear-gradient(#e2b65c,#c9a14e)!important;color:#1f2a30!important}
+.mstars{text-align:center;font-size:32px;letter-spacing:6px;color:#e2b65c;text-shadow:0 2px 0 #6a4a1a;animation:starin .5s ease-out}
+@keyframes starin{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+#ovlBox{box-shadow:0 0 0 2px #0b1b27,0 0 0 4px #7a5634,0 0 0 5px #c9a14e,0 20px 40px rgba(0,0,0,.6)!important}
+#dlg{box-shadow:inset 0 0 0 1px #2e5470,inset 0 0 0 3px #0b1b27,inset 0 0 0 4px #3f6a88,0 8px 22px rgba(0,0,0,.45)!important}
+#por{box-shadow:0 0 0 2px #0b1b27,0 0 0 3px #c9a14e}
+#dname{color:#ffe2a8}
 </style>
 </head>
 <body>
@@ -205,8 +218,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   </div>
   <div id="ovl"><div class="box" id="ovlBox"></div></div>
 </div>
-<script src="data-18.js"></script>
-<script src="art-18.js"></script>
-<script src="game-18.js"></script>
+<script src="data-19.js"></script>
+<script src="art-19.js"></script>
+<script src="game-19.js"></script>
 </body>
 </html>

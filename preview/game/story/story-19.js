@@ -289,7 +289,7 @@ function show(id, text) {
   txt.textContent = ''; hint.textContent = ''; chs.innerHTML = '';
   return new Promise((res) => { typing = { full: text, i: 0, done: false }; waitRes = res; if (RM) finish(); });
 }
-function finish() { if (!typing) return; txt.textContent = typing.full; typing.done = true; hint.textContent = '화면을 누르면 다음 ▸'; guardT = performance.now(); }
+function finish() { if (!typing) return; txt.textContent = typing.full; typing.done = true; hint.textContent = '다음'; guardT = performance.now(); }
 function advance() { if (!typing) return; if (!typing.done) { finish(); return; } if (performance.now() - guardT < 120) return; typing = null; hint.textContent = ''; sfx.tap(); const r = waitRes; waitRes = null; if (r) r(); }
 setInterval(() => { if (typing && !typing.done) { typing.i += 3; txt.textContent = typing.full.slice(0, typing.i); if (typing.i >= typing.full.length) finish(); } }, 33);
 $('dlg').addEventListener('click', (e) => { if (e.target.closest('button') || (WK && !WK.busy) || (TW && !TW.busy)) return; advance(); });
@@ -333,48 +333,143 @@ function verseCard(k) {
 
 /* ---------- 작은 놀이 ---------- */
 function play(p) {
+  const THEME = p.theme || ({ damascus: 'walk', corinth: 'cloth', caesarea: 'days', ephesus: 'crowd', storm: 'bail' }[ID]) || p.play;
   return overlay((box, close) => {
+    box.classList.add('game');
     box.appendChild(el('div', 'kick', p.cite || C.cite)); box.appendChild(el('h2', '', p.title)); box.appendChild(el('p', 'mut', p.desc));
-    const cv = el('canvas', 'play'); cv.width = 160; cv.height = 100; box.appendChild(cv); const q = cv.getContext('2d'); q.imageSmoothingEnabled = false;
-    const st = el('p', 'mut', ''); st.style.textAlign = 'center'; st.style.minHeight = '22px'; box.appendChild(st);
-    const btn = el('button', 'btn', p.btn || '누르기'); box.appendChild(btn);
-    let done = false, raf = 0, t0 = performance.now();
-    const end = (good, msg) => { if (done) return; done = true; cancelAnimationFrame(raf); st.textContent = msg; btn.textContent = '계속'; btn.onclick = () => close(good); (good ? sfx.ok : sfx.no)(); };
-    window.__play = { win: () => end(true, '잘했어요!') };
+    const stage = el('div', 'stage'); const cv = el('canvas', 'play'); cv.width = 160; cv.height = 112; stage.appendChild(cv); box.appendChild(stage);
+    const pops = el('div', 'pops'); stage.appendChild(pops);
+    const q = cv.getContext('2d'); q.imageSmoothingEnabled = false;
+    const hud = el('div', 'hud'); box.appendChild(hud);
+    const ctrl = el('div', 'ctrl'); box.appendChild(ctrl);
+    const st = el('p', 'mut', ''); st.style.textAlign = 'center'; st.style.minHeight = '20px'; box.appendChild(st);
+    let done = false, raf = 0, t0 = performance.now(), stars = 0;
     const P = (c, x, y, w = 1, h = 1) => { q.fillStyle = c; q.fillRect(Math.round(x), Math.round(y), w, h); };
-    if (p.play === 'rhythm') { // 박자 맞추기: 내려오는 음표가 줄에 닿을 때 누르기
-      const N = p.n || 10, gap = .9, notes = Array.from({ length: N }, (_, i) => ({ t: 1.2 + i * gap + (i % 3 === 2 ? .3 : 0), hit: 0 })); let hits = 0, miss = 0;
-      const tap = () => { if (done) return; const now = (performance.now() - t0) / 1000; const n = notes.find((o) => !o.hit && Math.abs(o.t - now) < .26); if (n) { n.hit = 1; hits++; tone(523 + hits * 40, .14, 'triangle', .05); } else { miss++; sfx.no(); } };
-      btn.onclick = tap; cv.addEventListener('pointerdown', (e) => { e.preventDefault(); tap(); });
-      const loop = () => { const now = (performance.now() - t0) / 1000; const lit = hits / N; P('#0b0d12', 0, 0, 160, 100); q.fillStyle = `rgba(247,210,122,${.08 + lit * .5})`; q.beginPath(); q.arc(80, 60, 20 + lit * 70, 0, 7); q.fill(); P('#3a3e48', 0, 78, 160, 1); P('#e2b65c', 60, 77, 40, 3);
-        for (const n of notes) { if (n.hit) continue; const y = 78 - (n.t - now) * 60; if (y < -6 || y > 100) continue; P('#f4ecdd', 77, y - 4, 5, 4); P('#f4ecdd', 81, y - 10, 1, 7); if (now - n.t > .28 && !n.miss) { n.miss = 1; } }
-        st.textContent = `찬미 ${hits} / ${N}`; if (now > notes[N - 1].t + .6) return end(hits >= Math.ceil(N * .6), hits >= Math.ceil(N * .6) ? p.good || '어둠 속에 노래가 울려 퍼졌어요.' : p.ok || '목소리가 떨렸지만, 끝까지 불렀어요.'); raf = requestAnimationFrame(loop); };
-      loop();
-    } else if (p.play === 'timing') { // 멈추기: 움직이는 바늘을 금빛 칸에서 멈추기
-      const R = p.n || 5; let r = 0, ok = 0, pos = 0, sp = 1.4, zone = 0;
-      const nz = () => { zone = 20 + Math.random() * 100; };
-      nz();
-      const tap = () => { if (done) return; const x = 10 + pos * 140; if (Math.abs(x - zone - 10) <= 12) { ok++; tone(660 + ok * 60, .1); } else sfx.no(); r++; sp += .25; nz(); if (r >= R) end(ok >= Math.ceil(R * .6), ok >= Math.ceil(R * .6) ? p.good || '반듯하게 해냈어요.' : p.ok || '삐뚤빼뚤하지만, 끝까지 해냈어요.'); };
-      btn.onclick = tap; cv.addEventListener('pointerdown', (e) => { e.preventDefault(); tap(); });
-      const loop = () => { const now = (performance.now() - t0) / 1000; pos = (Math.sin(now * sp) + 1) / 2; P('#2a2420', 0, 0, 160, 100); P(p.cloth || '#3a3430', 10, 20, 140, 40); for (let i = 0; i < ok; i++) P('#e2b65c', 18 + i * 26, 38, 14, 2);
-        P('#5a4a3a', 10, 74, 140, 8); P('#e2b65c', zone, 74, 24, 8); P('#f4ecdd', 10 + pos * 140 - 1, 68, 3, 18); st.textContent = `${p.unit || '바늘땀'} ${ok} / ${R} · ${R - r}번 남음`; if (!done) raf = requestAnimationFrame(loop); };
-      loop();
-    } else if (p.play === 'sort') { // 말씀 잇기: 조각을 순서대로 눌러 구절 완성
-      cv.style.display = 'none'; const W0 = p.words, order = W0.map((_, i) => i).sort((a, b) => ((a * 7 + 3) % W0.length) - ((b * 7 + 3) % W0.length) || a - b);
-      const line = el('div', 'card'); line.style.minHeight = '84px'; const lp = el('p', '', ''); line.appendChild(lp); box.insertBefore(line, st);
-      const pad = el('div', ''); pad.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px'; box.insertBefore(pad, st); btn.style.display = 'none';
-      let k = 0, miss = 0;
-      window.__play.win = () => { while (k < W0.length) { lp.textContent += (k ? ' ' : '') + W0[k]; k++; } pad.innerHTML = ''; btn.style.display = ''; end(true, p.good || '말씀을 이었어요!'); };
-      order.forEach((i) => { const b = el('button', 'ch', W0[i]); b.style.cssText = 'min-height:44px;padding:6px 12px;font-family:\'Noto Serif KR\',serif'; b.onclick = () => { if (done) return; if (i === k) { lp.textContent += (k ? ' ' : '') + W0[i]; b.remove(); k++; tone(523 + k * 30, .1); if (k === W0.length) { btn.style.display = ''; end(miss <= 2, miss <= 2 ? (p.good || '말씀을 이었어요!') : (p.ok || '조금 헤맸지만 끝까지 이었어요.')); } } else { miss++; sfx.no(); b.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 220 }); } }; pad.appendChild(b); });
-      st.textContent = '조각을 순서대로 눌러 보세요';
-    } else if (p.play === 'mash') { // 연타: 빠르게 눌러 게이지 채우기
-      const goal = p.goal || 26, TL = p.time || 9; let v = 0;
-      const tap = () => { if (done) return; v = Math.min(goal, v + 1); tone(300 + v * 12, .05, 'square', .025); if (v >= goal) end(true, p.good || '해냈어요!'); };
-      btn.onclick = tap; cv.addEventListener('pointerdown', (e) => { e.preventDefault(); tap(); });
-      const loop = () => { const now = (performance.now() - t0) / 1000; v = Math.max(0, v - .045); const k = v / goal; P('#14202a', 0, 0, 160, 100); P('#24485a', 0, 50 - k * 30, 160, 60); for (let i = 0; i < 10; i++) P('#4a88a6', (i * 19 + now * 30) % 160, 52 - k * 30 + (i % 3) * 6, 8, 1); P('#4a2e1a', 30, 70, 100, 14); P('#e2b65c', 10, 92, 140 * k, 4); P('#3a4650', 10 + 140 * k, 92, 140 - 140 * k, 4); st.textContent = `${Math.max(0, TL - now).toFixed(1)}초`; if (now > TL) return end(k > .55, k > .55 ? p.good || '버텨 냈어요!' : p.ok || '힘이 모자랐지만, 함께 버텼어요.'); raf = requestAnimationFrame(loop); };
-      loop();
+    const pop = (text, cls, x = 50, y = 30) => { const d = el('div', 'pop ' + (cls || ''), text); d.style.left = x + '%'; d.style.top = y + '%'; pops.appendChild(d); setTimeout(() => d.remove(), 700); };
+    const buzz = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+    const parts = []; const burst = (x, y, col, n = 8) => { for (let i = 0; i < n; i++) parts.push({ x, y, vx: (Math.random() - .5) * 60, vy: -Math.random() * 60, life: .6, col }); };
+    const drawParts = (dt) => { for (const s of parts) { s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 120 * dt; if (s.life > 0) P(s.col, s.x, s.y, 2, 2); } for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life <= 0) parts.splice(i, 1); };
+    const finish = (score, good, msg) => {
+      if (done) return; done = true; cancelAnimationFrame(raf); stars = score >= .9 ? 3 : score >= .6 ? 2 : 1;
+      ctrl.innerHTML = ''; const res = el('div', 'result'); res.appendChild(el('div', 'stars', '★'.repeat(stars) + '☆'.repeat(3 - stars))); res.appendChild(el('p', '', msg)); ctrl.appendChild(res);
+      const row = el('div', 'row'); const again = el('button', 'btn ghost', '다시 하기'); again.onclick = () => close('again'); const go = el('button', 'btn', '계속'); go.onclick = () => close(good); row.append(again, go); ctrl.appendChild(row); setTimeout(() => go.focus(), 60);
+      (good ? sfx.ok : sfx.no)(); if (good) buzz([20, 40, 20]);
+    };
+    window.__play = { win: () => finish(1, true, '잘했어요!') };
+    let last = performance.now();
+    const loop = (fn) => { const f = () => { const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; fn(dt, (now - t0) / 1000); if (!done) raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); };
+
+    /* ---- 1. 찬미가: 세 줄 리듬 ---- */
+    if (p.play === 'rhythm') {
+      const pat = [0, 1, 2, 1, 0, 2, 1, 1, 0, 2, 0, 1, 2, 2, 1, 0, 1, 2], N = Math.min(pat.length, (p.n || 10) + 6), SPD = 46, HIT = 92;
+      const notes = pat.slice(0, N).map((l, i) => ({ l, t: 1.6 + i * .62 - (i > 9 ? (i - 9) * .05 : 0), st: 0 }));
+      let combo = 0, best = 0, perfect = 0, good2 = 0, miss = 0, light = 0;
+      const lanes = ['왼쪽', '가운데', '오른쪽'];
+      const tap = (l) => { if (done) return; const now = (performance.now() - t0) / 1000; const n = notes.filter((o) => !o.st && o.l === l).sort((a, b) => Math.abs(a.t - now) - Math.abs(b.t - now))[0]; const x = 20 + l * 60;
+        if (n && Math.abs(n.t - now) < .2) { const pf = Math.abs(n.t - now) < .09; n.st = pf ? 2 : 1; combo++; best = Math.max(best, combo); if (pf) perfect++; else good2++; light = Math.min(1, light + (pf ? .07 : .045)); tone([523, 659, 784][l] * (pf ? 1 : .99), .18, 'triangle', .05); pop(pf ? '완벽!' : '좋아요', pf ? 'pf' : 'gd', 18 + l * 32, 62); burst(28 + l * 52, HIT, pf ? '#ffe2a8' : '#f4ecdd', pf ? 10 : 6); buzz(10); if (combo > 0 && combo % 5 === 0) pop(combo + ' 연속!', 'cb', 50, 18); }
+        else { combo = 0; sfx.no(); pop('놓침', 'ms', 18 + l * 32, 62); } };
+      const row = el('div', 'lanes'); for (let l = 0; l < 3; l++) { const b = el('button', 'lane', '♪'); b.setAttribute('aria-label', lanes[l] + ' 음 부르기'); b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 120); tap(l); }); row.appendChild(b); } ctrl.appendChild(row);
+      cv.addEventListener('pointerdown', (e) => { const r = cv.getBoundingClientRect(); tap(Math.min(2, Math.floor((e.clientX - r.left) / r.width * 3))); });
+      document.addEventListener('keydown', function kd(e) { if (done) { document.removeEventListener('keydown', kd); return; } const k = { a: 0, s: 1, d: 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 }[e.key]; if (k !== undefined) { e.preventDefault(); tap(k); } });
+      loop((dt, now) => {
+        P('#0b0d12', 0, 0, 160, 112);
+        for (let y = 0; y < 112; y += 7) for (let x = (y / 7 % 2) * 8; x < 160; x += 16) P('#161a22', x, y, 15, 6);
+        const gr = q.createRadialGradient(80, 96, 4, 80, 96, 20 + light * 110); gr.addColorStop(0, `rgba(255,220,140,${.15 + light * .45})`); gr.addColorStop(1, 'rgba(255,220,140,0)'); q.fillStyle = gr; q.fillRect(0, 0, 160, 112);
+        for (let l = 0; l < 3; l++) { P('rgba(244,236,221,.06)', 8 + l * 52, 0, 40, 112); P('#e2b65c', 10 + l * 52, HIT, 36, 2); P('rgba(226,182,92,.25)', 10 + l * 52, HIT - 3, 36, 8); }
+        for (const n of notes) { if (n.st) continue; const y = HIT - (n.t - now) * SPD; if (y < -10) continue; if (y > HIT + 14) { n.st = -1; miss++; combo = 0; pop('놓침', 'ms', 18 + n.l * 32, 62); continue; } const x = 28 + n.l * 52; P('rgba(255,226,168,.25)', x - 5, y - 5, 10, 10); P('#f4ecdd', x - 3, y - 2, 5, 4); P('#f4ecdd', x + 1, y - 9, 1, 8); P('#f4ecdd', x + 2, y - 9, 3, 1); }
+        // 노래하는 두 사람
+        const bob = Math.floor(now * 4) % 2; for (const [x, c] of [[66, '#8a5a3a'], [92, '#7a4a3a']]) { P(c, x - 4, 100 - bob, 8, 10); P('#d8a07a', x - 3, 94 - bob, 6, 6); P('#3a2a1a', x - 3, 98 - bob, 6, 2); P('#8a8a8a', x - 5, 108, 10, 2); }
+        if (light > .5) for (let i = 0; i < 3; i++) { const yy = 80 - ((now * 20 + i * 12) % 40); P('#ffe2a8', 74 + Math.sin(now * 3 + i) * 10, yy, 2, 3); }
+        drawParts(dt);
+        hud.innerHTML = `<span>콤보 <b>${combo}</b></span><span>완벽 <b>${perfect}</b></span><span>남은 음 <b>${notes.filter((o) => !o.st).length}</b></span>`;
+        if (notes.every((o) => o.st)) { const sc = (perfect + good2 * .7) / N; finish(sc, sc >= .5, sc >= .9 ? '어둠 속에 노래가 울려 퍼졌어요. 다른 수인들이 귀를 기울여요.' : sc >= .5 ? '떨렸지만 끝까지 불렀어요. 그 노래를 누군가 듣고 있어요.' : (p.ok || '목소리가 자꾸 끊겼어요. 그래도 노래는 멈추지 않았어요.')); }
+      });
     }
-  });
+    /* ---- 2. 때 맞추기: 장면별 ---- */
+    else if (p.play === 'timing') {
+      const Rn = p.n || 5; let r = 0, pf = 0, ok = 0, pos = 0, dirv = 1, spd = .55, zone = .5, zw = .2, flash = 0, prog = [];
+      const nz = () => { zone = .18 + Math.random() * .64; zw = Math.max(.09, .2 - r * .022); };
+      nz();
+      const tap = () => { if (done) return; const d = Math.abs(pos - zone); let res = 0; if (d < zw * .28) { res = 2; pf++; ok++; pop('완벽!', 'pf', pos * 100, 70); burst(8 + pos * 144, 92, '#ffe2a8', 10); tone(784 + pf * 40, .12); buzz(15); } else if (d < zw / 2) { res = 1; ok++; pop('좋아요', 'gd', pos * 100, 70); burst(8 + pos * 144, 92, '#f4ecdd', 6); tone(660, .1); buzz(8); } else { pop('삐끗', 'ms', pos * 100, 70); sfx.no(); flash = .3; buzz(40); }
+        prog.push(res); r++; spd += .12; nz(); if (r >= Rn) { const sc = (pf + (ok - pf) * .6) / Rn; finish(sc, ok >= Math.ceil(Rn * .6), ok >= Math.ceil(Rn * .6) ? (p.good || '반듯하게 해냈어요.') : (p.ok || '삐뚤빼뚤하지만, 끝까지 해냈어요.')); } };
+      const b = el('button', 'btn big', p.btn || '지금!'); b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap(); }); ctrl.appendChild(b);
+      cv.addEventListener('pointerdown', (e) => { e.preventDefault(); tap(); });
+      document.addEventListener('keydown', function kd(e) { if (done) { document.removeEventListener('keydown', kd); return; } if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); tap(); } });
+      loop((dt, now) => {
+        pos += dirv * spd * dt; if (pos > 1) { pos = 1; dirv = -1; } if (pos < 0) { pos = 0; dirv = 1; }
+        // 장면
+        if (THEME === 'cloth') { P('#3a2a20', 0, 0, 160, 112); P('#5a4434', 0, 0, 160, 6); for (let i = 0; i < 4; i++) P('#4a3830', 0, 10 + i * 14, 160, 1); P('#3a3430', 14, 16, 132, 50); P('#2e2a26', 14, 40, 132, 2); for (let i = 0; i < 3; i++) P('#4a4440', 20 + i * 44, 18, 1, 46);
+          prog.forEach((v, i) => { const x = 22 + i * (116 / Rn); if (v) { P('#e2b65c', x, 37, 8, 2); P('#e2b65c', x, 43, 8, 2); if (v === 2) P('#fff1b0', x + 3, 36, 2, 10); } else { P('#a8423a', x, 36, 6, 1); P('#a8423a', x + 2, 44, 6, 1); } });
+          const nx = 22 + r * (116 / Rn); P('#d8d8d8', nx, 30 + Math.sin(now * 8) * 2, 1, 10); P('#c9a14e', nx - 1, 28 + Math.sin(now * 8) * 2, 3, 2); }
+        else if (THEME === 'walk') { P('#cfe3ec', 0, 0, 160, 40); P('#c9ae80', 0, 40, 160, 30); P('#e6d3ac', 0, 54, 160, 16); for (let i = 0; i < 6; i++) P('#a89a80', (i * 31 + 7) % 160, 58 + (i % 2) * 6, 4, 2);
+          const px0 = 14 + r * (120 / Rn) + (flash > 0 ? Math.sin(now * 60) * 2 : 0); for (const [dx, robe, head] of [[0, '#5a6a4a', '#e2b48c'], [9, '#6a4a6a', '#d8a07a']]) { P(robe, px0 + dx - 3, 46, 6, 9); P(head, px0 + dx - 2, 41, 4, 4); P('#3a2a1a', px0 + dx - 2, 40, 4, 1); } P('#3a2a1a', px0 + 8, 43, 3, 1);
+          P('#d8c8a6', 144, 36, 14, 18); P('#a8423a', 144, 34, 14, 2); P('#3a2a1a', 148, 46, 5, 8); }
+        else if (THEME === 'days') { const day = r; P('#2a2a3a', 0, 0, 160, 70); const sunx = 20 + (now * 30 % 120); P(day % 2 ? '#f4ecdd' : '#f7d27a', sunx, 12, 8, 8); for (let i = 0; i < 4; i++) P('#3a3e48', 98 + i * 10, 16, 2, 50); P('#3a3e48', 96, 16, 42, 2);
+          for (let i = 0; i < Rn; i++) { const x = 14 + (i % 6) * 13, y = 22 + Math.floor(i / 6) * 16; P(i < day ? (prog[i] ? '#c9a14e' : '#6a5a4a') : '#e8e0cc', x, y, 11, 12); P('#a8423a', x, y, 11, 2); if (i < day && prog[i]) P('#3a2a1a', x + 4, y + 5, 3, 3); } }
+        else { P('#1a2430', 0, 0, 160, 70); }
+        if (flash > 0) { P(`rgba(168,66,58,${flash})`, 0, 0, 160, 112); flash -= dt; }
+        // 막대
+        P('#0d1a24', 0, 72, 160, 40); P('#3a4a58', 8, 86, 144, 12); const zx = 8 + (zone - zw / 2) * 144; P('#7a6a3a', zx, 86, zw * 144, 12); P('#e2b65c', 8 + (zone - zw * .14) * 144, 86, zw * .28 * 144, 12);
+        P('#f4ecdd', 8 + pos * 144 - 1, 80, 3, 24); P('#ffffff', 8 + pos * 144, 78, 1, 2);
+        for (let i = 0; i < Rn; i++) P(i < r ? (prog[i] === 2 ? '#ffe2a8' : prog[i] ? '#c9a14e' : '#a8423a') : '#2e3e4a', 80 - Rn * 5 + i * 10, 104, 7, 4);
+        drawParts(dt);
+        hud.innerHTML = `<span>${p.unit || '횟수'} <b>${r}/${Rn}</b></span><span>완벽 <b>${pf}</b></span>`;
+      });
+    }
+    /* ---- 3. 힘 모으기: 좌우 번갈아 / 균형 ---- */
+    else if (p.play === 'mash') {
+      const TL = p.time || 10;
+      if (THEME === 'crowd') {
+        let bal = 0, push = 0, pushT = 1, hold = 0, inzone = 0;
+        const brace = (s) => { if (done) return; if (push && s === -Math.sign(push)) { bal -= push * .5; push *= .3; pop('버텼다!', 'gd', s < 0 ? 25 : 75, 55); burst(s < 0 ? 40 : 120, 80, '#f4ecdd', 6); tone(440, .06, 'square', .03); buzz(8); } else { bal += s * .08; sfx.no(); } };
+        const row = el('div', 'row'); const L = el('button', 'btn big', '◀ 왼쪽 버티기'), Rb = el('button', 'btn big', '오른쪽 버티기 ▶'); L.addEventListener('pointerdown', (e) => { e.preventDefault(); brace(-1); }); Rb.addEventListener('pointerdown', (e) => { e.preventDefault(); brace(1); }); row.append(L, Rb); ctrl.appendChild(row);
+        document.addEventListener('keydown', function kd(e) { if (done) { document.removeEventListener('keydown', kd); return; } if (e.key === 'ArrowLeft') brace(-1); if (e.key === 'ArrowRight') brace(1); });
+        loop((dt, now) => {
+          pushT -= dt; if (pushT <= 0) { push = (Math.random() < .5 ? -1 : 1) * (.35 + Math.min(.4, now * .03)); pushT = 1.1 - Math.min(.5, now * .04); }
+          bal += push * dt * 1.4; push *= Math.pow(.6, dt); bal *= Math.pow(.8, dt); bal = Math.max(-1.2, Math.min(1.2, bal)); if (Math.abs(bal) < .5) inzone += dt; hold += dt;
+          P('#cbbd9e', 0, 0, 160, 112); for (let r2 = 0; r2 < 5; r2++) P(r2 % 2 ? '#bfb08f' : '#d2c4a4', 0, r2 * 12, 160, 12);
+          for (let i = 0; i < 40; i++) { const x = (i * 37 + 3) % 156, y = 8 + (i * 11) % 50, up = Math.sin(now * 6 + i) > .3; P(['#8a3a2a', '#3f6f8a', '#6a8a4a', '#a87a3a'][i % 4], x, y, 4, 5); P('#c98f63', x + 1, y - 3, 2, 3); if (up) { P('#c98f63', x - 1, y - 5, 1, 3); P('#c98f63', x + 4, y - 5, 1, 3); } }
+          const cx = 80 + bal * 50; P('rgba(0,0,0,.25)', cx - 6, 100, 12, 2); P('#5a6a4a', cx - 4, 86, 8, 14); P('#e2b48c', cx - 3, 80, 6, 6); P('#3b2a1c', cx - 3, 79, 6, 2);
+          if (push) { const s = Math.sign(push), ax = s > 0 ? 18 : 142; for (let i = 0; i < 3; i++) P('#a8423a', ax - s * i * 6, 88, 4, 4); }
+          P('#2e3e4a', 20, 106, 120, 4); P('#4a6a3a', 55, 106, 50, 4); P('#ffe2a8', 79 + bal * 50, 104, 3, 8);
+          drawParts(dt); hud.innerHTML = `<span>남은 시간 <b>${Math.max(0, TL - now).toFixed(1)}초</b></span><span>균형 <b>${Math.round(inzone / Math.max(.1, hold) * 100)}%</b></span>`;
+          if (Math.abs(bal) >= 1.2) { bal = .6 * Math.sign(bal); pop('휘청!', 'ms', 50, 40); buzz(50); }
+          if (now >= TL) { const sc = inzone / hold; finish(sc, sc >= .55, sc >= .55 ? (p.good || '군중에 휩쓸리지 않았어요.') : (p.ok || '몇 번 휘청였지만, 끝까지 외치지는 않았어요.')); }
+        });
+      } else {
+        let water = .35, lastSide = 0, scoops = 0, tilt = 0;
+        const scoop = (s) => { if (done) return; const alt = s !== lastSide; water = Math.max(0, water - (alt ? .045 : .02)); scoops++; lastSide = s; tilt = s * 4; tone(alt ? 520 : 380, .06, 'square', .03); burst(s < 0 ? 40 : 120, 60, '#8ac0d6', alt ? 6 : 3); if (alt) buzz(6); };
+        const row = el('div', 'row'); const L = el('button', 'btn big', '◀ 퍼내기'), Rb = el('button', 'btn big', '퍼내기 ▶'); L.addEventListener('pointerdown', (e) => { e.preventDefault(); scoop(-1); }); Rb.addEventListener('pointerdown', (e) => { e.preventDefault(); scoop(1); }); row.append(L, Rb); ctrl.appendChild(row);
+        st.textContent = '왼쪽·오른쪽을 번갈아 누르면 훨씬 많이 퍼낼 수 있어요';
+        document.addEventListener('keydown', function kd(e) { if (done) { document.removeEventListener('keydown', kd); return; } if (e.key === 'ArrowLeft') scoop(-1); if (e.key === 'ArrowRight') scoop(1); });
+        let maxW = 0; loop((dt, now) => {
+          water = Math.min(1, water + dt * (.06 + now * .006)); maxW = Math.max(maxW, water); tilt *= Math.pow(.05, dt);
+          P('#161e28', 0, 0, 160, 112); for (let i = 0; i < 5; i++) P(i % 2 ? '#202a34' : '#28323e', ((i * 40 + now * 14) % 200) - 40, 4 + i * 6, 60, 8);
+          if (Math.sin(now * 2.7) > .97) P('rgba(255,255,255,.4)', 0, 0, 160, 112);
+          for (let i = 0; i < 3; i++) { q.fillStyle = i % 2 ? '#1e3a4a' : '#24485a'; q.beginPath(); q.moveTo(0, 112); for (let x = 0; x <= 160; x += 6) q.lineTo(x, 50 + i * 8 + Math.sin(x * .07 + now * 2 + i) * 4); q.lineTo(160, 112); q.fill(); }
+          q.save(); q.translate(80, 80); q.rotate((Math.sin(now * 1.4) * 4 + tilt) * Math.PI / 180); P('#4a2e1a', -60, -10, 120, 30); P('#6e4428', -60, -12, 120, 3); const wl = water * 26; P('#3f7a96', -56, 18 - wl, 112, wl); P('#8ac0d6', -56, 18 - wl, 112, 1); P('#2a1a10', -2, -60, 3, 50); q.restore();
+          for (let i = 0; i < 30; i++) P('rgba(200,220,240,.4)', (i * 31 + now * 200) % 160, (i * 17 + now * 300) % 112, 1, 4);
+          drawParts(dt); P('#2e3e4a', 10, 4, 140, 4); P(water > .75 ? '#a8423a' : '#4a88a6', 10, 4, 140 * water, 4);
+          hud.innerHTML = `<span>남은 시간 <b>${Math.max(0, TL - now).toFixed(1)}초</b></span><span>물 <b>${Math.round(water * 100)}%</b></span>`;
+          if (water >= 1) { finish(.3, false, p.ok || '물이 넘쳤지만, 다 함께 짐을 던지며 버텼어요.'); }
+          else if (now >= TL) { const sc = 1 - maxW * .8; finish(sc, true, p.good || '배가 버텼어요!'); }
+        });
+      }
+    }
+    /* ---- 4. 말씀 잇기: 두루마리 ---- */
+    else if (p.play === 'sort') {
+      stage.style.display = 'none';
+      const W0 = p.words, order = W0.map((_, i) => i).sort((a, b) => ((a * 7 + 3) % W0.length) - ((b * 7 + 3) % W0.length) || a - b);
+      const scroll = el('div', 'scroll'); const slots = W0.map(() => { const s = el('span', 'slot', '　'); scroll.appendChild(s); return s; }); box.insertBefore(scroll, hud);
+      const pad = el('div', 'tiles'); ctrl.appendChild(pad);
+      let k = 0, miss = 0, streak = 0;
+      window.__play.win = () => { while (k < W0.length) { slots[k].textContent = W0[k]; slots[k].classList.add('on'); k++; } pad.innerHTML = ''; finish(1, true, p.good || '말씀을 이었어요!'); };
+      const btns = [];
+      order.forEach((i) => { const b = el('button', 'tile', W0[i]); b.onclick = () => { if (done) return; if (i === k) { slots[k].textContent = W0[i]; slots[k].classList.add('on'); b.classList.add('used'); b.disabled = true; k++; streak++; tone(523 + k * 40, .12); buzz(8); btns.forEach((x) => x.classList.remove('hint')); if (k === W0.length) { scroll.classList.add('done'); const sc = miss === 0 ? 1 : miss <= 2 ? .7 : .4; setTimeout(() => finish(sc, miss <= 3, miss === 0 ? '한 번도 틀리지 않고 이었어요. 이 말씀, 오래 기억하세요.' : (p.good || '말씀을 이었어요!')), 500); } } else { miss++; streak = 0; sfx.no(); buzz(30); b.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 220 }); if (miss % 2 === 0) { const nb = btns.find((x) => x.dataset.i == k); if (nb) nb.classList.add('hint'); } } hud.innerHTML = `<span>이은 조각 <b>${k}/${W0.length}</b></span><span>틀림 <b>${miss}</b></span>`; }; b.dataset.i = i; btns.push(b); pad.appendChild(b); });
+      hud.innerHTML = `<span>이은 조각 <b>0/${W0.length}</b></span><span>틀림 <b>0</b></span>`;
+      st.textContent = '두 번 틀리면 다음 조각이 반짝여요';
+    }
+  }).then((r) => r === 'again' ? play(p) : r);
 }
 
 
@@ -663,7 +758,7 @@ function ending() {
     const b = el('button', 'btn', EMBED ? '오늘로 돌아가기' : '처음부터 다시 보기'); b.onclick = () => { if (EMBED) parent.postMessage({ paul: 'next', ep: ID }, '*'); else { put(SK, null); location.reload(); } }; box.appendChild(b);
   });
 }
-window.__story = { get town() { return TW; }, ttalk: (p) => twTalk(p), tgo: (x, y, map) => { if (map) TW.cur = map; TW.me.x = TW.me.tx = x; TW.me.y = TW.me.ty = y; TW.me.moving = false; twArrive(); }, scene: (s) => setScene(s), advance, get typing() { return typing; }, S, C, get walk() { return WK; }, talk: (p) => talkTo(p), exit: () => { if (WK) { WK.people.forEach((p) => p.done = true); WK.me.x = WK.w - 8; } } };
+window.__story = { play: (p) => play(p), get town() { return TW; }, ttalk: (p) => twTalk(p), tgo: (x, y, map) => { if (map) TW.cur = map; TW.me.x = TW.me.tx = x; TW.me.y = TW.me.ty = y; TW.me.moving = false; twArrive(); }, scene: (s) => setScene(s), advance, get typing() { return typing; }, S, C, get walk() { return WK; }, talk: (p) => talkTo(p), exit: () => { if (WK) { WK.people.forEach((p) => p.done = true); WK.me.x = WK.w - 8; } } };
 $('snd').onclick = (e) => { e.stopPropagation(); sndOn = !sndOn; put(SND_K, sndOn ? 1 : 0); sndBtn(); if (sndOn) { ambKind = ''; ambFor(cur.bg); } else ambStop(); };
 sndBtn();
 const wake = () => { const a = ac(); if (a && a.state === 'suspended') a.resume(); if (sndOn && !AMB) { ambKind = ''; ambFor(cur.bg); } };
