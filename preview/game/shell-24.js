@@ -30,7 +30,7 @@ const N = CH.length;
 const iga = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c % 28 ? '이' : '가'); };
 const prog = () => { const P = get(PK, null) || { done: {}, cur: 0, acts: {}, ans: {}, fu: {} }; P.done = P.done || {}; P.acts = P.acts || {}; P.ans = P.ans || {}; P.fu = P.fu || {}; return P; };
 const saveP = (P) => put(PK, P);
-function show(id) { document.querySelectorAll('.scr').forEach((s) => s.classList.toggle('on', s.id === id)); $('frame').style.display = 'none'; window.scrollTo(0, 0); }
+function show(id) { if (window.PaulSFX) PaulSFX.stop('sail'); document.querySelectorAll('.scr').forEach((s) => s.classList.toggle('on', s.id === id)); $('frame').style.display = 'none'; window.scrollTo(0, 0); }
 let loop = 0;
 function mapLoop(fn) { cancelAnimationFrame(loop); const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; const t0 = performance.now(); const f = () => { fn(reduce ? 99 : (performance.now() - t0) / 1000); if (!reduce) loop = requestAnimationFrame(f); }; f(); }
 const lastCity = (c) => c.route.filter((r) => r[0] !== '@').slice(-1)[0].replace('~', '');
@@ -119,8 +119,10 @@ function makeMe() {
 
 /* ---------- 친구 얼굴 (도트) ---------- */
 const avCache = {};
+const FRIMG = {}; for (const [k, f] of Object.entries(FRIENDS)) { const im = new Image(); im.onload = () => { delete avCache[f.n]; if (Object.values(FRIMG).every((x) => x.complete) && document.getElementById('home').classList.contains('on')) { try { home(); } catch (e) {} } }; im.src = 'faces/fr_' + k + '.png'; FRIMG[f.n] = im; }
 function avatarOf(f) {
   if (avCache[f.n]) return avCache[f.n];
+  const fi = FRIMG[f.n]; if (fi && fi.complete && fi.naturalWidth) { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const q = c.getContext('2d'); q.imageSmoothingEnabled = false; q.fillStyle = f.c; q.fillRect(0, 0, 64, 64); q.fillStyle = 'rgba(255,255,255,.18)'; q.fillRect(0, 0, 64, 22); q.drawImage(fi, 0, 0, 64, 64); return (avCache[f.n] = c.toDataURL()); }
   const c = document.createElement('canvas'); c.width = 32; c.height = 32; const q = c.getContext('2d'); const F = (col, x, y, w = 1, h = 1) => { q.fillStyle = col; q.fillRect(x, y, w, h); };
   const L = f.look || { hair: '#2a1a10', st: 'short', top: '#3f6f8a' }, skin = '#f0c8a0', sk2 = '#d9a982', hair = L.hair;
   F(f.c, 0, 0, 32, 32); F('rgba(255,255,255,.18)', 0, 0, 32, 12);
@@ -180,13 +182,13 @@ function travel(i, replay) {
   $('trMap').setAttribute('aria-label', t + ' 경로 지도');
   const P = prog(); const past = CH.filter((x, j) => j < i && P.done[x.ep]).map((x) => x.route);
   $('trGo').dataset.ready = '0'; $('trGo').textContent = '건너뛰고 도착하기';
-  const me = get(MK, {}).me || {}; const dur = Math.max(3.5, Math.min(11, PaulWorld.routeLen(c.route) * .7)); let lastNow = '';
+  window.__trSea = false; const me = get(MK, {}).me || {}; const dur = Math.max(3.5, Math.min(11, PaulWorld.routeLen(c.route) * .7)); let lastNow = '';
   mapLoop((tt) => { const z = Math.min(1, tt / 1.2), p = Math.max(0, Math.min(1, (tt - 1.3) / dur)), follow = Math.min(1, Math.max(0, (tt - 1) / .8)) * (p < 1 ? 1 : Math.max(0, 1 - (tt - 1.3 - dur) / 1.2));
     const r = PaulWorld.draw($('trMap'), { t: tt, z, p, follow, route: c.route, past, me, now: p >= 1 ? lastCity(c) : null, tint: p * .8 });
     const now = r ? (p >= 1 ? `도착 · ${r.city}` : (r.sea ? '바닷길 · ' : '걷는 중 · ') + r.city + (r.sea ? '에서 출항' : '')) : '';
-    if (now !== lastNow) { $('trNow').textContent = now; lastNow = now; }
+    if (now !== lastNow) { $('trNow').textContent = now; lastNow = now; } if (r && r.sea) window.__trSea = true; if (window.PaulSFX) { if (r && r.sea && p < 1) PaulSFX.loop('sail', .22); else PaulSFX.stop('sail'); }
     if (p >= 1 && $('trGo').dataset.ready !== '1') { $('trGo').dataset.ready = '1'; $('trGo').textContent = `${c.name}에 도착하기`; } });
-  $('trGo').onclick = () => { cancelAnimationFrame(loop); play(i, replay); }; $('trGo').focus();
+  $('trGo').onclick = () => { if (window.PaulSFX) PaulSFX.stop('sail'); cancelAnimationFrame(loop); play(i, replay); }; $('trGo').focus();
 }
 function play(i, replay) {
   const c = CH[i], f = $('frame'); document.querySelectorAll('.scr').forEach((s) => s.classList.remove('on'));
@@ -217,7 +219,7 @@ async function after(i) {
   bub('sys', F.ask); bub('sys', '정답은 없어요. 길에서 들은 말씀 가운데 지금 내 마음에 가장 닿은 것을 골라 보세요.');
   const A = ansOf(c);
   const k = await opts(A.map((a) => [a.t, a.cite]));
-  const a = A[k]; const vb = bub('me v', a.full); vb.appendChild(el('small', '', a.cite)); await sleep(900);
+  const a = A[k]; const vb = bub('me v', a.full); vb.appendChild(el('small', '', a.cite)); if (window.PaulVoice && VOICED.has(c.ep + '.' + a.k)) { const pb = PaulVoice.button(c.ep + '.' + a.k, 'vb'); vb.appendChild(pb); } await sleep(900);
   friendMsg(fid, a.reply); P.ans[c.ep] = a.t; saveP(P); await sleep(700);
   // 나라면? — 친구의 고민을 내 이야기로
   friendMsg(fid, F.f === 'all' ? '[수아] 근데 너는? 너도 요즘 붙잡고 있는 거 있어?' : '근데 너는? 너도 이런 적 있어?');
@@ -240,7 +242,7 @@ async function after(i) {
   friendMsg(fid, ['좋다. 다음에 만나면 어땠는지 물어볼게', '오 멋있다. 나도 따라 해 볼까', '응원할게. 우리 같이 하자'][(i + j) % 3]);
   await sleep(400);
   if (NANUM[c.ep]) { const nb = el('div', 'nanum'); nb.append(el('b', '', '함께 나눠 볼 질문'), el('p', '', '① ' + NANUM[c.ep][0]), el('p', '', '② ' + NANUM[c.ep][1]), el('small', '', '성당 모임이나 친구와 이야기해 보세요. 말씀 수첩에도 남아요.')); C$().appendChild(nb); nb.scrollIntoView({ block: 'end', behavior: 'smooth' }); await sleep(900); }
-  bub('sys', `${i + 1}장 순례 도장을 받았어요.`);
+  bub('sys', `${i + 1}장 순례 도장을 받았어요.`); if (window.PaulSFX) PaulSFX.play('stamp', .55);
   const nx = i + 1 < N ? CH[i + 1] : null;
   if (!nx) { await sleep(600); bub('sys', '사도행전은 끝맺음 없이 열린 채로 끝나요. 이 단톡방도, 바오로의 길도 이제 당신이 이어 가요.'); await sleep(500); friendMsg('yerin', '[예린] 이번 주일에 같이 미사 갈 사람?'); await sleep(500); friendMsg('hajun', '[하준] 나 휴가 마지막 날이라 갈 수 있어!'); await sleep(400); }
   const k2 = await opts(nx ? [[`다음 길로 · ${i + 2}장 ${nx.name}`, nx.cite], '처음 화면으로'] : [['여정을 마치며 · 말씀 수첩 보기', '내가 들은 말씀과 다짐을 모아 봐요'], '처음 화면으로']);
@@ -249,14 +251,15 @@ async function after(i) {
 }
 
 /* ---------- 수첩 ---------- */
+const VOICED = new Set(["athens.near", "athens.some", "athens.unknown", "caesarea.chain", "caesarea.courage", "caesarea.good", "corinth.fear", "corinth.notgiveup", "corinth.tent", "damascus.brother", "damascus.grace", "damascus.who", "ephesus.idols", "ephesus.mob", "ephesus.renew", "jerusalem.barnabas", "jerusalem.christian", "jerusalem.setapart", "miletus.entrust", "miletus.give", "miletus.weep", "philippi.content", "philippi.here", "philippi.midnight", "rome.race", "rome.useful", "rome.welcome", "split.forgive", "split.mark", "split.split", "storm.bread", "storm.kind", "storm.takeheart"]);
 const SRC = (c) => (/^사도/.test(c) ? '사도행전' : /^(1|2)?(코린|테살|티모|로마|갈라|에페|필리|콜로)/.test(c) ? '바오로의 편지' : /^(마태|마르|루카|요한)/.test(c) ? '복음서' : '성경');
 function notebookData() { const M = get(MK, {}), P = prog(); const H = M.heard || {}, K = M.keep || {}; return CH.map((c, i) => ({ i, ep: c.ep, name: c.name, keep: K[c.ep], ans: P.ans[c.ep], act: P.acts[c.ep], my: P.my && P.my[c.ep] && P.my[c.ep].t, words: Object.entries(H[c.ep] || {}) })).filter((x) => x.words.length || x.act); }
 function notebook() {
-  show('notebook'); const D = notebookData(); const n = D.reduce((a, x) => a + x.words.length, 0);
+  show('notebook'); if (window.PaulSFX) PaulSFX.play('page', .45); const D = notebookData(); const n = D.reduce((a, x) => a + x.words.length, 0);
   $('nbSub').textContent = D.length ? `${D.length}개 장에서 들은 말씀 ${n}개 · 별표는 간직한 말씀, 노란 줄은 내 다짐이에요.` : '아직 기록이 없어요. 길을 걸으며 말씀을 들어 보세요.';
   const L = $('nbList'); L.innerHTML = '';
   for (const x of D) { const sec = el('div', 'nb-city'); sec.appendChild(el('h3', '', `${x.i + 1}장 · ${x.name}`)); if (x.act) sec.appendChild(el('div', 'act', '다짐 · ' + x.act)); if (x.my) sec.appendChild(el('div', 'act', '나의 한 줄 · ' + x.my));
-    for (const [k, [t, full, c, nt]] of x.words) { const w = el('div', 'wc' + (x.keep === k ? ' keep' : '')); if (x.keep === k) w.appendChild(el('div', 'kp', '★ 간직한 말씀')); w.append(el('b', '', t), el('span', '', full), el('small', '', c + ' · ' + SRC(c))); if (nt) { const nn = el('small', '', '풀이 · ' + nt); nn.style.cssText = 'display:block;margin-top:4px;color:#5a4a3a'; w.appendChild(nn); } sec.appendChild(w); }
+    for (const [k, [t, full, c, nt]] of x.words) { const w = el('div', 'wc' + (x.keep === k ? ' keep' : '')); if (x.keep === k) w.appendChild(el('div', 'kp', '★ 간직한 말씀')); w.append(el('b', '', t), el('span', '', full), el('small', '', c + ' · ' + SRC(c))); if (window.PaulVoice && VOICED.has(x.ep + '.' + k)) { const vb = PaulVoice.button(x.ep + '.' + k, 'vb'); w.appendChild(vb); } if (nt) { const nn = el('small', '', '풀이 · ' + nt); nn.style.cssText = 'display:block;margin-top:4px;color:#5a4a3a'; w.appendChild(nn); } sec.appendChild(w); }
     if (NANUM[x.ep] && (x.act || x.words.length)) { const q = el('div', 'nanum'); q.append(el('b', '', '함께 나눠 볼 질문'), el('p', '', '① ' + NANUM[x.ep][0]), el('p', '', '② ' + NANUM[x.ep][1])); sec.appendChild(q); }
     L.appendChild(sec); }
   $('nbImg').disabled = $('nbPrint').disabled = !D.length; $('nbMsg').textContent = '';
@@ -311,7 +314,7 @@ $('nnBack').onclick = home;
 $('cfNo').onclick = home;
 $('cfYes').onclick = () => { CH.forEach((c) => { try { localStorage.removeItem(c.kind === 'story' ? 'paul-story-' + c.ep : c.save); } catch (e) {} }); const M = get(MK, {}); delete M.me; put(MK, M); put(PK, { done: {}, acts: {}, ans: {}, fu: {} }); begin(0); };
 $('chat').addEventListener('click', () => { FAST = true; });
-/* ---------- 배경음악: 첫 화면·지도 = 메인 테마, 단톡 = 성찰, 여정 끝 = 엔딩 (Suno로 제작) ---------- */
+/* ---------- 배경음악: 첫 화면·지도 = 메인 테마, 뱃길 이동 = 바닷길, 단톡 = 성찰, 여정 끝 = 엔딩 (Suno로 제작) ---------- */
 (() => {
   if (!window.PaulMusic) return; const M = window.PaulMusic;
   const btn = el('button', 'bgm'); btn.type = 'button'; document.body.appendChild(btn);
@@ -320,7 +323,7 @@ $('chat').addEventListener('click', () => { FAST = true; });
   const pick = () => {
     const inFrame = $('frame').style.display === 'block'; btn.style.display = inFrame ? 'none' : ''; M.mute(inFrame); if (inFrame) return;
     const on = (id) => $(id) && $(id).classList.contains('on'); const P = prog(); const all = CH.every((c) => P.done[c.ep]);
-    M.set(on('today') ? (all && /로마|달릴 길/.test($('tdK').textContent) ? 'ending' : 'reflect') : (on('notebook') && all ? 'ending' : 'theme'));
+    M.set(on('travel') && window.__trSea ? 'sea' : on('today') ? (all && /로마|달릴 길/.test($('tdK').textContent) ? 'ending' : 'reflect') : (on('notebook') && all ? 'ending' : 'theme'));
   };
   setInterval(pick, 600); pick(); label();
 })();

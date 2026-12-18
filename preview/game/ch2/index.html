@@ -42,7 +42,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #obj{align-self:flex-start;max-width:100%;background:rgba(15,36,51,.86);border:1px solid rgba(226,182,92,.45);border-radius:10px;padding:4px 10px;font-size:13px;color:var(--sand);display:flex;gap:6px;align-items:center}
 #obj b{color:var(--gold);font-weight:700}
 #pad{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(16px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
-#dpad{pointer-events:auto;display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);gap:2px}
+#dpad{pointer-events:auto;display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,56px);gap:2px}
 #dpad button{border:0;border-radius:12px;background:rgba(15,36,51,.72);display:grid;place-items:center;padding:0;touch-action:none}
 #dpad button.on{background:rgba(226,182,92,.55)}
 #dpad .c{background:transparent;pointer-events:none}
@@ -51,7 +51,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #dlg{position:absolute;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));background:rgba(15,36,51,.97);border:2px solid #3a6585;border-radius:16px;padding:12px 14px 14px;display:none;flex-direction:column;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.45);max-height:72%;overflow:auto}
 #dlg.show{display:flex}
 #dlg .hd{display:flex;align-items:center;gap:10px}
-#por{width:56px;height:56px;border-radius:12px;image-rendering:pixelated;flex:none;border:2px solid var(--line)}
+#por{width:64px;height:64px;border-radius:12px;image-rendering:pixelated;flex:none;border:2px solid var(--line)}
 #por.shake{animation:shk .4s}
 @keyframes shk{20%{transform:translateX(-3px) rotate(-3deg)}40%{transform:translateX(3px) rotate(3deg)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}
 .din{display:flex;flex-direction:column;gap:10px}
@@ -218,10 +218,11 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   </div>
   <div id="ovl"><div class="box" id="ovlBox"></div></div>
 </div>
-<script src="../music.js?v=23"></script>
+<script src="../music.js?v=24"></script>
+<script src="../faces.js?v=24"></script>
 <script>if (window.PaulMusic) { PaulMusic.volume(.22); PaulMusic.set("town"); }</script>
-<script src="data-23.js"></script>
-<script src="art-23.js"></script>
-<script src="game-23.js"></script>
+<script src="data-24.js"></script>
+<script src="art-24.js"></script>
+<script src="game-24.js"></script>
 </body>
 </html>
