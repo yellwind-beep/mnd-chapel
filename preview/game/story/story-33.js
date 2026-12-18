@@ -893,7 +893,7 @@ sndBtn();
 const wake = () => { const a = ac(); if (a && a.state === 'suspended') a.resume(); if (sndOn && !AMB) { ambKind = ''; ambFor(cur.bg); } };
 document.addEventListener('pointerdown', wake); document.addEventListener('keydown', wake);
 document.addEventListener('visibilitychange', () => { const a = AC; if (!a) return; if (document.hidden) a.suspend(); else a.resume(); });
-draw(); run();
+draw(); if (Q.get('try') === 'rhythm') { const stp = SEQ.find((x) => x && x.play === 'rhythm'); setScene({ bg: 'prison', t: 'night', cast: [] }); (function again() { play(stp).then(() => again()); })(); } else run();
 /* ---------- 장면별 배경음악: 마을 = 시장 음악, 필리피 감옥 = 한밤의 찬미가, 바다 = 바닷길, 소동·폭풍 = 긴장, 로마 끝 = 엔딩 ---------- */
 if (window.PaulMusic) { const PM = window.PaulMusic; window.__musicVol = .22; PM.volume(.22);
   setInterval(() => { PM.mute(!sndOn);
