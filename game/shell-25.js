@@ -71,7 +71,7 @@ function home() {
   const past = CH.filter((c) => P.done[c.ep]).map((c) => c.route);
   const next = CH.findIndex((c) => !P.done[c.ep]);
   const meH = M.me || {}; mapLoop((t) => PaulWorld.draw($('homeMap'), { t, past, visited, me: meH, z: 0, ws: 2, ...(next >= 0 ? { route: [CH[next].route[0]], p: 0 } : {}), now: next >= 0 ? lastCity(CH[next]) : 'rome', cities: ['jerusalem', 'damascus', 'antioch', 'lystra', 'philippi', 'athens', 'corinth', 'ephesus', 'caesarea', 'malta', 'rome'], labels: ['jerusalem', 'antioch', 'ephesus', 'athens', 'philippi', 'malta', 'rome'] }));
-  const fr = $('friends'); fr.innerHTML = ''; for (const f of Object.values(FRIENDS)) { const s = el('span', ''); const im = el('img', 'av'); im.src = avatarOf(f); im.alt = ''; s.append(im, document.createTextNode(`${f.n} · ${f.about}`)); s.style.borderColor = f.c; fr.appendChild(s); }
+  const fr = $('friends'); fr.innerHTML = ''; for (const f of Object.values(FRIENDS)) { const s = el('span', ''); const im = el('img', 'av'); im.src = avatarOf(f); im.alt = ''; s.append(im, el('b', 'fn', f.n), el('em', 'bn', f.b), document.createTextNode(` · ${f.about}`)); s.style.borderColor = f.c; fr.appendChild(s); }
   $('who').textContent = M.me ? `동행자 · ${M.me.name}` + (doneN ? ` · ${N}장 가운데 ${doneN}장을 걸었어요` : '') : '';
   $('prog').innerHTML = `<span>${doneN}/${N}장</span><div class="bar"><i style="width:${Math.round(doneN / N * 100)}%"></i></div>`;
   const ST = get('paul-stars', {}); const starN = Object.values(ST).reduce((a, e) => a + Object.values(e || {}).reduce((x, y) => x + (+y || 0), 0), 0);
@@ -142,7 +142,7 @@ function avatarOf(f) {
 /* ---------- 오늘: 친구 단톡방 ---------- */
 const C$ = () => $('chat');
 const nowTm = () => { const d = new Date(); return `${d.getHours() < 12 ? '오전' : '오후'} ${((d.getHours() + 11) % 12) + 1}:${String(d.getMinutes()).padStart(2, '0')}`; };
-function bub(kind, text, f) { const b = el('div', 'bub ' + kind); let row = b; if (kind === 'f' && f) { const n = el('span', 'nm', f.n); n.style.color = f.c; b.appendChild(n); row = el('div', 'frow'); const im = el('img', 'av'); im.src = avatarOf(f); im.alt = ''; row.append(im, b);
+function bub(kind, text, f) { const b = el('div', 'bub ' + kind); let row = b; if (kind === 'f' && f) { const n = el('span', 'nm', f.n); n.style.color = f.c; if (f.b) n.appendChild(el('i', 'bn', f.b)); b.appendChild(n); row = el('div', 'frow'); const im = el('img', 'av'); im.src = avatarOf(f); im.alt = ''; row.append(im, b);
     if (!FAST && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const ty = el('div', 'typing'); ty.innerHTML = '<i></i><i></i><i></i>'; b.style.display = 'none'; row.appendChild(ty); setTimeout(() => { ty.remove(); b.style.display = ''; }, 300); } }
   b.appendChild(document.createTextNode(text)); if (kind === 'f' || kind === 'me') b.appendChild(el('span', 'tm', nowTm())); C$().appendChild(row); row.scrollIntoView({ block: 'end', behavior: 'smooth' }); return b; }
 function friendMsg(fid, text) { let f = FRIENDS[fid]; const m = /^\[(.+?)\] (.*)$/.exec(text); if (m) { f = Object.values(FRIENDS).find((x) => x.n === m[1]) || f; text = m[2]; } return bub('f', text, f); }
