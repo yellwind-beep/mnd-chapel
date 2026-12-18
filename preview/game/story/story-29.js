@@ -768,7 +768,7 @@ document.addEventListener('keyup', (e) => { if (TW && ['ArrowDown', 'ArrowLeft',
 
 /* ---------- 진행 ---------- */
 const SEQ = C.seq;
-function choiceVal(key) { if (key.includes('.')) { const [, k] = key.split('.'); const M2 = get(MK, {}); return (M2.choices || {})[k]; } return S.ch[key]; }
+function choiceVal(key) { if (key === 'origin') { const M2 = get(MK, {}); return M2.me && M2.me.o; } if (key.includes('.')) { const [, k] = key.split('.'); const M2 = get(MK, {}); return (M2.choices || {})[k]; } return S.ch[key]; }
 async function runStep(st) {
   if (Array.isArray(st)) { for (const part of pages(fill(st[1]))) await show(st[0], part); lastLine = fill(st[1]); return; }
   if (st.bg || st.cast) { setScene(st); return; }
