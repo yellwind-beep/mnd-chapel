@@ -220,14 +220,33 @@ async function after(i) {
   chatHead(c, i, true);
   const fid = F.f === 'all' ? 'hajun' : F.f;
   bub('sys', F.f === 'all' ? '이 길을 시작할 때 친구들이 보낸 메시지' : `이 길을 시작할 때 ${iga(FRIENDS[F.f].n)} 보낸 고민`);
-  const rec = el('div', 'recap'); for (const m of F.pre) { const t = /^\[(.+?)\] (.*)$/.exec(m); rec.appendChild(el('div', '', t ? `${t[1]}: ${t[2]}` : m)); } C$().appendChild(rec); await sleep(900);
-  friendMsg(fid, F.f === 'all' ? '[하준] 다 모였다! 근데 너는 요즘 뭐 붙잡고 살아?' : '아까 그 얘기… 너라면 나한테 뭐라고 해 줄래?'); await sleep(500);
-  bub('sys', F.ask); bub('sys', '정답은 없어요. 길에서 들은 말씀 가운데 지금 내 마음에 가장 닿은 것을 골라 보세요.');
+  const rec = el('div', 'recap'); rec.appendChild(el('div', '', F.sum)); C$().appendChild(rec); await sleep(700);
+  const L = typeof LISTEN !== 'undefined' && LISTEN[c.ep]; const FN = F.f === 'all' ? '친구들' : FRIENDS[F.f].n; let good = 0;
+  if (L) {
+    friendMsg(fid, '아까 그 얘기 말이야…'); await sleep(500);
+    bub('sys', `바로 답하기 전에, ${FN}의 이야기를 먼저 들어 봐요. 무엇을 물어볼까요?`);
+    for (const round of L.q) { const qk = await opts(round.map((q) => q[0])); const q = round[qk]; bub('me', q[0]); await sleep(650); friendMsg(fid, q[1]); good += q[2] ? 1 : 0; await sleep(700); }
+    bub('sys', good === 2 ? '✎ 마음 메모 · ' + L.hint : good === 1 ? '✎ 마음 메모 · ' + L.hint.replace('필요해 보여요', '필요한 것 같기도 해요') : `${FN}의 마음을 다 듣지는 못했어요. 그래도 말씀을 건네 볼 수 있어요.`); await sleep(500);
+    friendMsg(fid, '너라면 나한테 뭐라고 해 줄래?'); await sleep(400);
+    bub('sys', F.ask); bub('sys', `틀린 말씀은 없어요. 다만 지금 ${FN}에게 더 닿는 말이 있어요.`);
+  } else {
+    friendMsg(fid, F.f === 'all' ? '[하준] 다 모였다! 근데 너는 요즘 뭐 붙잡고 살아?' : '아까 그 얘기… 너라면 나한테 뭐라고 해 줄래?'); await sleep(500);
+    bub('sys', F.ask); bub('sys', '정답은 없어요. 길에서 들은 말씀 가운데 지금 내 마음에 가장 닿은 것을 골라 보세요.');
+  }
   const A = ansOf(c);
-  const k = await opts(A.map((a) => [a.t, a.cite]));
-  const a = A[k]; const vb = bub('me v', a.full); vb.appendChild(el('small', '', a.cite)); if (window.PaulVoice && VOICED.has(c.ep + '.' + a.k)) { const pb = PaulVoice.button(c.ep + '.' + a.k, 'vb'); vb.appendChild(pb); } await sleep(900);
-  friendMsg(fid, a.reply); P.ans[c.ep] = a.t; saveP(P); await sleep(700);
-  // 나라면? — 친구의 고민을 내 이야기로
+  const give = async (a) => { const vb = bub('me v', a.full); vb.appendChild(el('small', '', a.cite)); if (window.PaulVoice && VOICED.has(c.ep + '.' + a.k)) { const pb = PaulVoice.button(c.ep + '.' + a.k, 'vb'); vb.appendChild(pb); } await sleep(900); };
+  let k = await opts(A.map((a) => [a.t, a.cite])); let a = A[k]; await give(a); let fitS = 0;
+  if (L && !L.fit.includes(k)) {
+    friendMsg(fid, L.miss[k] || '맞는 말인데… 지금 나한테는 조금 멀게 들려'); await sleep(700);
+    bub('sys', `${FN}에게 지금 더 닿는 말이 있을지도 몰라요.`);
+    const rk = await opts(['다른 말씀으로 다시 건네기', '이 말씀 그대로 두기']);
+    if (rk === 0) { const rest = A.map((x, j) => j).filter((j) => j !== k); const r2 = await opts(rest.map((j) => [A[j].t, A[j].cite])); k = rest[r2]; a = A[k]; await give(a);
+      if (L.fit.includes(k)) { fitS = 1; friendMsg(fid, a.reply); } else { friendMsg(fid, L.miss[k] || '맞는 말인데… 지금은 잘 모르겠다'); await sleep(600); friendMsg(fid, '그래도 이렇게까지 생각해 줘서 고마워. 기억해 둘게'); } }
+    else { await sleep(300); friendMsg(fid, '그래도 생각해 줘서 고마워. 이 말 기억해 둘게'); }
+  } else { if (L) fitS = 2; friendMsg(fid, a.reply); }
+  P.ans[c.ep] = a.t; if (L) { P.tr = P.tr || {}; P.tr[c.ep] = good + fitS; } saveP(P); await sleep(700);
+  // 나라면? · 한 줄 적기 — 각 부의 끝에서만
+  if (PART_END.has(c.ep)) {
   friendMsg(fid, F.f === 'all' ? '[수아] 근데 너는? 너도 요즘 붙잡고 있는 거 있어?' : '근데 너는? 너도 이런 적 있어?');
   const NR = ['나도 요즘 비슷해', '예전에 겪어 봤어', '지금은 아니지만 알 것 같아', '잘 모르겠어'];
   const r = await opts(NR); bub('me', NR[r] + (r === 3 ? '…' : '')); await sleep(350);
@@ -237,6 +256,7 @@ async function after(i) {
   const wr = await opts(['한 줄 적기', '넘어가기']);
   if (wr === 0) { const line = await new Promise((res) => { const O = $('tdOpt'); O.innerHTML = ''; const ta = el('textarea'); ta.maxLength = 120; ta.placeholder = '예: 나도 먼저 연락해 볼 사람이 있다'; ta.setAttribute('aria-label', '나의 한 줄'); const b = el('button', 'btn', '적어 두기'), sk = el('button', 'btn ghost', '그만두기'); b.onclick = () => { const v = ta.value.trim(); if (v) res(v); else ta.focus(); }; sk.onclick = () => res(''); O.append(ta, b, sk); ta.focus(); });
     if (line) { bub('me', '✎ ' + line); P.my[c.ep].t = line; saveP(P); await sleep(400); } }
+  }
   bub('sys', '이번 주 나는…');
   const acts = F.acts.concat(['내 다짐 직접 쓰기']);
   let j = await opts(acts);
@@ -270,6 +290,7 @@ function brief(i) {
   $('brHome').onclick = () => home();
   draw();
 }
+const PART_END = new Set(['jerusalem', 'return', 'corinth', 'miletus']);
 /* ---------- 앞서 건넨 말씀을 친구가 기억함 ---------- */
 const RECALL = {
   hajun: (t) => `저번에 네가 보내 준 “${t}”, 그거 아직 폰 메모장에 있다`,
@@ -285,22 +306,23 @@ const THANKS = {
 };
 /* ---------- 여정의 끝: 로마 도착, 네가 건넨 말씀, 사도행전 29장 ---------- */
 async function finale() {
-  const P = prog(), me = (get(MK, {}).me || {}).name || '길동무';
+  const P = prog(), me = (get(MK, {}).me || {}).name || '길동무', bond = {};
   await sleep(700); bub('sys', '— 여정의 끝 —');
   const hero = el('div', 'fin-hero'); const im = el('img'); im.src = 'finale.png'; im.alt = '아피우스 가도를 따라 로마에 닿는 바오로 일행과 마중 나온 형제들'; hero.append(im, el('b', '', '로마에 닿았어요'), el('p', '', '“형제들이 로마에서 우리 소문을 듣고 아피우스 광장과 트레스 타베르내까지 우리를 맞으러 왔다. 그들을 본 바오로는 하느님께 감사를 드리고 용기를 얻었다.”'), el('small', '', '사도 28,15'));
   C$().appendChild(hero); hero.scrollIntoView({ block: 'end', behavior: 'smooth' }); if (window.PaulSFX) PaulSFX.play('chime', .5); await sleep(2200);
-  bub('sys', `다마스쿠스에서 로마까지, ${me}도 바오로와 함께 걸었어요. 그 길에서 친구들에게 건넨 말씀이 이렇게 남았어요.`); await sleep(900);
+  const og = { sol: '퇴역 군인', mer: '떠돌이 상인', med: '길 위의 의원' }[(get(MK, {}).me || {}).o]; bub('sys', `다마스쿠스에서 로마까지, ${og ? og + ' ' : ''}${me}도 바오로와 함께 걸었어요. 그 길에서 친구들에게 건넨 말씀이 이렇게 남았어요.`); await sleep(900);
   for (const [fid, f] of Object.entries(FRIENDS)) {
     const eps = CH.filter((c) => FRAME[c.ep] && FRAME[c.ep].f === fid && P.ans[c.ep]); if (!eps.length) continue;
     const card = el('div', 'fin-card'); const av = el('img', 'av'); av.src = avatarOf(f); av.alt = ''; const hd = el('div', 'fin-hd'); hd.append(av, el('b', '', f.n), el('em', '', f.b || '')); card.appendChild(hd);
     const ul = el('div', 'fin-v'); for (const c of eps) { const r = el('div', ''); r.append(el('small', '', `${CH.indexOf(c) + 1}장 · ${c.name}`), el('span', '', `“${P.ans[c.ep]}”`)); ul.appendChild(r); } card.appendChild(ul);
     card.style.borderColor = f.c; C$().appendChild(card); card.scrollIntoView({ block: 'end', behavior: 'smooth' }); await sleep(700);
     const pick = { hajun: 'miletus', sua: 'caesarea', doyun: 'storm', yerin: 'split' }[fid]; friendMsg(fid, THANKS[fid](P.ans[pick] || P.ans[eps[eps.length - 1].ep])); await sleep(1100);
+    const bd = typeof BOND !== 'undefined' && BOND[fid]; if (bd) { const sc = eps.reduce((t, c) => t + ((P.tr && P.tr[c.ep]) || 0), 0) / bd.max; const lv = sc >= .65 ? 'deep' : sc >= .35 ? 'mid' : 'low'; bond[fid] = lv; for (const m of bd[lv]) { friendMsg(fid, m); await sleep(900); } }
   }
   const nA = Object.keys(P.acts).length, nM = Object.values(P.my || {}).filter((x) => x && x.t).length;
   const st = el('div', 'fin-stat'); for (const [n, u] of [[15, '장을 걸었어요'], [nA, '개의 다짐'], [nM, '줄의 기록']]) { const d = el('div'); d.append(el('b', '', String(n)), el('span', '', u)); st.appendChild(d); } C$().appendChild(st); await sleep(900);
-  friendMsg('hajun', '[하준] 우리 이렇게 버틴 거, 진짜 너 덕분이야'); await sleep(700);
-  friendMsg('yerin', '[예린] 이번 주일에 같이 미사 갈 사람?'); await sleep(500); friendMsg('doyun', '[도윤] 나 그 주에 외출 나가. 같이 가자'); await sleep(500); friendMsg('hajun', '[하준] 나 휴가 마지막 날이라 갈 수 있어!'); await sleep(700);
+  friendMsg('hajun', bond.hajun === 'low' ? '[하준] 그래도 우리 이렇게 버틴 거, 너 덕분인 건 맞아' : '[하준] 우리 이렇게 버틴 거, 진짜 너 덕분이야'); await sleep(700);
+  friendMsg('yerin', '[예린] 이번 주일에 같이 미사 갈 사람?'); await sleep(500); friendMsg('doyun', bond.doyun === 'low' ? '[도윤] 외출 되면 갈게. 안 되면 부대 성당에서 같이 기도할게' : '[도윤] 나 그 주에 외출 나가. 같이 가자'); await sleep(500); friendMsg('hajun', bond.hajun === 'low' ? '[하준] 미사는… 이번엔 생각해 볼게. 근데 밥은 같이 먹자' : '[하준] 나 휴가 마지막 날이라 갈 수 있어!'); await sleep(700);
   bub('sys', '사도행전은 28장에서 끝맺음 없이 열린 채로 끝나요. 바오로는 로마에서도 찾아오는 이들을 맞아 담대하게 하느님 나라를 전했어요. 29장은 이제 당신이 써요.'); await sleep(600);
   const k = await opts([['나의 사도행전 29장 첫 줄 쓰기', '내 휴대폰에만 저장돼요'], '마음에만 담기']);
   if (k === 0) {
