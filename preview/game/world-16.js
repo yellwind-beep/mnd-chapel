@@ -35,13 +35,35 @@ const PaulWorld = (() => {
     return fit((x0 + x1) / 2, (y0 + y1) / 2, Math.max(minW, x1 - x0 + pad * 2), Math.max(minW * .75, y1 - y0 + pad * 2));
   }
   const mixCam = (a, b, t) => ({ x0: lerp(a.x0, b.x0, t), x1: lerp(a.x1, b.x1, t), y0: lerp(a.y0, b.y0, t), y1: lerp(a.y1, b.y1, t) });
-  function routePts(ids) { return ids.map((id) => ({ id: id.replace('~', ''), sea: id[0] === '~', c: C[id.replace('~', '')] })).filter((p) => p.c).map((p) => ({ id: p.id, sea: p.sea, x: wx(p.c[1]), y: wy(p.c[2]) })); }
-  function headAt(pts, p) {
-    if (pts.length < 2) return { x: pts[0] ? pts[0].x : 0, y: pts[0] ? pts[0].y : 0, sea: false, dir: 1, seg: 0, reached: pts.length ? 1 : 0 };
-    const L = []; let tot = 0; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); L.push(l); tot += l; }
-    let left = Math.max(0, Math.min(1, p)) * tot;
-    for (let i = 1; i < pts.length; i++) { const l = L[i - 1]; if (left <= l || i === pts.length - 1) { const k = l ? Math.min(1, left / l) : 1; return { x: lerp(pts[i - 1].x, pts[i].x, k), y: lerp(pts[i - 1].y, pts[i].y, k), sea: pts[i].sea && k < .999, dir: pts[i].x >= pts[i - 1].x ? 1 : -1, seg: i, reached: k >= .999 ? i + 1 : i }; } left -= l; }
-    return { x: pts[pts.length - 1].x, y: pts[pts.length - 1].y, sea: false, dir: 1, seg: pts.length - 1, reached: pts.length };
+  /* 땅 판정 (경도·위도) */
+  const LB = G.land.map((p) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, y] of p) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return { p, a, b, c, d }; });
+  function onLand(lon, lat) { let ins = false; for (const q of LB) { if (lon < q.a || lon > q.b || lat < q.c || lat > q.d) continue; const p = q.p; let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) c = !c; } if (c) ins = !ins; } return ins; }
+  /* 경로: 도시 id, '~도시'(바닷길로 닿는 도시), '@경도,위도'(경유점) → 부드러운 곡선 */
+  const RC = new Map();
+  function buildRoute(ids) {
+    const key = ids.join('|'); if (RC.has(key)) return RC.get(key);
+    const ctrl = []; for (const id of ids) { if (id[0] === '@') { const [lo, la] = id.slice(1).split(',').map(Number); ctrl.push({ x: wx(lo), y: wy(la), lo, la, id: null }); } else { const c = C[id.replace('~', '')]; if (c) ctrl.push({ x: wx(c[1]), y: wy(c[2]), lo: c[1], la: c[2], id: id.replace('~', '') }); } }
+    const pts = [], marks = [];
+    for (let i = 0; i < ctrl.length; i++) {
+      if (ctrl[i].id) marks.push({ id: ctrl[i].id, di: pts.length });
+      if (i === ctrl.length - 1) { pts.push({ x: ctrl[i].x, y: ctrl[i].y }); break; }
+      const p0 = ctrl[Math.max(0, i - 1)], p1 = ctrl[i], p2 = ctrl[i + 1], p3 = ctrl[Math.min(ctrl.length - 1, i + 2)];
+      const n = Math.max(6, Math.ceil(Math.hypot(p2.x - p1.x, p2.y - p1.y) / .12));
+      for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t; const f = (a, b, c, d) => .5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3); pts.push({ x: f(p0.x, p1.x, p2.x, p3.x), y: f(p0.y, p1.y, p2.y, p3.y) }); }
+    }
+    const raw = pts.map((p) => !onLand(p.x / K, -p.y));
+    pts.forEach((p, i) => { let s = 0, n = 0; for (let j = Math.max(0, i - 3); j <= Math.min(pts.length - 1, i + 3); j++) { s += raw[j]; n++; } p.sea = s / n > .5; });
+    const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+    const r = { pts, marks, cum, len: cum[cum.length - 1], ctrl }; RC.set(key, r); return r;
+  }
+  function routePts(ids) { return buildRoute(ids).ctrl.filter((c) => c.id); }
+  function headAt(R, p) {
+    const pts = R.pts; if (pts.length < 2) return { x: pts[0] ? pts[0].x : 0, y: pts[0] ? pts[0].y : 0, sea: false, dir: 1, di: 0, reached: R.marks.length };
+    const L = Math.max(0, Math.min(1, p)) * R.len; let lo = 0, hi = R.cum.length - 1; while (lo < hi - 1) { const m = (lo + hi) >> 1; if (R.cum[m] <= L) lo = m; else hi = m; }
+    const seg = R.cum[hi] - R.cum[lo], k = seg ? (L - R.cum[lo]) / seg : 0, a = pts[lo], b = pts[hi];
+    let dir = b.x >= a.x ? 1 : -1; for (let j = lo; j < Math.min(pts.length - 1, lo + 4); j++) { const d = pts[j + 1].x - pts[j].x; if (Math.abs(d) > .002) { dir = d > 0 ? 1 : -1; break; } }
+    const reached = R.marks.filter((m) => m.di <= lo + (k > .999 ? 1 : 0)).length;
+    return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), sea: p < 1 && (k < .5 ? a.sea : b.sea), dir, di: lo, reached };
   }
   function shadeC(hex) { const n = parseInt(hex.slice(1), 16); const r = (n >> 16) * .7, g = ((n >> 8) & 255) * .7, b = (n & 255) * .7; return `rgb(${r | 0},${g | 0},${b | 0})`; }
   // 걷는 사람 (도트)
@@ -109,34 +131,34 @@ const PaulWorld = (() => {
     const W = cv.width, H = cv.height, S = 2, bw = Math.round(W / S), bh = Math.round(H / S);
     if (!buf || buf.width !== bw || buf.height !== bh) { buf = document.createElement('canvas'); buf.width = bw; buf.height = bh; }
     const g = buf.getContext('2d'), t = o.t || 0;
-    const route = o.route || [], pts = routePts(route);
+    const route = o.route || [], R = route.length ? buildRoute(route) : null, pts = R ? R.ctrl.filter((c) => c.id) : [];
     let cam = o.z !== undefined ? mixCam(FULL, camFor(route), o.z) : (route.length ? camFor(route) : FULL);
     let head = null;
     if (pts.length && o.p !== undefined) {
-      head = headAt(pts, o.p);
+      head = headAt(R, o.p);
       if (o.follow && (cam.x1 - cam.x0) > 7.5) cam = mixCam(cam, fit(head.x, head.y, 7.5, 5.6), Math.min(1, o.follow));
     }
     const sx = bw / (cam.x1 - cam.x0), sy = bh / (cam.y1 - cam.y0);
     const PX = (lon, lat) => [(wx(lon) - cam.x0) * sx, (wy(lat) - cam.y0) * sy];
     const PW = (x, y) => [(x - cam.x0) * sx, (y - cam.y0) * sy];
     const path = (polys, close) => { g.beginPath(); for (const poly of polys) { poly.forEach(([lo, la], i) => { const [x, y] = PX(lo, la); i ? g.lineTo(x, y) : g.moveTo(x, y); }); if (close) g.closePath(); } };
-    const st = staticFor(cam, bw, bh, o.follow >= 1 && pts.length ? (() => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of pts) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); } return { x0: x0 - 4.2, x1: x1 + 4.2, y0: y0 - 3.2, y1: y1 + 3.2 }; })() : null);
+    const st = staticFor(cam, bw, bh, o.follow >= 1 && pts.length ? (() => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of R.pts) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); } return { x0: x0 - 4.2, x1: x1 + 4.2, y0: y0 - 3.2, y1: y1 + 3.2 }; })() : null);
     g.imageSmoothingEnabled = false; g.drawImage(st.cv, -Math.round((cam.x0 - st.cam.x0) * st.ppu), -Math.round((cam.y0 - st.cam.y0) * st.ppu));
     g.fillStyle = 'rgba(20,30,40,.08)'; for (let i = 0; i < 4; i++) { const x = ((i * 97 + t * 4) % (bw + 80)) - 40, y = (i * 61) % bh; g.beginPath(); g.ellipse(x, y, 26, 9, 0, 0, 7); g.fill(); }
     // 길
     const drawLine = (ids, col, w, dash, upto) => {
-      const pp = routePts(ids); if (pp.length < 2) return; g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash); g.beginPath();
-      const h = upto === undefined ? null : headAt(pp, upto);
-      const [x0, y0] = PW(pp[0].x, pp[0].y); g.moveTo(x0, y0);
-      for (let i = 1; i < pp.length; i++) { if (h && i >= h.seg) { const [hx, hy] = PW(h.x, h.y); g.lineTo(hx, hy); break; } const [x, y] = PW(pp[i].x, pp[i].y); g.lineTo(x, y); }
+      const RR = buildRoute(ids), pp = RR.pts; if (pp.length < 2) return; g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash); g.lineJoin = 'round'; g.beginPath();
+      const h = upto === undefined ? null : headAt(RR, upto), end = h ? h.di : pp.length - 1;
+      for (let i = 0; i <= end; i++) { const [x, y] = PW(pp[i].x, pp[i].y); i ? g.lineTo(x, y) : g.moveTo(x, y); }
+      if (h) { const [hx, hy] = PW(h.x, h.y); g.lineTo(hx, hy); }
       g.stroke(); g.setLineDash([]);
     };
     for (const r of (o.past || [])) drawLine(r, 'rgba(250,240,220,.55)', 1, [2, 2]);
     if (pts.length > 1) { drawLine(route, 'rgba(250,230,180,.45)', 1, [1, 2]); drawLine(route, '#a63a2a', 2.5, [], o.p === undefined ? 1 : o.p); drawLine(route, '#f2c86a', 1, [], o.p === undefined ? 1 : o.p); }
     // 도시
-    const shown = new Set([...(o.cities || []), ...route.map((r) => r.replace('~', ''))]);
+    const shown = new Set([...(o.cities || []), ...route.filter((r) => r[0] !== '@').map((r) => r.replace('~', ''))]);
     const visited = new Set(o.visited || []);
-    const reachedIds = new Set(head ? pts.slice(0, head.reached).map((p) => p.id) : route.map((r) => r.replace('~', '')));
+    const reachedIds = new Set(head ? R.marks.slice(0, head.reached).map((m) => m.id) : route.filter((r) => r[0] !== '@').map((r) => r.replace('~', '')));
     for (const id of shown) { const c = C[id]; if (!c) continue; const [x, y] = PX(c[1], c[2]); if (x < -6 || y < -6 || x > bw + 6 || y > bh + 6) continue; const on = visited.has(id) || (route.length && reachedIds.has(id)); const X = Math.round(x), Y = Math.round(y);
       g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(X - 3, Y - 1, 7, 2); g.fillStyle = on ? '#f4ecdd' : '#d8ccb0'; g.fillRect(X - 3, Y - 4, 6, 4); g.fillStyle = on ? '#a63a2a' : '#7a6a5a'; g.fillRect(X - 3, Y - 5, 6, 1); g.fillRect(X - 1, Y - 7, 2, 2); g.fillStyle = '#3a2a1a'; g.fillRect(X, Y - 2, 1, 2);
       if (id === o.now) { g.strokeStyle = `rgba(255,226,168,${.5 + Math.sin(t * 5) * .3})`; g.lineWidth = 1; g.strokeRect(X - 5, Y - 9, 10, 11); } }
@@ -163,7 +185,7 @@ const PaulWorld = (() => {
       else { const me = o.me || {}; const still = o.p >= 1 ? 0 : t; walker(out, X - head.dir * 5 * s, Y, me.robe || '#3f6f8a', me.skin || '#e2b48c', me.hc || '#3b2a1c', still + .13, head.dir, false, s); walker(out, X + head.dir * 3 * s, Y, '#8a5a3a', '#d8a07a', '#3a2a1a', still, head.dir, true, s); }
     }
     if (o.tint) { out.fillStyle = `rgba(255,170,90,${o.tint * .16})`; out.fillRect(0, 0, W, H); }
-    return head ? { city: head.reached && pts[head.reached - 1] ? C[pts[head.reached - 1].id][0] : '', sea: head.sea } : null;
+    return head ? { city: head.reached && R.marks[head.reached - 1] ? C[R.marks[head.reached - 1].id][0] : '', sea: head.sea } : null;
   }
-  return { draw, C, camFor, routeLen: (ids) => { const p = routePts(ids); let s = 0; for (let i = 1; i < p.length; i++) s += Math.hypot(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y); return s; } };
+  return { draw, C, camFor, routeLen: (ids) => buildRoute(ids).len, onLand, buildRoute };
 })();
