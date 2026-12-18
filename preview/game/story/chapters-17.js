@@ -356,7 +356,7 @@ ephesus: { v: 1, title: '에페소의 소동', cite: '사도 19,23-40; 로마 12
     ['n', '바오로가 에페소에서 가르친 지 두 해. 아시아에 사는 사람들은 유다인 그리스인 할 것 없이 모두 주님의 말씀을 듣게 되었다. 그 무렵 주님의 길 때문에 적지 않은 소동이 일어났다. (사도 19,10.23)'],
     { town: { t: 'day', keep: true, title: '에페소 거리', hint: '에페소 거리를 돌아다니며 느낌표가 뜬 사람을 만나 보세요. 티란노스 학원은 오른쪽 위 건물이에요.', doneHint: '이제 큰길 동쪽 끝(깜빡이는 화살표)으로 가 보세요. 은장이 거리 쪽이 시끄러워요.', doneLine: '거리 사람들을 다 만났다. 어디선가 웅성거리는 소리가 커진다.', start: { map: 'eph', x: 1, y: 8, dir: 2 },
       maps: {
-        eph: { bg: 'city', place: '에페소 거리', rows: ["RRRRRRRRRRR..gggg.hhhhhhhhhh..", "RRRRRRRRRRR..Yggg.hhhhhhhhhh..", "RRRRRRRRRRR..ggYg.##########T.", "RRRRRRRRRRR..gggg.####D#####..", "RRRRRRRRRRR.T.................", "..L......L.....f..............", "............c..c..c..c..c..c..", "==============================", "==============================", "............c.....c.....c.....", "..............................", "..ss.ss.ss.vv.............wwww", "................T.k...k.xvwwww", "....................F...ppwwww", "........................ppwwww", "................ggggggggppwbww", "rrrrrrrr.rrrrrr.ggggggggppwbww", "rrrrrrrr.rrrrrr.........ppwwww", "###D####.##D###.........ppwwww", ".................T......ppwwww", "Y.....T..............Y..ppwwww", "........................ppwwww"],
+        eph: { bg: 'city', place: '에페소 거리', rows: ["RRRRRRRRRRR.ggygg.hhhhhhhhhh.Y", "RRRRRRRRRRR.gYggy.hhhhhhhhhh..", "RRRRRRRRRRR.gggYg.##########T.", "RRRRRRRRRRR.ggygg.####D#####..", "RRRRRRRRRRR.T........o.o....a.", "..L..nn..L....zf..............", "............c..c..c..c..c..c..", "==============================", "==============================", "............c.....c.....c.....", "..............................", ".uss.ss.ss.vv.............wwww", "................T.k...kuxvwwww", "....j.....q...e.....F...ppwwww", "........................ppwwww", "................ggygggggppwbbw", "rrrrrrrr.rrrrrr.ggggggygppwwww", "rrrrrrrr.rrrrrr.........ppwwww", "###D####.##D###.........ppwwww", "..o..u...x...o...T......ppwwww", "YdddddT............y.Y..ppwwww", "dddddd..y...............ppwwww"],
           doors: [{ x: 22, y: 3, to: 'hall', tx: 7, ty: 7, tdir: 3 }, { x: 29, y: 7, exit: true, back: [-1, 0] }],
           people: [
             { id: 'magus', x: 21, y: 14, lines: [['magus', '나는 마술을 부리던 사람이오. 우리 가운데 많은 이가 자기 책들을 모아 모든 사람 앞에서 불살라 버렸지. 값으로 따지면 은돈 오만 냥어치였소. (사도 19,19)'], ['magus', '아깝지 않냐고? 그걸 붙들고 있던 시간이 더 아까웠소.'],
@@ -369,7 +369,7 @@ ephesus: { v: 1, title: '에페소의 소동', cite: '사도 19,23-40; 로마 12
             { id: 'sailor', x: 24, y: 17, need: false, lines: [['sailor', '마케도니아로 가는 배가 곧 떠나오. 소동이라도 나면 바다가 제일 안전하지.']] },
             { id: 'boy', x: 14, y: 10, wander: true, need: false, lines: [['boy', '아저씨, 저 극장 들어가 봤어요? 엄청 커요! 도시 사람이 다 들어갈 만큼요!']] }
           ] },
-        hall: { bg: 'room', place: '티란노스 학원', rows: ["##############", "##############", "#.k........k.#", "#............#", "#..xxx..xxx..#", "#............#", "#v..........v#", "#............#", "#######D######"],
+        hall: { bg: 'room', place: '티란노스 학원', rows: ["iiiiiiiiiiiiii", "iiiiiiiiiiiiii", "iok...j.j..koi", "i............i", "i..xxx..xxx..i", "i............i", "iv..........vi", "i............i", "iiiiiiiDiiiiii"],
           doors: [{ x: 7, y: 8, to: 'eph', tx: 22, ty: 4, tdir: 0 }],
           enter: [['n', '서늘한 강당 안. 일을 마친 사람들이 하나둘 모여 앉는다.']],
           people: [
@@ -414,7 +414,7 @@ miletus: { v: 1, title: '눈물의 작별', cite: '사도 20,7-38; 로마 12,15'
   seq: [
     { town: { t: 'night', keep: true, title: '트로아스의 밤', hint: '오늘은 주간 첫날. 빵을 나누러 모이는 사람들을 만나 보세요.', doneHint: '이제 위쪽 큰 집 문(깜빡이는 화살표)으로 들어가세요.', doneLine: '빵 바구니를 들었다. 위층 방 창문에서 등불이 새어 나온다.', start: { map: 'tro', x: 2, y: 7, dir: 2 },
       maps: {
-        tro: { bg: 'city', t: 'night', place: '트로아스, 밤거리', rows: ["hhhhhh..rrrrrrrrr..hhhhh", "hhhhhh..rrrrrrrrr..hhhhh", "######..#########..#####", ".......L####D####L......", "..............T.........", "........................", "========================", "========================", "........................", "........................", "..rrrrrr....f...hhhhhh..", "..rrrrrr........hhhhhh..", "..##D###xv......##D###..", "........................", "Y......................T", "...........L............"],
+        tro: { bg: 'city', t: 'night', place: '트로아스, 밤거리', rows: ["hhhhhh..rrrrrrrrr..hhhhh", "hhhhhh..rrrrrrrrr..hhhhh", "######..#########..#####", "..u....L####D####L...q..", "...........o.oT.........", "........................", "========================", "========================", "........................", ".........z..L...........", "..rrrrrr....f...hhhhhh..", "..rrrrrr........hhhhhh..", "..##D###xv......##D###..", "...o..u........e........", "Y......................T", "ddddd......L........y..."],
           doors: [{ x: 12, y: 3, exit: true, back: [0, 1], wait: '빵을 받아 오고, 오늘 밤 모일 사람들을 먼저 만나 보세요.' }],
           enter: [['n', '주간 첫날 저녁. 바오로 일행은 트로아스에서 이레를 지냈고, 내일 아침 떠난다. (사도 20,6-7)']],
           people: [
@@ -442,7 +442,7 @@ miletus: { v: 1, title: '눈물의 작별', cite: '사도 20,7-38; 로마 12,15'
     ['n', '바오로는 예루살렘으로 서둘러 가는 길에 밀레토스에서 에페소 교회의 원로들을 불렀다. (사도 20,16-17)'],
     { town: { t: 'dusk', keep: true, title: '밀레토스 항구', hint: '에페소에서 온 원로들을 맞이하고, 일행과 이야기해 보세요.', doneHint: '이제 바오로에게 가서 말을 거세요(깜빡이는 화살표).', doneLine: '원로들이 모두 도착했다. 바오로가 선창 끝에서 기다린다.', start: { map: 'mil', x: 1, y: 7, dir: 2 },
       maps: {
-        mil: { bg: 'harbor', place: '밀레토스 항구', rows: ["wwwwwwwwwwwwwwwwwwwwwwwwww", "wwwwwwwwbbbbwwwwwwwwwwwwww", "wwwwwwwwwwwwwwwwwwwwwwwwww", "....pppppppppppppppppp....", "....pppppppppppppppppp....", "....x.vv..x.....x....x....", "..........................", "..........................", "..........................", "hhhhhh..............hhhhhh", "hhhhhh...c...c...c..hhhhhh", "######..............######", ".............L............", "..Y....................T.."],
+        mil: { bg: 'harbor', place: '밀레토스 항구', rows: ["wwwwwwwwwwwwwwwwwwwwwwwwww", "wwwwwwwwbbbbwwwwbbwwwwwwww", "wwwwwwwwwwwwwwwwwwwwwwwwww", "::::pppppppppppppppppp::::", "::::pppppppppppppppppp::::", "....x.vv..x.....x..uux....", "..q.......................", "..........................", "...........j...j..........", "hhhhhh..............hhhhhh", "hhhhhh...c...c...c..hhhhhh", "######..............######", ".......n.....L.....n......", "..Y....................T.."],
           doors: [{ x: 13, y: 5, exit: true, back: [0, 1], wait: '바오로가 원로들을 기다리고 있어요. 먼저 원로들을 맞아 주세요.' }],
           people: [
             { id: 'paul', x: 13, y: 4, need: false, lines: [['paul', '{n}, 원로들이 오면 이리로 모시고 오시오. 다시 못 볼 사람들이오.']] },
