@@ -1237,10 +1237,14 @@ const STORY = {
     "verse": "christian"
    },
    {
+        "stage": "gather",
+    "bg": "city",
+    "voice": "jerusalem.christian",
+    "decoys": ["예루살렘에서", "바리사이라고"],
     "play": "sort",
     "title": "말씀 잇기",
     "cite": "사도 11,26",
-    "desc": "방금 들은 말씀을 조각 순서대로 눌러 이어 보세요.",
+    "desc": "안티오키아 교회에 사람들이 모여들어요. 말씀 조각을 순서대로 이을 때마다 한 사람씩 함께해요. 성경에 없는 가짜 조각도 섞여 있어요.",
     "words": [
      "이 안티오키아에서",
      "제자들이",
@@ -1647,10 +1651,14 @@ const STORY = {
     "verse": "forgive"
    },
    {
+        "stage": "bridge",
+    "bg": "harbor",
+    "voice": "split.forgive",
+    "decoys": ["잊지 마십시오.", "판단하십시오."],
     "play": "sort",
     "title": "말씀 잇기",
     "cite": "콜로 3,13",
-    "desc": "방금 들은 말씀을 조각 순서대로 눌러 이어 보세요.",
+    "desc": "갈라선 바오로와 마르코 사이에 다리를 놓아요. 말씀 조각을 이을 때마다 판자가 하나씩 놓여요. 가짜 조각을 조심하세요.",
     "words": [
      "주님께서",
      "여러분을",
@@ -2485,10 +2493,14 @@ const STORY = {
     "verse": "near"
    },
    {
+        "stage": "crowd",
+    "bg": "agora",
+    "voice": "athens.near",
+    "decoys": ["그분 밖에서", "잠들며"],
     "play": "sort",
     "title": "말씀 잇기",
     "cite": "사도 17,28",
-    "desc": "바오로가 아테네 사람들에게 한 말을 조각 순서대로 눌러 이어 보세요.",
+    "desc": "아레오파고스의 청중이 등을 돌리고 있어요. 바오로의 말을 순서대로 이으면 한 사람씩 돌아서서 귀를 기울여요.",
     "words": [
      "우리는",
      "그분 안에서",
@@ -3895,10 +3907,14 @@ const STORY = {
     "verse": "entrust"
    },
    {
+        "stage": "farewell",
+    "bg": "harbor",
+    "voice": "miletus.entrust",
+    "decoys": ["황제에게", "잊습니다."],
     "play": "sort",
     "title": "말씀 잇기",
     "cite": "사도 20,32",
-    "desc": "바오로가 떠나며 남긴 말을 조각 순서대로 눌러 이어 보세요.",
+    "desc": "밀레토스 항구, 배에 오를 바오로에게 원로들이 다가와요. 말씀 조각을 이을 때마다 한 사람씩 작별 인사를 해요.",
     "words": [
      "이제 나는",
      "하느님과",
@@ -5150,10 +5166,14 @@ const STORY = {
     "verse": "race"
    },
    {
+        "stage": "race",
+    "bg": "road",
+    "voice": "rome.race",
+    "decoys": ["포기했으며", "절반만"],
     "play": "sort",
     "title": "말씀 잇기",
     "cite": "2티모 4,7",
-    "desc": "바오로의 마지막 고백을 조각 순서대로 눌러 이어 보세요.",
+    "desc": "바오로의 마지막 고백으로 결승선까지 달려요. 조각을 하나 이을 때마다 한 걸음 앞으로. 틀려도 넘어졌다 다시 일어나요.",
     "words": [
      "나는",
      "훌륭히 싸웠고",
