@@ -52,7 +52,7 @@ function ambStart(kind) {
   AMB = { out, stop };
 }
 function ambFor(bg) { const k = AMB_OF[bg] || ''; if (k === ambKind && AMB) return; ambKind = k; ambStop(); ambStart(k); }
-function sndBtn() { const b = $('snd'); b.textContent = sndOn ? '소리 끄기' : '소리 켜기'; b.setAttribute('aria-pressed', sndOn ? 'true' : 'false'); }
+function sndBtn() { const b = $('snd'); b.textContent = sndOn ? '🔊' : '🔇'; b.setAttribute('aria-label', sndOn ? '소리 끄기' : '소리 켜기'); b.setAttribute('aria-pressed', sndOn ? 'true' : 'false'); }
 
 /* ---------- 그림: 사람 ---------- */
 const sc = $('scene'); const RES = 3; sc.width = 160 * RES; sc.height = 100 * RES; let g = sc.getContext('2d'); g.imageSmoothingEnabled = false;
