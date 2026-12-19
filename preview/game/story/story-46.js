@@ -55,22 +55,42 @@ const sc = $('scene'); const RES = 3; sc.width = 160 * RES; sc.height = 100 * RE
 const W = 192, H = 108;
 function px(c, x, y, w = 1, h = 1) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); }
 function shade(hex, k) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, gg = (n >> 8) & 255, b = n & 255; r = Math.max(0, Math.min(255, r * k)); gg = Math.max(0, Math.min(255, gg * k)); b = Math.max(0, Math.min(255, b * k)); return '#' + ((1 << 24) + (Math.round(r) << 16) + (Math.round(gg) << 8) + Math.round(b)).toString(16).slice(1); }
-function specOf(id) { if (id === 'me') return { robe: ME.robe || '#3f6f8a', skin: ME.skin || '#c98f63', hair: ME.hc || '#3a2a1a', beard: ME.g !== 'f' && !!ME.beard, fem: ME.g === 'f' }; return (CAST[id] && CAST[id].sp) || { robe: '#7a6a5a', skin: '#c98f63', hair: '#3a2a1a' }; }
+function specOf(id) { if (id === 'me') return { robe: ME.robe || '#3f6f8a', skin: ME.skin || '#c98f63', hair: ME.hc || '#3a2a1a', beard: ME.g !== 'f' && !!ME.beard, fem: ME.g === 'f', ai: ME.g === 'f' ? 'me_f' : 'me_m' }; return (CAST[id] && CAST[id].sp) || { robe: '#7a6a5a', skin: '#c98f63', hair: '#3a2a1a' }; }
 function nameOf(id) { if (id === 'me') return myName(); return (CAST[id] && CAST[id].n) || id; }
 let EMO = null;
 function emote(x, y) { if (!EMO || RM) return; const k = (performance.now() - EMO.t) / 1000; if (k > 1.6) return; const a = Math.min(1, k * 6) * Math.min(1, (1.6 - k) * 3), yy = Math.round(y - 32 - Math.min(1, k * 5) * 3); g.globalAlpha = a; g.fillStyle = '#140c08'; g.fillRect(x - 4, yy - 1, 9, 9); g.fillStyle = '#f4ecdd'; g.fillRect(x - 3, yy, 7, 7); g.fillRect(x - 1, yy + 7, 2, 2); g.fillStyle = EMO.ch === '!' ? '#c0392b' : '#2a2420';
   if (EMO.ch === '!') { g.fillRect(x, yy + 1, 1, 3); g.fillRect(x, yy + 5, 1, 1); } else if (EMO.ch === '?') { g.fillRect(x - 1, yy + 1, 3, 1); g.fillRect(x + 1, yy + 2, 1, 1); g.fillRect(x, yy + 3, 1, 1); g.fillRect(x, yy + 5, 1, 1); } else { g.fillRect(x - 2, yy + 4, 1, 1); g.fillRect(x, yy + 4, 1, 1); g.fillRect(x + 2, yy + 4, 1, 1); } g.globalAlpha = 1; }
 /* 사람 그리기: 도트를 한 번 그려 캐시에 두고, 어두운 외곽선·음영을 입혀 배경 위에서도 또렷하게 */
 const PCACHE = new Map();
-/* AI 도트 인물 (Retro Diffusion, 원래 해상도로 그림: 장면 3배 해상도에서 1:1) */
-const AISPR = {}; for (const k of ['paul']) { const w = new Image(), i = new Image(); w.src = '../spr/' + k + '_walk.png'; i.src = '../spr/' + k + '_idle.png'; AISPR[k] = { w, i }; }
+/* AI 도트 인물 (Retro Diffusion). 장면 3배 해상도에서 1:1로 그림.
+   고유 인물은 그대로, 체형 틀(t_*, me_*)은 초록 옷을 인물의 옷 색으로 다시 칠한다. */
+const AISPR = {}; const AIWALK = new Set(['ananias', 'aquila', 'barn', 'crip', 'demet', 'eutych', 'gaius', 'jailer', 'julius', 'luke', 'lydia', 'mark', 'me_f', 'me_m', 'paul', 'peter', 'priest', 'prisc', 'saul', 'silas', 'simeon', 't_beard', 't_boy', 't_cape', 't_cloth', 't_girl', 't_old', 't_soldier', 't_woman', 't_young', 'tim']);
+function aiLoad(k) { if (AISPR[k]) return AISPR[k]; const w = new Image(), i = new Image(); const A = AISPR[k] = { w, i, ok: 0, tint: {} }; let n = 0; const done = () => { if (++n < 2) return; if (A.bad) return; A.ok = 1; A.ai = aiAnchor(i, 0, 0, i.naturalWidth, i.naturalHeight); A.aw = A.noWalk ? A.ai : aiAnchor(w, 0, 0, 64, 96); }; w.onload = done; i.onload = done; w.onerror = () => { A.noWalk = 1; done(); }; i.onerror = () => { A.bad = 1; }; if (AIWALK.has(k)) w.src = '../spr/' + k + '_walk.png'; else { A.noWalk = 1; n++; } i.src = '../spr/' + k + '_idle.png'; return A; }
+function aiAnchor(im, sx, sy, sw, sh) { try { const c = document.createElement('canvas'); c.width = sw; c.height = sh; const q = c.getContext('2d'); q.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh); const d = q.getImageData(0, 0, sw, sh).data; let x0 = sw, x1 = 0, y0 = sh, y1 = 0; for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) if (d[(y * sw + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return { cx: Math.round((x0 + x1) / 2), fy: y1, top: y0 }; } catch (e) { return { cx: 32, fy: sh - 2, top: 0 }; } }
+function aiTint(A, im, hex) { /* 초록 계열 픽셀만 밝기를 유지한 채 hex 색으로 */
+  const key = (im === A.w ? 'w' : 'i') + hex; if (A.tint[key]) return A.tint[key];
+  const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const q = c.getContext('2d'); q.drawImage(im, 0, 0);
+  try { const id = q.getImageData(0, 0, c.width, c.height), d = id.data; const t = parseInt(hex.slice(1), 16), tr = t >> 16, tg = (t >> 8) & 255, tb = t & 255; const tl = (tr * .3 + tg * .59 + tb * .11) || 1;
+    for (let k = 0; k < d.length; k += 4) { if (d[k + 3] < 20) continue; const r = d[k], gg = d[k + 1], b = d[k + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); if (mx - mn < 22 || gg < r + 8 || gg < b) continue; let h = 0; const dd = mx - mn; if (mx === gg) h = 60 * ((b - r) / dd + 2); else if (mx === r) h = 60 * (((gg - b) / dd) % 6); else h = 60 * ((r - gg) / dd + 4); if (h < 0) h += 360; if (h < 65 || h > 175) continue;
+      const l = (r * .3 + gg * .59 + b * .11) / 150, f = Math.max(.25, Math.min(1.6, l)) * 150 / tl; d[k] = Math.min(255, tr * f); d[k + 1] = Math.min(255, tg * f); d[k + 2] = Math.min(255, tb * f); }
+    q.putImageData(id, 0, 0); } catch (e) {}
+  return (A.tint[key] = c); }
 function aiPerson(x, y, sp, pose, dir, step) {
-  const A = AISPR[sp.ai]; if (!A || !(pose === 'stand' || !pose || pose === 'back')) return false;
-  const walking = step >= 0, im = walking ? A.w : A.i; if (!im.complete || !im.naturalWidth) return false;
-  g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x - 5, y, 11, 1); g.fillRect(x - 4, y + 1, 9, 1);
-  g.save(); g.translate(x, y + 1); g.scale((dir < 0 ? -1 : 1) / RES, 1 / RES); g.imageSmoothingEnabled = false;
-  if (walking) { const fr = Math.floor(performance.now() / 115) % 8; g.drawImage(im, (fr % 4) * 64, Math.floor(fr / 4) * 96, 64, 96, -31, -82, 64, 96); }
-  else g.drawImage(im, -31, -62);
+  const A = aiLoad(sp.ai); if (!A.ok) return false;
+  let walking = step >= 0 && (pose === 'stand' || !pose || pose === 'back'); const bobW = walking && A.noWalk ? (step % 2) : 0; if (A.noWalk) walking = false;
+  let im = walking ? A.w : A.i; if (sp.ai.startsWith('t_') || sp.ai.startsWith('me_')) im = aiTint(A, im, sp.robe || '#7a6a5a');
+  const an = walking ? A.aw : A.ai, f = dir < 0 ? -1 : 1, iw = A.i.naturalWidth, ih = A.i.naturalHeight;
+  g.fillStyle = 'rgba(0,0,0,.28)'; if (pose !== 'lie') { g.fillRect(x - 5, y, 11, 1); g.fillRect(x - 4, y + 1, 9, 1); }
+  g.save(); g.translate(x, y + 1 - bobW); g.scale(f / RES, 1 / RES); g.imageSmoothingEnabled = false;
+  const H = an.fy - an.top, rc = sp.robe || '#7a6a5a', skin = sp.skin || '#c98f63';
+  if (walking) { const fr = Math.floor(performance.now() / 115) % 8; g.drawImage(im, (fr % 4) * 64, Math.floor(fr / 4) * 96, 64, 96, -an.cx, -an.fy, 64, 96); }
+  else if (pose === 'lie') { g.rotate(-Math.PI / 2); g.drawImage(im, 0, 0, iw, ih, -(an.cx - 13), -Math.round((an.top + an.fy) / 2), iw, ih); g.restore(); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x - 11, y, 22, 1); return true; }
+  else if (pose === 'sit' || pose === 'kneel') { const cut = an.top + Math.round(H * .58), low = an.fy - cut, sq = Math.round(low * .38); g.drawImage(im, 0, 0, iw, cut, -an.cx, -(cut - an.top) - sq - an.top, iw, cut); g.drawImage(im, 0, cut, iw, low + 1, -an.cx, -sq - 1, iw, sq + 1); }
+  else { g.drawImage(im, 0, 0, iw, ih, -an.cx, -an.fy, iw, ih);
+    const sh = -H * .68, top = -H; const arm = (x0, y0, x1, y1) => { g.strokeStyle = '#1a120c'; g.lineWidth = 6; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = rc; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.fillStyle = '#1a120c'; g.fillRect(x1 - 3, y1 - 3, 6, 6); g.fillStyle = skin; g.fillRect(x1 - 2, y1 - 2, 4, 4); };
+    if (pose === 'arms') { arm(-6, sh, -10, top - 2); arm(6, sh, 11, top - 3); }
+    else if (pose === 'point') arm(4, sh + 2, 20, sh + 4);
+    else if (pose === 'bound') { g.fillStyle = '#1a120c'; g.fillRect(-11, sh + 6, 22, 5); g.fillStyle = '#a8a8a0'; g.fillRect(-10, sh + 7, 20, 3); } }
   g.restore(); return true;
 }
 function person(x, y, sp, pose = 'stand', dir = 1, bob = 0, step = -1) {

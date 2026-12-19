@@ -7798,3 +7798,12 @@ const CTX = {
 
 /* AI 도트 인물 연결 */
 CAST.paul.sp.ai = 'paul';
+
+/* 모든 인물을 AI 도트 그림에 연결: 고유 그림이 있으면 그것, 없으면 체형 틀 (옷 색은 게임에서 다시 칠함) */
+(() => {
+  const UNIQUE = ['paul', 'barn', 'saul', 'luke', 'silas', 'crip', 'priest', 'julius', 'mark', 'prisc', 'aquila', 'tim', 'lydia', 'peter', 'ananias', 'gaius', 'simeon', 'eutych', 'jailer', 'demet'];
+  const KIDS = ['boy', 'kid', 'kid2', 'kid3', 'shepboy', 'saulboy'];
+  const light = (h) => { if (!h) return false; const n = parseInt(h.slice(1), 16); return ((n >> 16) + ((n >> 8) & 255) + (n & 255)) / 3 > 140; };
+  for (const [k, v] of Object.entries(CAST)) { if (k === 'voice' || !v.sp) continue; const sp = v.sp;
+    sp.ai = UNIQUE.includes(k) ? k : k === 'kid4' ? 't_girl' : KIDS.includes(k) ? 't_boy' : sp.helm ? 't_soldier' : sp.fem ? 't_woman' : sp.cape ? 't_cape' : sp.cloth ? 't_cloth' : (sp.beard && light(sp.hair)) ? 't_old' : sp.beard ? 't_beard' : 't_young'; }
+})();
