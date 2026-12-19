@@ -62,14 +62,14 @@ function emote(x, y) { if (!EMO || RM) return; const k = (performance.now() - EM
   if (EMO.ch === '!') { g.fillRect(x, yy + 1, 1, 3); g.fillRect(x, yy + 5, 1, 1); } else if (EMO.ch === '?') { g.fillRect(x - 1, yy + 1, 3, 1); g.fillRect(x + 1, yy + 2, 1, 1); g.fillRect(x, yy + 3, 1, 1); g.fillRect(x, yy + 5, 1, 1); } else { g.fillRect(x - 2, yy + 4, 1, 1); g.fillRect(x, yy + 4, 1, 1); g.fillRect(x + 2, yy + 4, 1, 1); } g.globalAlpha = 1; }
 /* 사람 그리기: 도트를 한 번 그려 캐시에 두고, 어두운 외곽선·음영을 입혀 배경 위에서도 또렷하게 */
 const PCACHE = new Map();
-function person(x, y, sp, pose = 'stand', dir = 1, bob = 0) {
+function person(x, y, sp, pose = 'stand', dir = 1, bob = 0, step = -1) {
   x = Math.round(x); y = Math.round(y);
-  const key = JSON.stringify(sp) + '|' + pose + '|' + dir + '|' + bob;
+  const key = JSON.stringify(sp) + '|' + pose + '|' + dir + '|' + bob + '|' + step;
   let spr = PCACHE.get(key);
   if (!spr) {
     const W0 = 34, H0 = 38, ax = 17, ay = 34;
     const a = document.createElement('canvas'); a.width = W0; a.height = H0; const ac = a.getContext('2d');
-    const keep = g; g = ac; try { personRaw(ax, ay, sp, pose, dir, bob, true); } finally { g = keep; }
+    const keep = g; g = ac; try { personRaw(ax, ay, sp, pose, dir, bob, true, step); } finally { g = keep; }
     /* 음영: 몸 오른쪽(빛 반대편)을 살짝 어둡게 */
     ac.globalCompositeOperation = 'source-atop'; ac.fillStyle = 'rgba(20,10,0,.16)'; ac.fillRect(ax + (dir > 0 ? -1 : 1) * 0 + 1, 0, W0, H0); ac.fillStyle = 'rgba(255,240,210,.10)'; ac.fillRect(0, 0, ax - 2, H0); ac.globalCompositeOperation = 'source-over';
     const sil = document.createElement('canvas'); sil.width = W0; sil.height = H0; const sc2 = sil.getContext('2d'); sc2.drawImage(a, 0, 0); sc2.globalCompositeOperation = 'source-in'; sc2.fillStyle = '#140c08'; sc2.fillRect(0, 0, W0, H0);
@@ -81,33 +81,53 @@ function person(x, y, sp, pose = 'stand', dir = 1, bob = 0) {
   g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x - 5, y, 11, 1); g.fillRect(x - 4, y + 1, 9, 1);
   g.drawImage(spr.c, x - spr.ax, y - spr.ay);
 }
-function personRaw(x, y, sp, pose = 'stand', dir = 1, bob = 0, noShadow) {
-  const robe = sp.robe, dk = shade(robe, .72), skin = sp.skin || '#c98f63', hair = sp.hair || '#3a2a1a';
-  x = Math.round(x); y = Math.round(y) - bob;
-  if (!noShadow) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x - 5, y, 10, 1); }
-  if (pose === 'lie') { px(dk, x - 9, y - 4, 14, 4); px(robe, x - 9, y - 5, 14, 2); px(skin, x + 5, y - 6, 5, 5); px(hair, x + 6, y - 7, 4, 2); if (sp.beard) px(sp.beardC || hair, x + 5, y - 2, 2, 2); return; }
-  const kneel = pose === 'kneel' || pose === 'sit', h = kneel ? 6 : 0;
-  // 옷
-  px(dk, x - 4, y - 9 + h, 8, 9 - h); px(robe, x - 4, y - 15 + h, 8, 7); px(robe, x - 5, y - 8 + h, 10, 2);
-  if (pose !== 'lie') { px(shade(robe, 1.22), x - 4, y - 15 + h, 1, 7); px(shade(robe, 1.3), x - 5, y - 2, 10, 1); px(shade(robe, .6), x - 1 + (dir > 0 ? 0 : 1), y - 14 + h, 1, 5); }
-  if (sp.belt) px(sp.belt, x - 4, y - 9 + h, 8, 1);
-  if (sp.cape) { px(sp.cape, x - 5, y - 15 + h, 2, 9); }
+function personRaw(x, y, sp, pose = 'stand', dir = 1, bob = 0, noShadow, step = -1) {
+  const robe = sp.robe, dk = shade(robe, .72), lt = shade(robe, 1.22), skin = sp.skin || '#c98f63', skd = shade(skin, .8), hair = sp.hair || '#3a2a1a', sand = '#4a3220';
+  const walking = step >= 0 && (pose === 'stand' || pose === 'back' || !pose), up = walking && (step === 1 || step === 3) ? 1 : 0;
+  x = Math.round(x); y = Math.round(y) - bob - up;
+  if (!noShadow) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x - 5, y + up, 10, 1); }
+  if (pose === 'lie') { px(dk, x - 9, y - 4, 14, 4); px(robe, x - 9, y - 5, 14, 2); px(lt, x - 9, y - 5, 14, 1); px(skin, x + 5, y - 6, 5, 5); px(skd, x + 5, y - 2, 5, 1); px(hair, x + 6, y - 7, 4, 2); if (sp.beard) px(sp.beardC || hair, x + 5, y - 2, 2, 2); px(sand, x - 11, y - 3, 2, 2); return; }
+  const kneel = pose === 'kneel' || pose === 'sit', h = kneel ? 6 : 0, f = dir > 0 ? 1 : -1;
+  // 다리와 발: 걸을 때 4단계 (앞발·모음·뒷발·모음)
+  if (!kneel) {
+    const sw = walking ? [3, 0, -3, 0][step] : 0, lg = shade(robe, .45);
+    const fx1 = x - 2 + sw * f, fx2 = x + 1 - sw * f;
+    px(lg, Math.min(fx1, x - 2), y - 3 + up, Math.abs(fx1 - (x - 2)) + 1, 1); px(lg, Math.min(fx2, x + 1), y - 3 + up, Math.abs(fx2 - (x + 1)) + 1, 1);
+    px(skd, fx1, y - 2 + up, 1, 1); px(skd, fx2, y - 2 + up, 1, 1);
+    px(sand, fx1 - (f > 0 ? 0 : 1), y - 1 + up, 2, 1); px(sand, fx2 - (f > 0 ? 0 : 1), y - 1 + up, 2, 1); px(sand, fx1 + (f > 0 ? 2 : -2), y - 1 + up, 1, 1); px(sand, fx2 + (f > 0 ? 2 : -2), y - 1 + up, 1, 1);
+  } else { px(sand, x - 5 * f - (f > 0 ? 1 : 0), y - 2, 3, 2); }
+  // 옷 (아래 자락은 걸음에 따라 살짝 벌어짐)
+  const flare = walking && (step === 0 || step === 2) ? 1 : 0;
+  px(dk, x - 4 - flare, y - 9 + h, 8 + flare * 2, kneel ? 9 : 6); px(robe, x - 3, y - 15 + h, 6, 1); px(robe, x - 4, y - 14 + h, 8, 6); px(robe, x - 5 - flare, y - 8 + h, 10 + flare * 2, 2);
+  px(lt, x - 4, y - 14 + h, 1, 6); px(shade(robe, 1.3), x - 5 - flare, y - 4 + (kneel ? 2 : 0), 10 + flare * 2, 1); px(shade(robe, .6), x - 1 + (f > 0 ? 0 : 1), y - 14 + h, 1, 5);
+  px(shade(robe, .55), x - 4 - flare, y - 3 + (kneel ? 2 : 0), 8 + flare * 2, 1);
+  if (sp.belt) { px(sp.belt, x - 4, y - 9 + h, 8, 1); px(shade(sp.belt, 1.25), x - 4 + (f > 0 ? 5 : 1), y - 9 + h, 2, 1); }
+  if (sp.cape) { px(sp.cape, x - 5 * f - (f > 0 ? 0 : 1), y - 15 + h, 2, 10); px(shade(sp.cape, .75), x - 5 * f - (f > 0 ? 0 : 1), y - 7 + h, 2, 2); }
+  // 목
+  px(skd, x - 1, y - 16 + h, 3, 1);
   // 팔
-  if (pose === 'arms') { px(robe, x - 7, y - 19 + h, 2, 6); px(robe, x + 5, y - 19 + h, 2, 6); px(skin, x - 7, y - 21 + h, 2, 2); px(skin, x + 5, y - 21 + h, 2, 2); }
-  else if (pose === 'pray') { px(robe, x - 2 * dir, y - 13 + h, 3, 3); px(skin, x + 1 * dir, y - 15 + h, 2, 2); }
-  else if (pose === 'bound') { px(dk, x - 5, y - 13 + h, 10, 3); px('#8a8a8a', x - 5, y - 12 + h, 10, 1); }
-  else if (pose === 'point') { px(robe, x + 4 * dir - (dir < 0 ? 3 : 0), y - 14 + h, 4, 2); px(skin, x + (dir > 0 ? 8 : -9), y - 14 + h, 2, 2); }
-  else { px(dk, x - 5, y - 14 + h, 1, 6); px(dk, x + 4, y - 14 + h, 1, 6); px(skin, x - 5, y - 8 + h, 1, 1); px(skin, x + 4, y - 8 + h, 1, 1); }
-  // 머리
-  const hy = y - 21 + h; px(skin, x - 3, hy, 6, 6);
-  if (sp.helm) { px(sp.helm, x - 3, hy - 1, 6, 3); px(sp.crest || '#a8423a', x - 1, hy - 3, 2, 2); }
-  else if (sp.fem) { px(sp.veil || hair, x - 4, hy - 1, 8, 3); px(sp.veil || hair, x - 4, hy + 1, 2, 7); px(sp.veil || hair, x + 2, hy + 1, 2, 7); }
-  else if (sp.cloth) { px(sp.cloth, x - 4, hy - 1, 8, 3); px(sp.cloth, x - 4, hy + 1, 1, 5); px(sp.cloth, x + 3, hy + 1, 1, 5); }
-  else if (sp.bald) { px(hair, x - 3, hy + 1, 1, 2); px(hair, x + 2, hy + 1, 1, 2); }
-  else px(hair, x - 3, hy - 1, 6, 2);
-  if (sp.beard) px(sp.beardC || hair, x - 3, hy + 4, 6, 2);
+  if (pose === 'arms') { px(robe, x - 7, y - 19 + h, 2, 6); px(robe, x + 5, y - 19 + h, 2, 6); px(lt, x - 7, y - 19 + h, 1, 6); px(skin, x - 7, y - 21 + h, 2, 2); px(skin, x + 5, y - 21 + h, 2, 2); }
+  else if (pose === 'pray') { px(robe, x - 2 * dir, y - 13 + h, 3, 3); px(skin, x + 1 * dir, y - 15 + h, 2, 2); px(skd, x + 1 * dir, y - 14 + h, 2, 1); }
+  else if (pose === 'bound') { px(dk, x - 5, y - 13 + h, 10, 3); px('#8a8a8a', x - 5, y - 12 + h, 10, 1); px('#b0b0b0', x - 2, y - 12 + h, 2, 1); }
+  else if (pose === 'point') { px(dk, x - 5 * f - (f > 0 ? 0 : 0), y - 14 + h, 1, 6); px(robe, x + 4 * dir - (dir < 0 ? 3 : 0), y - 14 + h, 4, 2); px(skin, x + (dir > 0 ? 8 : -9), y - 14 + h, 2, 2); }
+  else {
+    const as = walking ? [2, 0, -2, 0][step] : 0; // 팔 흔들기 (다리와 반대)
+    const ax1 = x - 5, ax2 = x + 4;
+    px(dk, ax1 - as * f * (f > 0 ? 1 : 0), y - 14 + h, 1, 6); px(dk, ax2 + as * f * (f < 0 ? 1 : 0), y - 14 + h, 1, 6);
+    px(robe, ax1 + (f > 0 ? -as : 0), y - 14 + h, 1, 2); px(robe, ax2 + (f < 0 ? as : 0), y - 14 + h, 1, 2);
+    px(skin, ax1 - (f > 0 ? as : 0), y - 8 + h - Math.abs(as), 1, 2); px(skin, ax2 + (f < 0 ? as : 0), y - 8 + h - Math.abs(as), 1, 2);
+  }
+  // 머리: 턱 그림자·코·눈
+  const hy = y - 22 + h; px(skin, x - 2, hy, 4, 1); px(skin, x - 3, hy + 1, 6, 4); px(skin, x - 2, hy + 5, 4, 1); px(skd, x - 2, hy + 5, 4, 1); px(skd, x - 3 + (f > 0 ? 0 : 5), hy + 1, 1, 4);
+  if (pose !== 'back') px(skin, x + (f > 0 ? 3 : -4), hy + 3, 1, 1);
+  if (sp.helm) { px(sp.helm, x - 3, hy - 1, 6, 3); px(shade(sp.helm, 1.25), x - 3, hy - 1, 6, 1); px(sp.crest || '#a8423a', x - 1, hy - 3, 2, 2); px(sp.helm, x + (f > 0 ? -3 : 2), hy + 1, 1, 3); }
+  else if (sp.fem) { const v = sp.veil || hair; px(v, x - 4, hy - 1, 8, 3); px(shade(v, 1.2), x - 3, hy - 1, 6, 1); px(v, x - 4, hy + 1, 2, 7); px(v, x + 2, hy + 1, 2, 7); px(shade(v, .75), x - 4, hy + 6, 2, 2); }
+  else if (sp.cloth) { px(sp.cloth, x - 4, hy - 1, 8, 3); px(shade(sp.cloth, 1.15), x - 3, hy - 1, 6, 1); px(sp.cloth, x - 4, hy + 1, 1, 5); px(sp.cloth, x + 3, hy + 1, 1, 5); px(shade(sp.cloth, .8), x + (f > 0 ? -4 : 3), hy + 2, 1, 5); }
+  else if (sp.bald) { px(hair, x - 3, hy + 1, 1, 2); px(hair, x + 2, hy + 1, 1, 2); px(shade(skin, 1.15), x - 1, hy, 2, 1); }
+  else { px(hair, x - 3, hy - 1, 6, 2); px(hair, x + (f > 0 ? -3 : 2), hy + 1, 1, 2); px(shade(hair, 1.3), x - 2, hy - 1, 2, 1); }
+  if (sp.beard) { const bc = sp.beardC || hair; px(bc, x - 3, hy + 4, 1, 1); px(bc, x + 2, hy + 4, 1, 1); px(bc, x - 2, hy + 5, 4, 1); px(bc, x - 1, hy + 6, 2, 1); }
   if (pose === 'back') { if (!sp.helm && !sp.fem && !sp.cloth) px(hair, x - 3, hy, 6, sp.bald ? 3 : 5); else px(sp.helm || sp.veil || sp.cloth || hair, x - 3, hy, 6, 5); return; }
-  px('#1a1410', x + (dir > 0 ? 1 : -2), hy + 2, 1, 1);
+  px('#1a1410', x + (f > 0 ? 1 : -2), hy + 2, 1, 1); px(shade(hair, .9), x + (f > 0 ? 1 : -2), hy + 1, 1, 1);
 }
 
 
@@ -316,8 +336,8 @@ function drawFrame() {
   if (cur.props && !WK) drawProps(tt);
   const order = WK ? [] : cur.cast.slice().sort((a, b) => (a.y || 0) - (b.y || 0));
   const now = performance.now();
-  for (const c of order) { let x = c.x, walk = 0; if (c.x0 !== undefined && !RM) { const k = Math.min(1, Math.max(0, (now - c.t0) / (c.dur || 500))); x = c.x0 + (c.tx - c.x0) * (1 - Math.pow(1 - k, 2)); if (k < 1) walk = Math.floor(now / 120) % 2; else c.x0 = undefined; }
-    const bob = speaking === c.id && !RM ? (Math.floor(tt * 4) % 2) : walk; if (speaking === c.id) { const gy = (c.y || 96) + 1, gl = g.createRadialGradient(x, gy, 1, x, gy, 12); gl.addColorStop(0, 'rgba(255,226,168,.45)'); gl.addColorStop(1, 'rgba(255,226,168,0)'); g.fillStyle = gl; g.fillRect(x - 12, gy - 6, 24, 10); } person(x, c.y || 96, specOf(c.id), c.pose, c.dir, bob); if (EMO && EMO.id === c.id) emote(x, (c.y || 96) + (c.pose === 'sit' || c.pose === 'kneel' ? 6 : c.pose === 'lie' ? 16 : 0)); }
+  for (const c of order) { let x = c.x, walk = 0, step = -1, wdir = c.dir; if (c.x0 !== undefined && !RM) { const k = Math.min(1, Math.max(0, (now - c.t0) / (c.dur || 500))); x = c.x0 + (c.tx - c.x0) * (c.dur > 1500 ? k : 1 - Math.pow(1 - k, 2)); if (k < 1 && Math.abs(c.tx - c.x0) > 2) { step = Math.floor(now / 130) % 4; wdir = c.tx > c.x0 ? 1 : -1; } else if (k >= 1) c.x0 = undefined; }
+    const bob = speaking === c.id && !RM && step < 0 ? (Math.floor(tt * 4) % 2) : 0; if (speaking === c.id) { const gy = (c.y || 96) + 1, gl = g.createRadialGradient(x, gy, 1, x, gy, 12); gl.addColorStop(0, 'rgba(255,226,168,.45)'); gl.addColorStop(1, 'rgba(255,226,168,0)'); g.fillStyle = gl; g.fillRect(x - 12, gy - 6, 24, 10); } person(x, c.y || 96, specOf(c.id), c.pose, step >= 0 ? wdir : c.dir, bob, (c.pose || 'stand') === 'stand' ? step : -1); if (EMO && EMO.id === c.id) emote(x, (c.y || 96) + (c.pose === 'sit' || c.pose === 'kneel' ? 6 : c.pose === 'lie' ? 16 : 0)); }
   if (WK) { g.restore(); g.save(); g.translate(-16, -6); }
   effect(cur.fx, tt);
   if (cur.t === 'night' && cur.bg !== 'prison') { g.fillStyle = 'rgba(10,20,50,.22)'; g.fillRect(0, 0, W, H); }
@@ -830,7 +850,7 @@ function walkDraw(tt) {
   const now = performance.now();
   const list = WK.people.map((p) => ({ p, y: 96 })).concat([{ me: 1, y: 97 }]);
   for (const o of list) {
-    if (o.me) { const m = WK.me; person(m.x, 97, specOf('me'), 'stand', m.dir, m.moving ? Math.floor(now / 110) % 2 : 0); continue; }
+    if (o.me) { const m = WK.me; person(m.x, 97, specOf('me'), 'stand', m.dir, 0, m.moving ? Math.floor(now / 120) % 4 : -1); continue; }
     const p = o.p;
     if (p.obj) (OBJ[p.obj] || OBJ.sign)(p.x, 96, tt); else person(p.x, 96, specOf(p.id), p.pose || 'stand', p.dir || (WK.me.x < p.x ? -1 : 1), speaking === p.id && !RM ? Math.floor(tt * 4) % 2 : 0);
     const near = WK.near === p;
@@ -1011,7 +1031,7 @@ function twDraw(tt) {
   for (let y = y0; y < y1; y++) {
     for (let x = x0; x < x1; x++) { const c = R[y][x]; if (OVER.has(c)) twDrawTile(c, x, y, tt, P); }
     for (const e of ents) { if (Math.round(e.y) !== y) continue;
-      if (e.me) { const me = TW.me; const dir = me.dir === 1 ? -1 : me.dir === 2 ? 1 : (TW.lastH || 1); if (me.dir === 1 || me.dir === 2) TW.lastH = dir; person(me.px * TS + 5, me.py * TS + 10, specOf('me'), me.dir === 3 ? 'back' : 'stand', dir, me.moving ? Math.floor(performance.now() / 110) % 2 : 0); continue; }
+      if (e.me) { const me = TW.me; const dir = me.dir === 1 ? -1 : me.dir === 2 ? 1 : (TW.lastH || 1); if (me.dir === 1 || me.dir === 2) TW.lastH = dir; person(me.px * TS + 5, me.py * TS + 10, specOf('me'), me.dir === 3 ? 'back' : 'stand', dir, 0, me.moving ? Math.floor(performance.now() / 120) % 4 : -1); continue; }
       const p = e.p; if (p.obj) continue; person(p.x * TS + 5, p.y * TS + 10, specOf(p.id), p.pose || 'stand', p.face || p.dir || -1, speaking === p.id && !RM ? Math.floor(tt * 4) % 2 : 0);
       if (!p.done && p.need !== false) { const by = p.y * TS - 22 + Math.round(Math.sin(tt * 4 + p.x) * 1.5); px('#1f2a30', p.x * TS + 2, by - 1, 7, 9); px('#ffe2a8', p.x * TS + 3, by, 5, 7); px('#1f2a30', p.x * TS + 5, by + 1, 1, 3); px('#1f2a30', p.x * TS + 5, by + 5, 1, 1); }
     }
@@ -1226,6 +1246,8 @@ function ending() {
 }
 window.__playStep = (p) => play(p);
 window.__dbg = () => { const t = twNextTarget(); return { t: t && (t.id || t), pth: t && (twBFS(t.x, t.y, !t.exit) || 'null').length, hold: TW.hold, path: TW.path }; };
+window.__sheet = (ids, cv) => { const q2 = cv.getContext('2d'); q2.imageSmoothingEnabled = false; const keep = g; g = q2; try { ids.forEach((id, r) => { [['stand', 1, -1], ['stand', 1, 0], ['stand', 1, 1], ['stand', 1, 2], ['stand', 1, 3], ['stand', -1, 0], ['stand', -1, 2], ['arms', 1, -1], ['kneel', 1, -1], ['pray', -1, -1]].forEach(([po, d, st], c) => person(14 + c * 28, 30 + r * 34, specOf(id), po, d, 0, st)); }); } finally { g = keep; } };
+window.__sheetOne = (ids, cv, st) => { const keep = g; g = cv.getContext('2d'); try { ids.forEach((id, i) => person(46 + i * 30, 54, specOf(id), 'stand', 1, 0, st)); } finally { g = keep; } };
 window.__story = { play: (p) => play(p), get town() { return TW; }, ttalk: (p) => twTalk(p), tgo: (x, y, map) => { if (map) TW.cur = map; TW.me.x = TW.me.tx = x; TW.me.y = TW.me.ty = y; TW.me.moving = false; twArrive(); }, scene: (s) => setScene(s), advance, get typing() { return typing; }, S, C, get walk() { return WK; }, talk: (p) => talkTo(p), exit: () => { if (WK) { WK.people.forEach((p) => p.done = true); WK.me.x = WK.w - 8; } } };
 $('snd').onclick = (e) => { e.stopPropagation(); sndOn = !sndOn; put(SND_K, sndOn ? 'on' : 'off'); sndBtn(); if (sndOn) { ambKind = ''; ambFor(cur.bg); } else ambStop(); };
 sndBtn();
