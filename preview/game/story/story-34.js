@@ -394,14 +394,16 @@ function play(p) {
       let map = null, ab = null, actx = null, gain = null, srcN = null, T0 = 0, lat = 0, diff = 'normal', notes = [], N = 0;
       let combo = 0, best = 0, pf = 0, gd = 0, ms = 0, score = 0, light = 0, playing = false, ended = false; const hfx = [0, 0, 0];
       const now = () => (actx ? actx.currentTime - T0 - lat : -9);
+      const bgI = p.bg ? (() => { const im = new Image(); im.src = '../bg/' + p.bg + '.png'; return im; })() : null, PRISON = !p.bg || p.bg === 'prison';
       const scene = (t, dt) => {
         P('#0b0d12', 0, 0, W, H);
-        for (let y = 0; y < H; y += 8) for (let x = ((y / 8) % 2) * 9 - 9; x < W; x += 18) P('#151922', x, y, 17, 7);
+        if (bgI && bgI.complete && bgI.naturalWidth) { const dw = H * bgI.naturalWidth / bgI.naturalHeight; q.drawImage(bgI, (W - dw) / 2 + Math.sin(t * .2) * 6, 0, dw, H); P(`rgba(6,10,16,${.62 - light * .3})`, 0, 0, W, H); }
+        else for (let y = 0; y < H; y += 8) for (let x = ((y / 8) % 2) * 9 - 9; x < W; x += 18) P('#151922', x, y, 17, 7);
         const gr = q.createRadialGradient(W / 2, H - 20, 4, W / 2, H - 20, 30 + light * 170); gr.addColorStop(0, `rgba(255,220,140,${.12 + light * .5})`); gr.addColorStop(1, 'rgba(255,220,140,0)'); q.fillStyle = gr; q.fillRect(0, 0, W, H);
         // 쇠사슬: 빛이 차오르면 풀린다
-        for (const cx of [6, W - 10]) for (let k = 0; k < 9; k++) { const sx = light > .85 ? cx + (cx < 50 ? -1 : 1) * k * 1.5 : cx + Math.sin(t * 3 + k) * .6; P(k % 2 ? '#6a6a72' : '#8a8a92', sx, 10 + k * 7, 4, 5); }
+        if (PRISON) for (const cx of [6, W - 10]) for (let k = 0; k < 9; k++) { const sx = light > .85 ? cx + (cx < 50 ? -1 : 1) * k * 1.5 : cx + Math.sin(t * 3 + k) * .6; P(k % 2 ? '#6a6a72' : '#8a8a92', sx, 10 + k * 7, 4, 5); }
         for (let l = 0; l < 3; l++) { const x = 18 + l * 50; P('rgba(244,236,221,.05)', x, 0, 44, H); if (hfx[l] > 0) { P(`rgba(255,226,168,${hfx[l] * .35})`, x, 0, 44, H); hfx[l] = Math.max(0, hfx[l] - dt * 3); } P('#e2b65c', x + 2, HIT, 40, 2); P('rgba(226,182,92,.22)', x + 2, HIT - 4, 40, 10); }
-        const bob = Math.floor(t * 2.3) % 2; for (const [x, c] of [[W / 2 - 16, '#8a5a3a'], [W / 2 + 12, '#6a4a6a']]) { P(c, x - 4, H - 22 - bob, 9, 14); P('#d8a07a', x - 3, H - 29 - bob, 7, 7); P('#3a2a1a', x - 3, H - 25 - bob, 7, 2); P('#77777f', x - 6, H - 8, 12, 2); }
+        const bob = Math.floor(t * 2.3) % 2; if (PRISON) for (const [x, c] of [[W / 2 - 16, '#8a5a3a'], [W / 2 + 12, '#6a4a6a']]) { P(c, x - 4, H - 22 - bob, 9, 14); P('#d8a07a', x - 3, H - 29 - bob, 7, 7); P('#3a2a1a', x - 3, H - 25 - bob, 7, 2); P('#77777f', x - 6, H - 8, 12, 2); }
         if (light > .45) for (let i = 0; i < 4; i++) { const yy = H - 40 - ((t * 18 + i * 14) % 60); P('#ffe2a8', W / 2 + Math.sin(t * 2 + i * 1.7) * 26, yy, 2, 3); P('#ffe2a8', W / 2 + Math.sin(t * 2 + i * 1.7) * 26 + 2, yy - 3, 1, 3); }
       };
       const drawNote = (x, y, gold) => { const c = gold ? '#ffe2a8' : '#f4ecdd'; P('rgba(255,226,168,.25)', x - 9, y - 6, 18, 12); P(c, x - 6, y - 3, 10, 7); P(c, x - 7, y - 2, 12, 5); P(c, x + 3, y - 14, 2, 12); P(c, x + 5, y - 14, 4, 2); P('#c9a14e', x - 6, y + 3, 10, 1); };
@@ -426,7 +428,8 @@ function play(p) {
         if (window.PaulMusic) PaulMusic.mute(false);
         const acc = N ? (pf + gd * .6) / N : 0, stars = acc >= .9 ? 3 : acc >= .6 ? 2 : 1;
         const R = rec(); R[p.song] = R[p.song] || {}; const old = R[p.song][diff]; const nb = !old || acc > old.acc; if (nb) { R[p.song][diff] = { acc, stars, score, combo: best }; try { localStorage.setItem(RK, JSON.stringify(R)); } catch (e) {} }
-        const msg = (acc >= .9 ? '한밤의 감옥이 노래로 가득 찼어요. 다른 수인들이 숨죽여 듣고 있어요.' : acc >= .5 ? '떨렸지만 끝까지 불렀어요. 그 노래를 누군가 듣고 있었어요.' : '목소리가 자꾸 끊겼어요. 그래도 실라스가 곁에서 계속 불러요.') + `\n정확도 ${Math.round(acc * 100)}% · 최고 콤보 ${best} · 완벽 ${pf} · 좋아요 ${gd} · 놓침 ${ms}${nb ? ' · 새 기록!' : ''}`;
+        const MS = p.msgs || ['한밤의 감옥이 노래로 가득 찼어요. 다른 수인들이 숨죽여 듣고 있어요.', '떨렸지만 끝까지 불렀어요. 그 노래를 누군가 듣고 있었어요.', '목소리가 자꾸 끊겼어요. 그래도 실라스가 곁에서 계속 불러요.'];
+        const msg = (acc >= .9 ? MS[0] : acc >= .5 ? MS[1] : MS[2]) + `\n정확도 ${Math.round(acc * 100)}% · 최고 콤보 ${best} · 완벽 ${pf} · 좋아요 ${gd} · 놓침 ${ms}${nb ? ' · 새 기록!' : ''}`;
         finish(acc, acc >= .5, msg);
       };
       const go = async (k) => {
@@ -893,7 +896,7 @@ sndBtn();
 const wake = () => { const a = ac(); if (a && a.state === 'suspended') a.resume(); if (sndOn && !AMB) { ambKind = ''; ambFor(cur.bg); } };
 document.addEventListener('pointerdown', wake); document.addEventListener('keydown', wake);
 document.addEventListener('visibilitychange', () => { const a = AC; if (!a) return; if (document.hidden) a.suspend(); else a.resume(); });
-draw(); if (Q.get('try') === 'rhythm') { const stp = SEQ.find((x) => x && x.play === 'rhythm'); setScene({ bg: 'prison', t: 'night', cast: [] }); (function again() { play(stp).then(() => again()); })(); } else run();
+draw(); if (Q.get('try') === 'rhythm') { const stp = SEQ.find((x) => x && x.song); setScene({ bg: stp && stp.bg ? stp.bg : 'prison', t: 'night', cast: [] }); (function again() { play(stp).then(() => again()); })(); } else run();
 /* ---------- 장면별 배경음악: 마을 = 시장 음악, 필리피 감옥 = 한밤의 찬미가, 바다 = 바닷길, 소동·폭풍 = 긴장, 로마 끝 = 엔딩 ---------- */
 if (window.PaulMusic) { const PM = window.PaulMusic; window.__musicVol = .22; PM.volume(.22);
   setInterval(() => { PM.mute(!sndOn);
