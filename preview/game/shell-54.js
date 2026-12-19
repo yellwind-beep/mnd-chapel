@@ -76,8 +76,8 @@ function home() {
   $('prog').innerHTML = `<span>${doneN}/${N}장</span><div class="bar"><i style="width:${Math.round(doneN / N * 100)}%"></i></div>`;
   const ST = get('paul-stars', {}); const PLAYK = (ep) => (typeof STORY !== 'undefined' && STORY[ep]) ? new Set(STORY[ep].seq.filter((x) => x && x.play).map((x) => x.play)) : null;
   const starN = Object.entries(ST).reduce((a, [ep, e]) => { const ok = PLAYK(ep); return a + Object.entries(e || {}).reduce((x, [k, y]) => x + ((!ok || ok.has(k)) ? Math.min(3, +y || 0) : 0), 0); }, 0);
-  const sp = $('stamps'); sp.innerHTML = ''; const sh = el('div', 'sth'); sh.append(el('b', '', '순례 도장'), el('span', '', `${doneN}/${N}` + (starN ? ` · 놀이 별 ★ ${starN}` : ''))); sp.appendChild(sh);
-  const sg = el('div', 'stg'); CH.forEach((c, i) => { const d = el('div', 'stp' + (P.done[c.ep] ? ' on' : '')); const im = el('img'); im.src = iconOf(c.ep); im.alt = ''; d.append(im, el('small', '', String(i + 1))); d.title = `${i + 1}장 ${c.name}` + (P.done[c.ep] ? ' · 도장 받음' : ''); sg.appendChild(d); }); sp.appendChild(sg);
+  const sp = $('stamps'); sp.innerHTML = ''; const sh = el('div', 'sth'); sh.append(el('b', '', '여정 배지 ›'), el('span', '', `${doneN}/${N}` + (starN ? ` · 놀이 별 ★ ${starN}` : ''))); sp.appendChild(sh);
+  sp.onclick = badges; sp.setAttribute('role', 'button'); sp.setAttribute('aria-label', '여정 배지와 마을 지도 보기'); const sg = el('div', 'stg'); CH.forEach((c, i) => { const tr = tierOf(c.ep); const d = el('div', 'stp' + (P.done[c.ep] ? ' on' : '') + (tr === 2 ? ' g' : tr === 1 ? ' s' : '')); const im = el('img'); im.src = iconOf(c.ep); im.alt = ''; d.append(im, el('small', '', String(i + 1))); d.title = `${i + 1}장 ${c.name}` + (P.done[c.ep] ? ' · 도장 받음' : ''); sg.appendChild(d); }); sp.appendChild(sg);
   const mb = $('mainBtns'); mb.innerHTML = '';
   if (next < 0) { const t = el('div', 'box'); t.innerHTML = '<b>바오로의 길을 끝까지 걸었어요!</b><p class="mut" style="margin-top:4px">수첩에서 내 여정 카드를 만들어 보거나, 원하는 장을 골라 다른 선택으로 다시 걸어 보세요.</p>'; mb.appendChild(t); }
   else { const b = el('button', 'btn', doneN || P.started ? `이어서 걷기 · ${next + 1}장 ${CH[next].name}` : '여정 시작하기'); b.onclick = () => begin(next); mb.appendChild(b); }
@@ -103,6 +103,37 @@ function home() {
 }
 
 
+
+/* ---------- 여정 배지: 장을 마치면 회색 마을에 색이 돌아오고 배지(금/은)를 받는다 ---------- */
+const VBG = { damascus: 'road', jerusalem: 'city', lystra: 'city', derbe: 'road', antioch: 'city', return: 'harbor', split: 'room', philippi: 'prison', athens: 'agora', corinth: 'workshop', ephesus: 'theatre', miletus: 'upper', caesarea: 'room', storm: 'storm', rome: 'rome' };
+const BNAME = { damascus: '빛의 배지', jerusalem: '맞잡은 손 배지', lystra: '일어섬 배지', derbe: '나눈 빵 배지', antioch: '다시 걷는 길 배지', return: '열린 문 배지', split: '화해 배지', philippi: '풀린 사슬 배지', athens: '알지 못하는 신 배지', corinth: '천막 바늘 배지', ephesus: '군중 속 용기 배지', miletus: '등불 배지', caesarea: '기다림 배지', storm: '닻 배지', rome: '달릴 길 배지' };
+function tierOf(ep) {
+  const P = prog(); if (!P.done[ep]) return 0; if (typeof STORY === 'undefined' || !STORY[ep]) return 1;
+  const ch = (get('paul-story-' + ep, {}) || {}).ch || {}; let ok = true, tk = 0, tw = 0;
+  for (const x of STORY[ep].seq) { if (!x || typeof x !== 'object') continue; if (x.day) { if ((+ch[x.day.key || 'hearts'] || 0) < x.day.need) ok = false; } if (x.talk && x.talk.key) { tk++; if (ch[x.talk.key]) tw++; } }
+  return ok && (tk === 0 || tw >= Math.ceil(tk / 2)) ? 2 : 1;
+}
+function badgeEl(ep, tier, cls) { const b = el('div', 'badge ' + (tier === 2 ? 'g' : tier === 1 ? 's' : 'off') + (cls ? ' ' + cls : '')); const im = el('img'); im.src = iconOf(ep); im.alt = ''; b.appendChild(im); return b; }
+function badges() {
+  show('badges'); if (window.PaulSFX) PaulSFX.play('page', .4);
+  const P = prog(), M = get(MK, {}), me = M.me || {}; const tiers = CH.map((c) => tierOf(c.ep)); const gold = tiers.filter((x) => x === 2).length, got = tiers.filter(Boolean).length;
+  let hearts = 0; for (const c of CH) { const ch = (get('paul-story-' + c.ep, {}) || {}).ch || {}; for (const [k, v] of Object.entries(ch)) if (/^h_/.test(k) && v) hearts++; }
+  const R = get('paul-rhythm', {}); const grades = Object.values(R).flatMap((r) => Object.values(r || {}).map((x) => x && x.grade)).filter(Boolean); const sN = grades.filter((g) => g === 'S').length;
+  const card = $('bCard'); card.innerHTML = ''; const bin = el('div', 'bin'); const av = el('img'); av.alt = ''; { const src = new Image(); src.onload = () => { try { const c2 = document.createElement('canvas'); c2.width = src.naturalWidth; c2.height = src.naturalHeight; const q2 = c2.getContext('2d'); q2.drawImage(src, 0, 0); const id = q2.getImageData(0, 0, c2.width, c2.height), d = id.data, hx = parseInt((me.robe || '#3f6f8a').slice(1), 16), tr = hx >> 16, tg = (hx >> 8) & 255, tb = hx & 255, tl = (tr * .3 + tg * .59 + tb * .11) || 1;
+    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 20) continue; const r = d[i], g2 = d[i + 1], b2 = d[i + 2], mx = Math.max(r, g2, b2), mn = Math.min(r, g2, b2); if (mx - mn < 18) continue; let h = 0; if (mx === g2) h = 60 * ((b2 - r) / (mx - mn)) + 120; else if (mx === r) h = 60 * ((g2 - b2) / (mx - mn)); else h = 60 * ((r - g2) / (mx - mn)) + 240; if (h < 0) h += 360; if (h < 65 || h > 175) continue; const l = (r * .3 + g2 * .59 + b2 * .11) / tl; d[i] = Math.min(255, tr * l); d[i + 1] = Math.min(255, tg * l); d[i + 2] = Math.min(255, tb * l); }
+    q2.putImageData(id, 0, 0); av.src = c2.toDataURL(); } catch (e) { av.src = src.src; } }; src.src = `spr/${me.g === 'f' ? 'me_f' : 'me_m'}_idle.png`; }
+  const tx = el('div'); tx.appendChild(el('b', '', `${me.name || '동행자'}`)); tx.appendChild(el('small', '', `${titleNow(P)} · 걸은 장 ${got}/${N}`)); tx.appendChild(el('small', '', `배지 ${got}개 (금 ${gold} · 은 ${got - gold}) · 마음을 연 사람 ${hearts}명`)); if (grades.length) tx.appendChild(el('small', '', `찬미가 리듬 S등급 ${sN}곡`));
+  bin.append(av, tx); card.appendChild(bin);
+  const cs = $('bCase'); cs.innerHTML = ''; CH.forEach((c, i) => { const d = el('div', 'bs'); d.append(badgeEl(c.ep, tiers[i]), el('span', '', String(i + 1))); d.title = `${i + 1}장 ${c.name} · ${tiers[i] ? BNAME[c.ep] : '아직 받지 못한 배지'}`; cs.appendChild(d); });
+  const vg = $('vGrid'); vg.innerHTML = ''; const next = CH.findIndex((c) => !P.done[c.ep]);
+  CH.forEach((c, i) => { const b = el('button', 'vt' + (tiers[i] ? ' on' : '') + (i === next ? ' now' : '')); b.type = 'button'; const im = el('img', 'v'); im.src = `bg/${VBG[c.ep] || 'road'}.png`; im.alt = ''; b.appendChild(im);
+    if (tiers[i]) b.appendChild(badgeEl(c.ep, tiers[i])); else b.appendChild(el('span', 'vq', i === next ? '다음 마을' : '빈 마을'));
+    b.appendChild(el('span', 'vn', `${i + 1}. ${c.name}`)); b.setAttribute('aria-label', `${i + 1}장 ${c.name}${tiers[i] ? ', ' + (tiers[i] === 2 ? '금' : '은') + ' 배지' : ', 아직 빈 마을'}`); b.onclick = () => begin(i, !!P.done[c.ep]); vg.appendChild(b); });
+  $('bgBack').onclick = home;
+}
+function badgePop(ep) { return new Promise((res) => { const t = tierOf(ep); if (!t) return res(); const box = $('bPop'), bb = $('bpBadge'); bb.innerHTML = ''; bb.appendChild(badgeEl(ep, t)); $('bpN').textContent = BNAME[ep] || '배지';
+  const i = CH.findIndex((c) => c.ep === ep); $('bpT').textContent = `${i + 1}장 ${CH[i].name} 마을에 색이 돌아왔어요. ` + (t === 2 ? '목표만큼 마음을 열어 금 배지를 받았어요!' : '은 배지예요. 다시 걸으며 더 많은 마음을 열면 금 배지가 돼요.');
+  box.hidden = false; if (window.PaulSFX) try { PaulSFX.play('stamp', .6); } catch (e) {} $('bpClose').onclick = () => { box.hidden = true; res(); }; setTimeout(() => $('bpClose').focus(), 60); }); }
 /* ---------- 찬미가 앨범: 장을 마치면 열리는 리듬 노래 다시 부르기 ---------- */
 const RHY_ONLY = /[?&]rhythm=1/.test(location.search);
 const ALBUM = [['damascus', 'road', '다마스쿠스 가는 길', 'road'], ['lystra', 'surround', '둘러서서 기도하기', 'road'], ['antioch', 'joy', '등잔 아래 기쁨의 노래', 'room'], ['philippi', 'hymn', '자정의 찬미가', 'prison'], ['corinth', 'work', '천막 짓는 노래', 'workshop'], ['ephesus', 'tense', '에페소 소동', 'theatre'], ['caesarea', 'wait', '하루씩 견디기', 'room'], ['storm', 'storm', '폭풍 속 노래', 'storm']];
@@ -239,7 +270,7 @@ function inProg(c) { if (c.kind === 'story') { const s = get('paul-story-' + c.e
 window.addEventListener('message', (e) => {
   const d = e.data; if (!d || !d.paul) return; if (d.paul === 'album') { $('frame').src = 'about:blank'; $('frame').style.display = 'none'; album(); return; } const i = CH.findIndex((c) => c.ep === d.ep); if (i < 0) return;
   const P = prog();
-  if (d.paul === 'clear') { P.done[d.ep] = 1; saveP(P); }
+  if (d.paul === 'clear') { if (!P.done[d.ep]) window.__newBadge = d.ep; P.done[d.ep] = 1; saveP(P); }
   if (d.paul === 'next') { $('frame').src = 'about:blank'; after(i); }
   if (d.paul === 'home') { $('frame').src = 'about:blank'; home(); }
 });
@@ -248,6 +279,7 @@ window.addEventListener('message', (e) => {
 function ansOf(c) { const F = FRAME[c.ep]; return F.ans.map((a) => { if (a[0] && typeof STORY !== 'undefined' && STORY[c.ep]) { const w = STORY[c.ep].words[a[0]]; return { k: a[0], t: w[0], full: w[1], cite: w[2], reply: a[1] }; } return { k: a[1], t: a[1], full: a[2], cite: a[3], reply: a[4] }; }); }
 async function after(i) {
   const c = CH[i], F = FRAME[c.ep], P = prog();
+  if (window.__newBadge === c.ep) { window.__newBadge = null; await badgePop(c.ep); }
   chatHead(c, i, true);
   const fid = F.f === 'all' ? 'hajun' : F.f;
   bub('sys', F.f === 'all' ? '이 길을 시작할 때 친구들이 보낸 메시지' : `이 길을 시작할 때 ${iga(FRIENDS[F.f].n)} 보낸 고민`);
@@ -515,6 +547,6 @@ $('chat').addEventListener('click', () => { FAST = true; });
   };
   setInterval(pick, 600); pick(); label();
 })();
-window.__journey = { CH, begin, after, home }; window.__travel = (i) => travel(i);
+window.__journey = { CH, begin, after, home, badges }; window.__travel = (i) => travel(i);
 if (RHY_ONLY) album(); else home();
 })();
