@@ -81,6 +81,7 @@ function home() {
   const mb = $('mainBtns'); mb.innerHTML = '';
   if (next < 0) { const t = el('div', 'box'); t.innerHTML = '<b>바오로의 길을 끝까지 걸었어요!</b><p class="mut" style="margin-top:4px">수첩에서 내 여정 카드를 만들어 보거나, 원하는 장을 골라 다른 선택으로 다시 걸어 보세요.</p>'; mb.appendChild(t); }
   else { const b = el('button', 'btn', doneN || P.started ? `이어서 걷기 · ${next + 1}장 ${CH[next].name}` : '여정 시작하기'); b.onclick = () => begin(next); mb.appendChild(b); }
+  { const b = el('button', 'btn ghost', '프롤로그 · 회심 전의 사울 (1분 영상)'); b.onclick = () => { const f = $('frame'); document.querySelectorAll('.scr').forEach((x) => x.classList.remove('on')); cancelAnimationFrame(loop); f.style.display = 'block'; f.src = 'story/index.html?id=damascus&embed=1&prologue=1'; f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} }; }; if (doneN || P.started) mb.appendChild(b); }
   const nb = notebookData(); if (nb.length) { const b = el('button', 'btn ghost', `말씀 수첩 · ${nb.length}장의 기록`); b.onclick = notebook; mb.appendChild(b); }
   { const b = el('button', 'btn ghost', '모임용 나눔지 · 장마다 함께 나눌 질문'); b.onclick = nanumSheet; mb.appendChild(b); }
   if (typeof DEX !== 'undefined') { const st = dexState(); const nw = DEX.filter((d) => st.has(d.k) && !(st.seen || {})[d.k]).length; const b = el('button', 'btn ghost', `사도행전 인물 도감 · ${st.n}/${DEX.length}${nw ? ` · 새 카드 ${nw}` : ''}`); b.onclick = dex; mb.appendChild(b); }

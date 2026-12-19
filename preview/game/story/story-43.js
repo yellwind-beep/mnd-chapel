@@ -310,9 +310,10 @@ function drawFrame() {
   if (TW) twTick();
   if (TW) { g.save(); twDraw(tt); effect(cur.fx, tt); g.restore(); if (fa > 0) { g.fillStyle = `rgba(8,16,24,${fa})`; g.fillRect(0, 0, 160, VH); } return; }
   if (WK) walkTick();
-  g.save(); g.translate(WK ? -Math.round(WK.cam) : -16, -6); if (shake > 0 && !RM) { g.translate(Math.round((Math.random() - .5) * 4 * shake), Math.round((Math.random() - .5) * 3 * shake)); shake -= 1 / 60; }
+  g.save(); g.translate(WK ? -Math.round(WK.cam) : -16 - Math.round(camPan()), -6); if (shake > 0 && !RM) { g.translate(Math.round((Math.random() - .5) * 4 * shake), Math.round((Math.random() - .5) * 3 * shake)); shake -= 1 / 60; }
   if (WK) { for (let k = 0; k * W < WK.w + 32; k++) { g.save(); g.translate(k * W, 0); (BG[cur.bg] || BG.road).call({}, cur.t, tt); g.restore(); } walkDraw(tt); }
   else if (!bgImg(cur.t, tt)) (BG[cur.bg] || BG.road).call({}, cur.t, tt);
+  if (cur.props && !WK) drawProps(tt);
   const order = WK ? [] : cur.cast.slice().sort((a, b) => (a.y || 0) - (b.y || 0));
   const now = performance.now();
   for (const c of order) { let x = c.x, walk = 0; if (c.x0 !== undefined && !RM) { const k = Math.min(1, Math.max(0, (now - c.t0) / (c.dur || 500))); x = c.x0 + (c.tx - c.x0) * (1 - Math.pow(1 - k, 2)); if (k < 1) walk = Math.floor(now / 120) % 2; else c.x0 = undefined; }
@@ -1109,6 +1110,42 @@ async function runStep(st) {
   if (st.play) { window.__lastMiss = null; const good = await play(st); if (st.setKey) { S.ch[st.setKey] = (window.__lastMiss != null && window.__lastMiss <= (st.fastMax != null ? st.fastMax : 1)) ? 'fast' : 'slow'; save(); } for (const l of ((good ? st.win : st.lose) || [])) await runStep(l); return; }
 }
 
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/* ---------- 영상 장면(프롤로그): 카메라 이동·인물 걸어 들어오기·소품·자동 낭독 ---------- */
+let CAM = null;
+function camPan() { if (!CAM) return 0; const k = Math.min(1, Math.max(0, (performance.now() - CAM.t0) / CAM.dur)), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; return Math.max(-16, Math.min(16, CAM.a + (CAM.b - CAM.a) * e)); }
+function drawProps(tt) {
+  for (const pr of cur.props) { const [k, x, y = 96] = pr;
+    if (k === 'cloaks') { px('#6a4a6a', x - 6, y - 3, 12, 3); px('#8a7a5a', x - 5, y - 5, 10, 2); px('#4a6a7a', x - 3, y - 7, 8, 2); }
+    else if (k === 'tent') { px('#3a2a1a', x - 12, y - 30, 1, 30); px('#3a2a1a', x + 12, y - 30, 1, 30); px('#3a2a1a', x - 12, y - 30, 25, 1); px('#2a2420', x - 10, y - 29, 21, 16); for (let i = 0; i < 5; i++) px('#3a3430', x - 10, y - 27 + i * 3, 21, 1); }
+    else if (k === 'scrolls') { px('#7a5a3a', x - 8, y - 8, 16, 8); for (let i = 0; i < 5; i++) px('#efe4cf', x - 7 + i * 3, y - 11, 2, 3); px('#e2b65c', x - 8, y - 8, 16, 1); }
+    else if (k === 'letter') { px('#efe4cf', x - 2, y - 15, 4, 6); px('#a8423a', x - 1, y - 12, 2, 2); }
+    else if (k === 'stones' && !RM) { const tx = pr[3]; for (let i = 0; i < 5; i++) { const ph = ((tt * .9 + i * .23) % 1), sx = x + (i % 3) * 6, ex = tx + (i % 2) * 3; const xx = sx + (ex - sx) * ph, yy = y - 18 - Math.sin(ph * Math.PI) * 22 + ph * 10; px('#2a2420', xx - 1, yy - 1, 5, 5); px('#a8a898', xx, yy, 3, 3); px('#d8d8c8', xx, yy, 1, 1); } }
+    else if (k === 'beam') { const a = .22 + Math.sin(tt * 2) * .06; const gl = g.createLinearGradient(0, 0, 0, y); gl.addColorStop(0, `rgba(255,244,200,${a + .2})`); gl.addColorStop(1, 'rgba(255,244,200,0)'); g.fillStyle = gl; g.beginPath(); g.moveTo(x - 6, 0); g.lineTo(x + 6, 0); g.lineTo(x + 14, y); g.lineTo(x - 14, y); g.fill(); }
+    else if (k === 'lamp') { px('#7a5a3a', x - 2, y - 3, 5, 3); px('#f7a24a', x, y - 6, 2, 3); const gl = g.createRadialGradient(x, y - 5, 1, x, y - 5, 26); gl.addColorStop(0, 'rgba(255,210,140,.35)'); gl.addColorStop(1, 'rgba(255,210,140,0)'); g.fillStyle = gl; g.fillRect(x - 26, y - 31, 52, 52); }
+  } }
+async function cine(shots, opts = {}) {
+  const sw = $('sw'); sw.classList.add('cine'); let skipAll = false, skipOne = null, au = null;
+  chs.innerHTML = ''; const sk = document.createElement('button'); sk.className = 'ch cine-skip'; sk.textContent = '영상 건너뛰기 ›'; sk.onclick = (e) => { e.stopPropagation(); skipAll = true; if (skipOne) skipOne(); }; chs.appendChild(sk);
+  const vol = () => { try { const v = parseFloat(localStorage.getItem('paul-vol-s')); return isNaN(v) ? 1 : Math.max(0, Math.min(1, v)); } catch (e) { return 1; } };
+  if (window.PaulMusic) try { PaulMusic.volume(.08); } catch (e) {}
+  for (const sh of shots) { if (skipAll) break;
+    setScene(sh); cur.props = sh.props || null; const now = performance.now();
+    (sh.cast || []).forEach((c, i) => { const cc = cur.cast[i]; if (!cc) return; if (c[4] != null) { cc.x0 = c[4]; cc.t0 = now + (c[6] || 0); cc.dur = c[5] || 2200; } else { cc.x0 = undefined; } });
+    CAM = sh.pan ? { a: sh.pan[0], b: sh.pan[1], t0: now, dur: sh.panDur || 9000 } : null;
+    if (sh.shake) shake = sh.shake;
+    speaking = null; who.className = 'narr'; who.textContent = ''; $('por').style.display = 'none'; txt.className = 'cine-txt'; txt.textContent = sh.text; hint.textContent = '';
+    await new Promise((res) => { let doneA = false, tmr = 0; const fin = () => { if (doneA) return; doneA = true; clearTimeout(tmr); if (au) { try { au.pause(); } catch (e) {} au = null; } skipOne = null; res(); };
+      skipOne = fin; const minT = sh.min || 3500;
+      if (sh.voice && sndOn) { au = new Audio('../voice/' + sh.voice + '.mp3'); au.volume = vol(); au.onended = () => { tmr = setTimeout(fin, 900); }; au.onerror = () => { tmr = setTimeout(fin, minT + sh.text.length * 60); }; const pr = au.play(); if (pr && pr.catch) pr.catch(() => { tmr = setTimeout(fin, minT + sh.text.length * 60); }); }
+      else tmr = setTimeout(fin, minT + sh.text.length * 60);
+      const tap = (e) => { if (e.target.closest && e.target.closest('.cine-skip')) return; document.removeEventListener('pointerdown', tap); fin(); }; setTimeout(() => document.addEventListener('pointerdown', tap), 400); });
+  }
+  if (!skipAll && opts.title) { cur.fx = 'light'; const t = el('div', 'cine-title', opts.title); sw.appendChild(t); await sleep(2600); t.classList.add('out'); await sleep(700); t.remove(); }
+  CAM = null; cur.props = null; sw.classList.remove('cine'); chs.innerHTML = ''; txt.className = ''; txt.textContent = '';
+  if (window.PaulMusic) try { PaulMusic.volume(window.__musicVol || .22); } catch (e) {}
+}
 /* ---------- 하루 미션: 정해진 행동 횟수 안에 누구를 찾아갈지 고른다 ---------- */
 const faceImg = (id, cls) => { const im = el('img', cls || 'tk-face'); im.alt = ''; im.src = '../faces/' + id + '.png'; im.onerror = () => { im.style.visibility = 'hidden'; }; return im; };
 async function dayStep(st) {
@@ -1137,7 +1174,8 @@ async function dayStep(st) {
     const b = el('button', 'btn', '계속'); b.onclick = () => close(); box.appendChild(b); setTimeout(() => b.focus(), 50); });
 }
 /* ---------- 말씀 카드 대화: 상대의 말에 맞는 말씀을 골라 마음 문을 연다 ---------- */
-function cardOf(ref) { const [ep, k] = ref.split('.'); const w = STORY[ep] && STORY[ep].words[k]; return w ? { t: w[0], full: w[1], cite: w[2], ep } : { t: ref, full: '', cite: '', ep }; }
+const CH_NAME = { damascus: '다마스쿠스', jerusalem: '예루살렘', lystra: '리스트라', derbe: '데르베', antioch: '피시디아 안티오키아', return: '시리아 안티오키아', split: '갈라선 두 사람', philippi: '필리피', athens: '아테네', corinth: '코린토', ephesus: '에페소', miletus: '밀레토스', caesarea: '카이사리아', storm: '폭풍 속 바다', rome: '로마' };
+function cardOf(ref) { const [ep, k] = ref.split('.'); const w = STORY[ep] && STORY[ep].words[k]; const cx = (typeof CTX !== 'undefined' && CTX[ref]) || ''; return w ? { t: w[0], full: w[1], cite: w[2], ep, cx } : { t: ref, full: '', cite: '', ep, cx }; }
 async function talkStep(st) {
   const T = st.talk; let need = T.need || 3; for (const [cond, d] of (T.adj || [])) { if (condOk(cond)) need += d; } need = Math.max(1, need);
   let g = 0; const sh = (a) => a.map((x) => [Math.random(), x]).sort((a2, b2) => a2[0] - b2[0]).map((x) => x[1]);
@@ -1148,7 +1186,7 @@ async function talkStep(st) {
     const bub = el('div', 'tk-say'); box.appendChild(bub); const fb = el('div', 'tk-fb'); box.appendChild(fb); const hand = el('div', 'tk-hand'); box.appendChild(hand);
     const upd = () => { gi.style.width = Math.min(100, g / (T.rounds.length * 2) * 100) + '%'; gi.classList.toggle('full', g >= need); gl.textContent = `마음의 문 ${g >= need ? '열림!' : `${g}/${need}`}`; };
     const round = () => { const R = T.rounds[r]; bub.textContent = fill(R.say); fb.textContent = r === 0 ? '어떤 말씀을 건넬까요? 지금까지 모은 말씀 카드 가운데 고르세요.' : ''; fb.className = 'tk-fb'; hand.innerHTML = '';
-      for (const [ref, pts, reply] of sh(R.cards)) { const c = cardOf(ref); const b = el('button', 'tk-card'); b.type = 'button'; b.dataset.p = pts; b.append(el('b', '', c.t), el('small', '', c.cite));
+      for (const [ref, pts, reply] of sh(R.cards)) { const c = cardOf(ref); const b = el('button', 'tk-card'); b.type = 'button'; b.dataset.p = pts; b.append(el('b', '', '“' + c.t + '”'), el('span', 'tk-cx', c.cx), el('small', '', c.cite + (CH_NAME[c.ep] ? ' · ' + CH_NAME[c.ep] + '에서 들은 말씀' : '')));
         b.onclick = () => { if (hand.dataset.lock) return; hand.dataset.lock = 1; g += pts; upd(); b.classList.add('pick', 'p' + pts); [...hand.children].forEach((x) => { if (x !== b) x.classList.add('dim'); });
           if (pts >= 2) { tone(660, .1); tone(880, .14, 'triangle', .05, .1); try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) {} } else if (pts === 1) tone(660, .1); else sfx.no();
           bub.textContent = fill(reply); fb.textContent = pts >= 2 ? '마음이 크게 움직였어요 +2' : pts === 1 ? '조금 와닿았어요 +1' : '아직 마음에 닿지 않았어요'; fb.className = 'tk-fb f' + pts;
@@ -1165,6 +1203,7 @@ function titleCard() {
   return overlay((box, close) => { box.style.textAlign = 'center'; box.appendChild(el('div', 'kick', (n ? n + '장 · ' : '') + C.cite)); box.appendChild(el('h2', '', C.title)); const l = el('p', 'mut', C.lesson); box.appendChild(l); if (WORRY) { const w = el('p', 'mut', `${WORRY.who}의 고민 · ${WORRY.sum}`); w.style.color = '#ffe2a8'; box.appendChild(w); } const b = el('button', 'btn', '길을 걷기 시작하기'); b.onclick = () => close(); box.appendChild(b); setTimeout(() => b.focus(), 50); });
 }
 async function run() {
+  if (C.prologue && ((!(S.sc > 0) && !S.done) || Q.get('prologue'))) { await cine(C.prologue, { title: '바오로의 길' }); if (Q.get('prologue')) { if (EMBED) parent.postMessage({ paul: 'home', ep: ID }, '*'); else location.href = location.pathname + '?id=' + ID; return; } }
   if (!(S.sc > 0) && !S.done) await titleCard();
   // 이어 하기: 마지막 장면부터
   let i = S.sc || 0; if (i > SEQ.length) i = 0;

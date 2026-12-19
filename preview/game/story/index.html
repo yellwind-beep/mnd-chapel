@@ -173,8 +173,15 @@ h2{text-shadow:0 2px 0 rgba(0,0,0,.35)}
 .tk-fb{font-size:13.5px;text-align:center;color:var(--mute);min-height:20px}.tk-fb.f2{color:#ffe2a8;font-weight:800}.tk-fb.f1{color:#9fd48a}.tk-fb.f0{color:#e48a6a}
 .tk-hand{display:flex;flex-direction:column;gap:8px}
 .tk-card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 14px;border-radius:12px;border:2px solid #c9a14e;background:linear-gradient(#fbf5e8,#efe2c4);color:#2a2420;font-family:'Noto Serif KR',serif;box-shadow:0 3px 0 #8a6a2a;min-height:56px}
-.tk-card b{font-size:15.5px}.tk-card small{font-family:inherit;color:#7a5a3a;font-size:12px}
+.tk-card b{font-size:15.5px}.tk-card .tk-cx{font-family:'Noto Sans KR',system-ui,sans-serif;font-size:13px;line-height:1.45;color:#4a3a2a}.tk-card small{font-family:inherit;color:#7a5a3a;font-size:12px}
 .tk-card.dim{opacity:.35}.tk-card.pick.p2{border-color:#e2b65c;box-shadow:0 0 0 3px rgba(255,226,168,.5),0 3px 0 #8a6a2a}.tk-card.pick.p0{border-color:#b86a5a}
+#sw.cine::before,#sw.cine::after{content:'';position:absolute;left:0;right:0;height:5%;background:#000;z-index:2;animation:lbx .6s ease-out}#sw.cine::before{top:0}#sw.cine::after{bottom:0}
+@keyframes lbx{from{height:0}}
+#sw.cine #place{z-index:3}
+.cine-txt{font-size:16px;line-height:1.75;animation:ctx .8s ease-out}@keyframes ctx{from{opacity:0;transform:translateY(6px)}}
+.cine-skip{opacity:.8}
+.cine-title{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:4;font-family:'Noto Serif KR',serif;font-weight:900;font-size:34px;color:#2a2010;letter-spacing:.12em;text-shadow:0 0 18px #fff8e0,0 0 40px #ffe2a8;animation:ctl 1.6s ease-out}.cine-title.out{opacity:0;transition:opacity .7s}
+@keyframes ctl{from{opacity:0;letter-spacing:.5em}}
 </style>
 </head>
 <body>
@@ -190,11 +197,11 @@ h2{text-shadow:0 2px 0 rgba(0,0,0,.35)}
   </div>
 </div>
 <div id="ovl" role="dialog" aria-modal="true"><div id="box"></div></div>
-<script src="../music.js?v=42"></script>
-<script src="../faces.js?v=42"></script>
-<script src="../sfx.js?v=42"></script>
-<script src="../voice.js?v=42"></script>
-<script src="chapters-42.js"></script>
-<script src="story-42.js"></script>
+<script src="../music.js?v=43"></script>
+<script src="../faces.js?v=43"></script>
+<script src="../sfx.js?v=43"></script>
+<script src="../voice.js?v=43"></script>
+<script src="chapters-43.js"></script>
+<script src="story-43.js"></script>
 </body>
 </html>
