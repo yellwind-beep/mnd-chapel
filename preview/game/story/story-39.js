@@ -399,7 +399,8 @@ function play(p) {
       const LX = (l) => LX0 + l * LW + LW / 2;
       cv.width = W; cv.height = H; cv.classList.add('rhy'); q.imageSmoothingEnabled = false;
       const lay = el('div', 'rlay'); const rj = el('div', 'rj'), rc = el('div', 'rc'), rtop = el('div', 'rtop'); const rprog = el('i', 'rprog'); const rsc = el('b', 'rsc', '0'); const rpz = el('button', 'rpz', 'Ⅱ'); rpz.type = 'button'; rpz.setAttribute('aria-label', '잠시 멈춤');
-      rtop.append(rprog, rsc, rpz); lay.append(rtop, rj, rc); stage.appendChild(lay);
+      const rh = el('div', 'rh', '▲ 파란 음표는 누른 채 위로 쓸어 올려요'); let fSeen = (() => { try { return !!localStorage.getItem('paul-rhythm-flick'); } catch (e) { return true; } })();
+      rtop.append(rprog, rsc, rpz); lay.append(rtop, rj, rc, rh); stage.appendChild(lay);
       let map = null, ab = null, actx = null, gain = null, srcN = null, T0 = 0, diff = 'normal', notes = [], N = 0, HT = 0, SP = 116;
       let combo = 0, best = 0, pf = 0, gd = 0, ms = 0, hok = 0, early = 0, late = 0, score = 0, light = 0, playing = false, ended = false, fever = false, shake = 0, jt = 0;
       const hfx = [0, 0, 0], held = [false, false, false], rings = [], ptr = {};
@@ -430,6 +431,9 @@ function play(p) {
       const drawNote = (n, y, t) => {
         const x = LX(n.l), near = Math.abs(n.t - t) < .15, c = (fever || near) ? '#ffe2a8' : '#f4ecdd';
         if (n.d) { const tailY = HIT - (n.t + n.d - t) * SP, top = Math.max(-10, tailY), bot = n.st === 3 ? HIT : y; if (bot > top) { P('#1a1410', x - 6, top, 12, bot - top); P(n.st === 3 ? 'rgba(255,226,168,.7)' : 'rgba(244,236,221,.4)', x - 5, top, 10, bot - top); P(c, x - 6, top, 12, 2); } if (n.st === 3) { P('#fff8e0', x - 8, HIT - 4, 16, 8); return; } }
+        if (n.f) { const sc2 = 1.15 + Math.max(0, 1 - Math.abs(y - HIT) / 70) * .3, fc = n.st === 4 ? '#ffffff' : (fever || near) ? '#dff3ff' : '#9fd6ff', bob = Math.sin(t * 14) * 1.5;
+          q.save(); q.translate(x, y); q.scale(sc2, sc2); P('rgba(159,214,255,.25)', -12, -9, 24, 16); P('#0e1a26', -11, -1 + bob, 22, 7); P('#0e1a26', -8, -5 + bob, 16, 5); P('#0e1a26', -5, -9 + bob, 10, 5); P('#0e1a26', -2, -12 + bob, 4, 4);
+          P(fc, -10, 0 + bob, 20, 4); P(fc, -7, -4 + bob, 14, 4); P(fc, -4, -8 + bob, 8, 4); P(fc, -1, -11 + bob, 2, 3); P('#5aa8e0', -10, 4 + bob, 20, 1); q.restore(); return; }
         const sc = 1.15 + Math.max(0, 1 - Math.abs(y - HIT) / 70) * .3;
         q.save(); q.translate(x, y); q.scale(sc, sc);
         P('rgba(255,226,168,.22)', -9, -6, 18, 12); P('#1a1410', -8, -4, 14, 9); P('#1a1410', 2, -15, 4, 14); P('#1a1410', 4, -15, 6, 4); P(c, -6, -3, 10, 7); P(c, -7, -2, 12, 5); P(c, 3, -14, 2, 12); P(c, 5, -14, 4, 2); P(fever ? '#e2b65c' : '#c9a14e', -6, 3, 10, 1);
@@ -451,7 +455,7 @@ function play(p) {
         setRow.append(cal, spd, hs);
         ctrl.append(wrap, setRow);
         if (Q.get('album')) { const bk = el('button', 'btn ghost', '← 찬미가 앨범으로'); bk.onclick = () => { try { parent.postMessage({ paul: 'album' }, '*'); } catch (e) {} }; ctrl.appendChild(bk); }
-        scene(0, 0); hud.innerHTML = '<span>줄을 직접 누르세요 · 긴 음표는 끝까지</span><span>30콤보 = 찬양 모드</span>';
+        scene(0, 0); hud.innerHTML = '<span>줄을 직접 누르세요 · 긴 음표는 끝까지 · <b style="color:#9fd6ff">▲ 파란 음표는 눌러서 위로 쓸기</b></span><span>30콤보 = 찬양 모드</span>';
       };
       /* ---- 박자 맞추기: 똑똑 소리에 맞춰 8번 누르면 이어폰 지연을 잰다 ---- */
       const calibrate = () => {
@@ -471,11 +475,12 @@ function play(p) {
       };
       const breakC = () => { combo = 0; showCombo(); if (fever) { fever = false; judge('찬양 모드 끝', 'ms'); } };
       const addC = () => { combo++; best = Math.max(best, combo); if (combo === 30 && !fever) { fever = true; shake = 1.2; judge('찬양 모드!', 'fv'); buzz([30, 40, 30]); } showCombo(); };
-      const tap = (l) => {
+      const tap = (l, pid) => {
         if (!playing || ended) return; hfx[l] = 1; const t = now(); let n = null, bd = 9;
         for (const o of notes) { if (o.st || o.l !== l) continue; const d = Math.abs(o.t - t); if (d < bd) { bd = d; n = o; } }
         const mult = fever ? 2 : 1;
         if (!n || bd > .2) return;
+        if (n.f && pid !== 'kb' && bd < .15) { n.st = 4; n.pt = t; n.pid = pid; n.pw = performance.now(); return; }
         const isEarly = n.t - t > 0;
         if (bd < .075) { pf++; addC(); score += (100 + Math.min(combo, 50) * 2) * mult; light = Math.min(1, light + .03); judge('완벽', 'pf'); burst(LX(l), HIT, '#ffe2a8', 10); rings.push({ x: LX(l), r: 4, a: .9 }); pluck(l, true); buzz(8); }
         else if (bd < .15) { gd++; isEarly ? early++ : late++; addC(); score += (60 + Math.min(combo, 50)) * mult; light = Math.min(1, light + .015); judge(isEarly ? '좋아요 · 빨라요' : '좋아요 · 느려요', 'gd'); burst(LX(l), HIT, '#f4ecdd', 5); pluck(l, false); }
@@ -483,9 +488,14 @@ function play(p) {
         n.st = n.d ? 3 : (bd < .075 ? 2 : 1);
         if (notes.some((o) => o !== n && Math.abs(o.t - n.t) < .01)) shake = Math.max(shake, .5);
       };
+      const flickDone = (n, swiped) => { const bd = Math.abs(n.t - n.pt), mult = fever ? 2 : 1, isEarly = n.t - n.pt > 0; n.st = 2;
+        if (swiped && bd < .1) { pf++; addC(); score += (130 + Math.min(combo, 50) * 2) * mult; light = Math.min(1, light + .04); judge('완벽 ↑', 'pf'); burst(LX(n.l), HIT - 10, '#bfe6ff', 14); rings.push({ x: LX(n.l), r: 6, a: 1 }); pluck(n.l, true); buzz(12); shake = Math.max(shake, .35); }
+        else { gd++; isEarly ? early++ : late++; addC(); score += (60 + Math.min(combo, 50)) * mult; judge(swiped ? '좋아요 ↑' : '위로 쓸어 올려요!', 'gd'); burst(LX(n.l), HIT, '#bfe6ff', 5); pluck(n.l, false); } };
+      const flickMove = (pid) => { for (const n of notes) if (n.st === 4 && n.pid === pid) flickDone(n, true); };
+      const flickUp = (pid) => { for (const n of notes) if (n.st === 4 && n.pid === pid) flickDone(n, false); };
       const holdOK = (n) => { n.st = 2; hok++; score += 80 * (fever ? 2 : 1); judge('끝까지!', 'pf'); rings.push({ x: LX(n.l), r: 4, a: .9 }); pluck(n.l, true); };
       const release = (l) => { held[l] = false; if (!playing) return; const t = now(); for (const n of notes) { if (n.st === 3 && n.l === l) { if (t >= n.t + n.d - .16) holdOK(n); else { n.st = -1; ms++; breakC(); judge('손을 뗐어요', 'ms'); } } } };
-      const press = (l) => { held[l] = true; tap(l); };
+      const press = (l, pid) => { held[l] = true; tap(l, pid == null ? 'kb' : pid); };
       const stopAudio = () => { try { if (gain) { gain.gain.cancelScheduledValues(actx.currentTime); gain.gain.setTargetAtTime(0, actx.currentTime, .3); } const a = actx, sN = srcN; setTimeout(() => { try { sN.stop(); a.close(); } catch (e) {} }, 1200); } catch (e) {} };
       const end = () => {
         if (ended) return; ended = true; playing = false; stopAudio(); setFull(false);
@@ -519,13 +529,15 @@ function play(p) {
         } catch (e) { st.textContent = '소리를 켤 수 없어요. 간단한 방식으로 할게요.'; p.song = null; setTimeout(() => close('again'), 900); return; }
         if (window.PaulMusic) PaulMusic.mute(true); if (window.PaulSFX) PaulSFX.only([]);
         setFull(true); SP = BASE[k] * SPF[opt.speed] * (H / 228);
-        notes = map[k].map(([t, l, d]) => ({ t, l, d: d || 0, st: 0 })); N = notes.length; HT = notes.filter((n) => n.d).length; combo = best = pf = gd = ms = hok = early = late = score = 0; light = 0; fever = false; ended = false; playing = true; st.textContent = ''; showCombo(); rj.className = 'rj';
+        notes = map[k].map(([t, l, d]) => ({ t, l, d: d > 0 ? d : 0, f: d < 0, st: 0 })); N = notes.length; HT = notes.filter((n) => n.d).length; combo = best = pf = gd = ms = hok = early = late = score = 0; light = 0; fever = false; ended = false; playing = true; st.textContent = ''; showCombo(); rj.className = 'rj';
         hud.innerHTML = '';
         last = performance.now(); done = false;
         loop((dt) => {
           const t = now(); scene(Math.max(0, t), dt);
           if (t < 0 && playing) { const c = Math.ceil(-t - .2); if (c >= 1 && c <= 3 && rj.textContent !== String(c)) judge(String(c), 'cd'); }
           for (const n of notes) {
+            if (!fSeen && n.f && !n.st && n.t - t < 1.6 && n.t > t) { fSeen = true; try { localStorage.setItem('paul-rhythm-flick', '1'); } catch (e) {} rh.classList.add('on'); setTimeout(() => rh.classList.remove('on'), 2600); }
+            if (n.st === 4) { if (performance.now() - n.pw > 380) flickDone(n, false); else drawNote(n, HIT, t); continue; }
             if (n.st === 3) { if (t >= n.t + n.d) holdOK(n); else { if (Math.floor(t * 12) % 2) burst(LX(n.l), HIT, '#ffe2a8', 1); drawNote(n, HIT, t); } continue; }
             if (n.st) continue; const y = HIT - (n.t - t) * SP; if (y < -16 - (n.d || 0) * SP) continue;
             if (playing && t - n.t > .2) { n.st = -1; ms++; if (n.d) ms++; late++; breakC(); light = Math.max(0, light - .04); judge('놓침', 'ms'); continue; }
@@ -537,10 +549,11 @@ function play(p) {
           if (playing && (t > map.len - .2 || (notes.every((o) => o.st && o.st !== 3) && t > notes[N - 1].t + (notes[N - 1].d || 0) + 1))) end();
         });
       };
-      window.__rhy = { now, tap: press, release, get notes() { return notes; }, get playing() { return playing; } };
+      window.__rhy = { now, tap: press, release, flick: (l) => { press(l, 'bot'); flickMove('bot'); }, get notes() { return notes; }, get playing() { return playing; } };
       const laneAt = (e) => { const r = cv.getBoundingClientRect(); const xx = (e.clientX - r.left) / r.width * W; return Math.max(0, Math.min(2, Math.floor((xx - LX0) / LW))); };
-      cv.addEventListener('pointerdown', (e) => { if (!playing) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (e2) {} const l = laneAt(e); ptr[e.pointerId] = l; press(l); });
-      for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, (e) => { const l = ptr[e.pointerId]; if (l != null) { delete ptr[e.pointerId]; if (!Object.values(ptr).includes(l)) release(l); } });
+      const py0 = {}; cv.addEventListener('pointerdown', (e) => { if (!playing) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (e2) {} const l = laneAt(e); ptr[e.pointerId] = l; py0[e.pointerId] = e.clientY; press(l, e.pointerId); });
+      cv.addEventListener('pointermove', (e) => { if (py0[e.pointerId] != null && py0[e.pointerId] - e.clientY > 22) { flickMove(e.pointerId); py0[e.pointerId] = null; } });
+      for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, (e) => { if (py0[e.pointerId] != null && py0[e.pointerId] - e.clientY > 22) flickMove(e.pointerId); else flickUp(e.pointerId); delete py0[e.pointerId]; const l = ptr[e.pointerId]; if (l != null) { delete ptr[e.pointerId]; if (!Object.values(ptr).includes(l)) release(l); } });
       const KM = { a: 0, s: 1, d: 2, j: 0, k: 1, l: 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 };
       document.addEventListener('keydown', function kd(e) { if (done && !playing) { if (ended) document.removeEventListener('keydown', kd); return; } if (e.key === 'Escape' || e.key === 'p') { pause(); return; } const k = KM[e.key]; if (k !== undefined && playing) { e.preventDefault(); if (!e.repeat) press(k); } });
       document.addEventListener('keyup', function ku(e) { const k = KM[e.key]; if (k !== undefined && playing) release(k); });
