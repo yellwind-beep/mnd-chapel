@@ -11,7 +11,11 @@ const M = get(MK, {}); const ME = M.me || { name: '동행자', g: 'm', skin: '#c
 const myName = () => ME.name || '동행자';
 const fill = (s) => s.replace(/\{n\}/g, myName());
 let S = get(SK, null); if (!S || S.v !== C.v) S = { v: C.v, i: 0, sc: 0, ch: {} };
-const save = () => put(SK, S);
+const GOALS = (() => { const days = [], talks = []; for (const x of (C.seq || [])) { if (!x || typeof x !== 'object') continue; if (x.day) days.push(x.day); if (x.talk && x.talk.key) talks.push(x.talk.key); } return { days, talks, tn: Math.ceil(talks.length / 2) }; })();
+const goalUp = () => { const b = document.getElementById('goal'); if (!b || (!GOALS.days.length && !GOALS.talks.length) || Q.get('try')) return; const ch = S.ch || {}; const dOk = GOALS.days.filter((d) => (+ch[d.key || 'hearts'] || 0) >= d.need).length, tw = Math.min(GOALS.tn, GOALS.talks.filter((k) => ch[k]).length);
+  const tot = GOALS.days.length + GOALS.tn, got = dOk + tw; b.hidden = false; b.classList.toggle('ok', got >= tot); b.innerHTML = `금 <span class="gx">${'◆'.repeat(got)}${'◇'.repeat(Math.max(0, tot - got))}</span>`;
+  b.onclick = () => { const old = document.querySelector('.goaltip'); if (old) { old.remove(); return; } const tip = document.createElement('div'); tip.className = 'goaltip'; tip.innerHTML = (got >= tot ? '<b>금 배지 조건을 모두 채웠어요!</b><br>' : '<b>이 장에서 금 배지를 받으려면</b><br>') + GOALS.days.map((d) => `${(+ch[d.key || 'hearts'] || 0) >= d.need ? '◆' : '◇'} ${d.title}: ${d.goal}`).join('<br>') + (GOALS.tn ? `<br>${tw >= GOALS.tn ? '◆' : '◇'} 말씀 카드 대화 ${GOALS.tn}번 성공 (지금 ${tw}번)` : ''); document.body.appendChild(tip); setTimeout(() => tip.remove(), 5000); }; };
+const save = () => { put(SK, S); goalUp(); };
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 $('ttl').textContent = C.title; $('cite').textContent = ' · ' + C.cite;
@@ -1393,7 +1397,7 @@ sndBtn();
 const wake = () => { const a = ac(); if (a && a.state === 'suspended') a.resume(); if (sndOn && !AMB) { ambKind = ''; ambFor(cur.bg); } };
 document.addEventListener('pointerdown', wake); document.addEventListener('keydown', wake);
 document.addEventListener('visibilitychange', () => { const a = AC; if (!a) return; if (document.hidden) a.suspend(); else a.resume(); });
-window.__scene = setScene; draw(); if (Q.get('try') === 'rhythm') { const stp = SEQ.find((x) => x && x.song); setScene({ bg: stp && stp.bg ? stp.bg : 'prison', t: 'night', cast: [] }); (function again() { play(stp).then(() => again()); })(); } else run();
+window.__scene = setScene; goalUp(); draw(); if (Q.get('try') === 'rhythm') { const stp = SEQ.find((x) => x && x.song); setScene({ bg: stp && stp.bg ? stp.bg : 'prison', t: 'night', cast: [] }); (function again() { play(stp).then(() => again()); })(); } else run();
 /* ---------- 장면별 배경음악: 마을 = 시장 음악, 필리피 감옥 = 한밤의 찬미가, 바다 = 바닷길, 소동·폭풍 = 긴장, 로마 끝 = 엔딩 ---------- */
 if (window.PaulMusic) { const PM = window.PaulMusic; window.__musicVol = .22; PM.volume(.22);
   setInterval(() => { const RHY = !!(window.__rhy && window.__rhy.playing); PM.mute(!sndOn || RHY);

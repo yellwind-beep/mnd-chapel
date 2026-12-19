@@ -81,12 +81,15 @@ function home() {
   const mb = $('mainBtns'); mb.innerHTML = '';
   if (next < 0) { const t = el('div', 'box'); t.innerHTML = '<b>바오로의 길을 끝까지 걸었어요!</b><p class="mut" style="margin-top:4px">수첩에서 내 여정 카드를 만들어 보거나, 원하는 장을 골라 다른 선택으로 다시 걸어 보세요.</p>'; mb.appendChild(t); }
   else { const b = el('button', 'btn', doneN || P.started ? `이어서 걷기 · ${next + 1}장 ${CH[next].name}` : '여정 시작하기'); b.onclick = () => begin(next); mb.appendChild(b); }
-  { const b = el('button', 'btn ghost', '프롤로그 · 회심 전의 사울 (1분 영상)'); b.onclick = () => { const f = $('frame'); document.querySelectorAll('.scr').forEach((x) => x.classList.remove('on')); cancelAnimationFrame(loop); f.style.display = 'block'; f.src = 'story/index.html?id=damascus&embed=1&prologue=1'; f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} }; }; if (doneN || P.started) mb.appendChild(b); }
-  const nb = notebookData(); if (nb.length) { const b = el('button', 'btn ghost', `말씀 수첩 · ${nb.length}장의 기록`); b.onclick = notebook; mb.appendChild(b); }
-  { const b = el('button', 'btn ghost', '모임용 나눔지 · 장마다 함께 나눌 질문'); b.onclick = nanumSheet; mb.appendChild(b); }
-  if (typeof DEX !== 'undefined') { const st = dexState(); const nw = DEX.filter((d) => st.has(d.k) && !(st.seen || {})[d.k]).length; const b = el('button', 'btn ghost', `사도행전 인물 도감 · ${st.n}/${DEX.length}${nw ? ` · 새 카드 ${nw}` : ''}`); b.onclick = dex; mb.appendChild(b); }
-  { const op = ALBUM.filter((a) => P.done[a[0]]).length; if (op) { const b = el('button', 'btn ghost', `찬미가 앨범 · ${op}/${ALBUM.length}곡 · 리듬 게임 다시 부르기`); b.onclick = album; mb.appendChild(b); } }
-  if (doneN || P.started) { const b = el('button', 'btn ghost', '처음부터 새 여정'); b.onclick = () => show('confirm'); mb.appendChild(b); }
+  const more = el('div', 'morebtns');
+  { const b = el('button', 'btn ghost', '프롤로그 · 회심 전의 사울 (1분 영상)'); b.onclick = () => { const f = $('frame'); document.querySelectorAll('.scr').forEach((x) => x.classList.remove('on')); cancelAnimationFrame(loop); f.style.display = 'block'; f.src = 'story/index.html?id=damascus&embed=1&prologue=1'; f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} }; }; if (doneN || P.started) more.appendChild(b); }
+  const nb = notebookData(); if (nb.length) { const b = el('button', 'btn ghost', `말씀 수첩 · ${nb.length}장의 기록`); b.onclick = notebook; more.appendChild(b); }
+  { const b = el('button', 'btn ghost', '모임용 나눔지 · 장마다 함께 나눌 질문'); b.onclick = nanumSheet; more.appendChild(b); }
+  if (typeof DEX !== 'undefined') { const st = dexState(); const nw = DEX.filter((d) => st.has(d.k) && !(st.seen || {})[d.k]).length; const b = el('button', 'btn ghost', `사도행전 인물 도감 · ${st.n}/${DEX.length}${nw ? ` · 새 카드 ${nw}` : ''}`); b.onclick = dex; more.appendChild(b); }
+  { const op = ALBUM.filter((a) => P.done[a[0]]).length; if (op) { const b = el('button', 'btn ghost', `찬미가 앨범 · ${op}/${ALBUM.length}곡 · 리듬 게임 다시 부르기`); b.onclick = album; more.appendChild(b); } }
+  if (doneN || P.started) { const b = el('button', 'btn ghost', '처음부터 새 여정'); b.onclick = () => show('confirm'); more.appendChild(b); }
+  { const b = el('button', 'btn ghost', '기록 옮기기 · 다른 휴대폰으로 배지와 진행 가져가기'); b.onclick = backupUI; more.appendChild(b); }
+  if (more.children.length) { const dt = el('details', 'more'); const sm = el('summary', '', `더 보기 · 수첩 · 도감 · 앨범 · 나눔지`); dt.append(sm, more); mb.appendChild(dt); }
   const L = $('chList'); L.innerHTML = '';
   let part = -1;
   CH.forEach((c, i) => {
@@ -134,6 +137,20 @@ function badges() {
 function badgePop(ep) { return new Promise((res) => { const t = tierOf(ep); if (!t) return res(); const box = $('bPop'), bb = $('bpBadge'); bb.innerHTML = ''; bb.appendChild(badgeEl(ep, t)); $('bpN').textContent = BNAME[ep] || '배지';
   const i = CH.findIndex((c) => c.ep === ep); $('bpT').textContent = `${i + 1}장 ${CH[i].name} 마을에 색이 돌아왔어요. ` + (t === 2 ? '목표만큼 마음을 열어 금 배지를 받았어요!' : '은 배지예요. 다시 걸으며 더 많은 마음을 열면 금 배지가 돼요.');
   box.hidden = false; if (window.PaulSFX) try { PaulSFX.play('stamp', .6); } catch (e) {} $('bpClose').onclick = () => { box.hidden = true; res(); }; setTimeout(() => $('bpClose').focus(), 60); }); }
+
+/* ---------- 기록 옮기기: 진행·배지를 코드로 내보내고 가져오기 ---------- */
+function backupUI() {
+  const keys = Object.keys(localStorage).filter((k) => /^paul-/.test(k) && !/sound|opt$/.test(k)); const data = {}; for (const k of keys) data[k] = localStorage.getItem(k);
+  const code = 'PAUL1:' + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+  const wrap = el('div', 'bpop'); const c = el('div', 'bpc'); c.appendChild(el('div', 'kick', '기록 옮기기'));
+  c.appendChild(el('small', '', '① 이 휴대폰: "코드 복사"를 눌러 카톡 나와의 채팅 등에 붙여 두세요. ② 새 휴대폰: 같은 화면에서 코드를 붙여 넣고 "가져오기"를 누르세요.'));
+  const ta = el('textarea'); ta.value = code; ta.style.cssText = 'width:100%;height:90px;font-size:11px;border-radius:8px;background:#0b1b27;color:#cfe;border:1px solid #2e5470;padding:6px'; c.appendChild(ta);
+  const row = el('div', ''); row.style.cssText = 'display:flex;gap:8px;width:100%';
+  const cp = el('button', 'btn', '코드 복사'); cp.onclick = async () => { try { await navigator.clipboard.writeText(code); cp.textContent = '복사했어요!'; } catch (e) { ta.select(); document.execCommand('copy'); cp.textContent = '복사했어요!'; } };
+  const im = el('button', 'btn ghost', '가져오기'); im.onclick = () => { const v = ta.value.trim(); if (v === code) { im.textContent = '새 코드를 붙여 넣으세요'; return; } try { if (!v.startsWith('PAUL1:')) throw 0; const d = JSON.parse(decodeURIComponent(escape(atob(v.slice(6))))); let n = 0; for (const [k, val] of Object.entries(d)) if (/^paul-/.test(k) && typeof val === 'string') { localStorage.setItem(k, val); n++; } im.textContent = `${n}개 기록을 가져왔어요`; setTimeout(() => { wrap.remove(); home(); }, 900); } catch (e) { im.textContent = '코드가 올바르지 않아요'; } };
+  row.append(cp, im); c.appendChild(row); const x = el('button', 'btn ghost', '닫기'); x.onclick = () => wrap.remove(); c.appendChild(x); wrap.appendChild(c); document.body.appendChild(wrap);
+  ta.onfocus = () => { if (ta.value === code) ta.select(); };
+}
 /* ---------- 찬미가 앨범: 장을 마치면 열리는 리듬 노래 다시 부르기 ---------- */
 const RHY_ONLY = /[?&]rhythm=1/.test(location.search);
 const ALBUM = [['damascus', 'road', '다마스쿠스 가는 길', 'road'], ['lystra', 'surround', '둘러서서 기도하기', 'road'], ['antioch', 'joy', '등잔 아래 기쁨의 노래', 'room'], ['philippi', 'hymn', '자정의 찬미가', 'prison'], ['corinth', 'work', '천막 짓는 노래', 'workshop'], ['ephesus', 'tense', '에페소 소동', 'theatre'], ['caesarea', 'wait', '하루씩 견디기', 'room'], ['storm', 'storm', '폭풍 속 노래', 'storm']];

@@ -184,11 +184,13 @@ h2{text-shadow:0 2px 0 rgba(0,0,0,.35)}
 @keyframes ctl{from{opacity:0;letter-spacing:.5em}}
 .recall .rc-list{display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow:auto;margin:10px 0}.rc-it{display:flex;gap:10px;align-items:center;text-align:left;background:rgba(244,236,221,.08);border:1px solid rgba(226,182,92,.35);border-radius:10px;padding:6px 8px;animation:rcin .5s both}.rc-it small{display:block;opacity:.85;line-height:1.4}.rc-miss{opacity:.6;border-style:dashed}.rc-q{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:8px;background:rgba(0,0,0,.3);font-weight:700;color:#e2b65c}@keyframes rcin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (max-height:700px){.day-sp{min-height:52px;padding:5px 9px}.day-face{width:38px;height:38px}#box.day{padding:14px 12px;gap:7px}#box.day h2{font-size:1.05rem}#box.day .mut{margin:0;font-size:.85rem}.recall .rc-list{max-height:46vh}}
+#goal{font:inherit;font-size:11px;flex:none;border:1px solid #8a6a2e;background:rgba(40,30,10,.6);color:#ffe2a8;border-radius:999px;padding:2px 8px;margin-right:6px;white-space:nowrap;cursor:pointer}#goal.ok{background:linear-gradient(#ffe9a8,#c9912e);color:#3a2410;border-color:#fff0c8}#goal .gx{letter-spacing:1px}
+.goaltip{position:fixed;left:50%;top:52px;transform:translateX(-50%);z-index:60;max-width:88vw;background:#14304a;color:#f4ecdd;border:1px solid #c9a14e;border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.5;box-shadow:0 6px 18px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
 <div id="app">
-  <div id="top"><b id="ttl"></b><span id="cite"></span><span class="sp"></span><button id="snd">소리 끄기</button><button id="exit" hidden>나가기</button></div>
+  <div id="top"><b id="ttl"></b><span id="cite"></span><span class="sp"></span><button id="goal" type="button" hidden></button><button id="snd">소리 끄기</button><button id="exit" hidden>나가기</button></div>
   <div id="worry" hidden style="margin:0 12px 6px;font-size:12.5px;color:#ffe2a8;background:#17344a;border:1px solid var(--line);border-radius:10px;padding:4px 10px;line-height:1.45"></div>
   <div id="sw"><canvas id="scene" width="160" height="100" role="img" aria-label="이야기 장면"></canvas><div id="place"></div></div>
   <div id="dlg" aria-live="polite">
@@ -199,11 +201,11 @@ h2{text-shadow:0 2px 0 rgba(0,0,0,.35)}
   </div>
 </div>
 <div id="ovl" role="dialog" aria-modal="true"><div id="box"></div></div>
-<script src="../music.js?v=54"></script>
-<script src="../faces.js?v=54"></script>
-<script src="../sfx.js?v=54"></script>
-<script src="../voice.js?v=54"></script>
-<script src="chapters-54.js"></script>
-<script src="story-54.js"></script>
+<script src="../music.js?v=55"></script>
+<script src="../faces.js?v=55"></script>
+<script src="../sfx.js?v=55"></script>
+<script src="../voice.js?v=55"></script>
+<script src="chapters-55.js"></script>
+<script src="story-55.js"></script>
 </body>
 </html>
