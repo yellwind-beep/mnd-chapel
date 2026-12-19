@@ -385,6 +385,7 @@ function verseCard(k) {
 
 /* ---------- 작은 놀이 ---------- */
 function play(p) {
+  window.__plays = (window.__plays || []).concat(p.play);
   return overlay((box, close) => {
     box.classList.add('game');
     box.appendChild(el('div', 'kick', p.cite || C.cite)); box.appendChild(el('h2', '', p.title)); box.appendChild(el('p', 'mut', p.desc));
@@ -638,7 +639,7 @@ function play(p) {
       const mkBtn = (label, down, up) => { const b = el('button', 'btn gbtn', label); b.type = 'button'; b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (e2) {} b.classList.add('on'); down(); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { if (b.classList.contains('on')) { b.classList.remove('on'); if (up) up(); } }); btnRow.appendChild(b); return b; };
       const bgDraw = (off, dark) => { if (bgI.complete && bgI.naturalWidth) { const o = ((off % W) + W) % W; q.drawImage(bgI, -o, 0, W, H); q.drawImage(bgI, W - o, 0, W, H); } else P('#2a3a4a', 0, 0, W, H); if (dark) P(`rgba(8,12,30,${dark})`, 0, 0, W, H); };
       const bar = (v, col) => { P('rgba(10,20,30,.7)', 8, 5, W - 16, 6); P(col || '#e2b65c', 9, 6, Math.max(0, (W - 18) * Math.min(1, v)), 4); };
-      const end = (msgs) => { if (over) return; over = true; const sc = miss === 0 ? 1 : miss <= 2 ? .7 : .45; setTimeout(() => finish(sc, true, miss === 0 ? msgs[0] : miss <= 2 ? msgs[1] : msgs[2]), 900); };
+      const end = (msgs) => { if (over) return; over = true; window.__lastMiss = miss; const sc = miss === 0 ? 1 : miss <= 2 ? .7 : .45; setTimeout(() => finish(sc, true, miss === 0 ? msgs[0] : miss <= 2 ? msgs[1] : msgs[2]), 900); };
       window.__play.win = () => { miss = 0; end(['잘했어요!', '잘했어요!', '잘했어요!']); };
       const KEYS = {}; document.addEventListener('keydown', function kd(e) { if (done) { document.removeEventListener('keydown', kd); return; } KEYS[e.key] = 1; if (G === 'dash') { if (e.key === 'ArrowUp' || e.key === 'w') up(-1); if (e.key === 'ArrowDown' || e.key === 's') up(1); } });
       document.addEventListener('keyup', function ku(e) { if (done) { document.removeEventListener('keyup', ku); return; } KEYS[e.key] = 0; });
@@ -1086,7 +1087,7 @@ const SEQ = C.seq;
 function choiceVal(key) { if (key === 'origin') { const M2 = get(MK, {}); return M2.me && M2.me.o; } if (key.includes('.')) { const [, k] = key.split('.'); const M2 = get(MK, {}); return (M2.choices || {})[k]; } return S.ch[key]; }
 async function runStep(st) {
   if (Array.isArray(st)) { for (const part of pages(fill(st[1]))) await show(st[0], part); lastLine = fill(st[1]); return; }
-  if (st.bg || st.cast) { setScene(st); return; }
+  if ((st.bg || st.cast) && !st.play) { setScene(st); return; }
   if (st.fx !== undefined && Object.keys(st).length === 1) { cur.fx = st.fx; return; }
   if (st.add || st.pose || st.drop || st.quake) {
     if (st.drop) cur.cast = cur.cast.filter((c) => !st.drop.includes(c.id));
@@ -1098,11 +1099,67 @@ async function runStep(st) {
   }
   if (st.verse) { await verseCard(st.verse); return; }
   if (st.choice) { const i = await choose(st.q, st.o); S.ch[st.choice] = i; const M2 = get(MK, {}); M2.choices = M2.choices || {}; M2.choices[st.choice] = i; put(MK, M2); save(); for (const l of (st.o[i][1] || [])) await runStep(l); return; }
-  if (st.if) { const [k, v] = st.if.split('='); const val = choiceVal(k); const hit = String(val) === v; for (const l of (hit ? st.then : st.else) || []) await runStep(l); return; }
+  if (st.if) { const hit = condOk(st.if); for (const l of (hit ? st.then : st.else) || []) await runStep(l); return; }
+  if (st.set) { Object.assign(S.ch, st.set); save(); return; }
+  if (st.inc) { S.ch[st.inc] = (+S.ch[st.inc] || 0) + 1; save(); return; }
+  if (st.day) { await dayStep(st); return; }
+  if (st.talk) { await talkStep(st); return; }
   if (st.walk) { await walkStep(st); return; }
   if (st.town) { await townStep(st); return; }
-  if (st.play) { const good = await play(st); for (const l of ((good ? st.win : st.lose) || [])) await runStep(l); return; }
+  if (st.play) { window.__lastMiss = null; const good = await play(st); if (st.setKey) { S.ch[st.setKey] = (window.__lastMiss != null && window.__lastMiss <= (st.fastMax != null ? st.fastMax : 1)) ? 'fast' : 'slow'; save(); } for (const l of ((good ? st.win : st.lose) || [])) await runStep(l); return; }
 }
+
+/* ---------- 하루 미션: 정해진 행동 횟수 안에 누구를 찾아갈지 고른다 ---------- */
+const faceImg = (id, cls) => { const im = el('img', cls || 'tk-face'); im.alt = ''; im.src = '../faces/' + id + '.png'; im.onerror = () => { im.style.visibility = 'hidden'; }; return im; };
+async function dayStep(st) {
+  const D = st.day, key = D.key || 'hearts'; S.ch[key] = S.ch[key] || 0; let left = D.acts; const seen = {};
+  while (left > 0 && D.spots.some((sp) => !seen[sp.id])) {
+    const pick = await overlay((box, close) => {
+      box.classList.add('day');
+      box.appendChild(el('div', 'kick', D.title)); box.appendChild(el('h2', '', D.goal));
+      const st2 = el('div', 'day-st'); const sun = el('div', 'day-sun'); for (let i = 0; i < D.acts; i++) sun.appendChild(el('i', i < left ? 'on' : '')); st2.append(el('span', '', '남은 시간'), sun);
+      const hs = el('div', 'day-h'); for (let i = 0; i < D.need; i++) hs.appendChild(el('i', i < S.ch[key] ? 'on' : '', i < S.ch[key] ? '♥' : '♡')); st2.append(el('span', '', '마음을 연 사람'), hs); box.appendChild(st2);
+      if (left === D.acts && D.intro) box.appendChild(el('p', 'mut', D.intro));
+      const L = el('div', 'day-list');
+      for (const sp of D.spots) { const b = el('button', 'day-sp' + (seen[sp.id] ? ' done' : '')); b.type = 'button'; b.appendChild(faceImg(sp.face || sp.id, 'day-face'));
+        const tx = el('span', 'day-tx'); tx.append(el('b', '', sp.name), el('small', '', sp.desc)); const tg = el('em', 'day-tag t-' + (sp.tag || 'talk'), seen[sp.id] ? '다녀옴' : ({ talk: '대화', help: '돕기', info: '알아보기' }[sp.tag || 'talk'])); b.append(tx, tg);
+        if (seen[sp.id]) b.disabled = true; else b.onclick = () => { sfx.ok(); close(sp); }; L.appendChild(b); }
+      box.appendChild(L);
+    });
+    seen[pick.id] = 1; left--; S.ch['v_' + pick.id] = 1; save();
+    if (pick.scene) setScene(pick.scene);
+    for (const l of pick.steps || []) await runStep(l);
+  }
+  const n = S.ch[key]; save();
+  await overlay((box, close) => { box.classList.add('day'); box.appendChild(el('div', 'kick', D.title + ' · 해가 기울어요'));
+    box.appendChild(el('h2', '', n >= D.need ? `${n}명의 마음이 열렸어요!` : n ? `${n}명의 마음이 열렸어요` : '아무도 마음을 열지 않았어요'));
+    box.appendChild(el('p', 'mut', n >= D.need ? (D.great || '목표를 이뤘어요.') : (D.ok || '목표에는 못 미쳤지만, 오늘 만난 사람들은 당신을 기억할 거예요.')));
+    const b = el('button', 'btn', '계속'); b.onclick = () => close(); box.appendChild(b); setTimeout(() => b.focus(), 50); });
+}
+/* ---------- 말씀 카드 대화: 상대의 말에 맞는 말씀을 골라 마음 문을 연다 ---------- */
+function cardOf(ref) { const [ep, k] = ref.split('.'); const w = STORY[ep] && STORY[ep].words[k]; return w ? { t: w[0], full: w[1], cite: w[2], ep } : { t: ref, full: '', cite: '', ep }; }
+async function talkStep(st) {
+  const T = st.talk; let need = T.need || 3; for (const [cond, d] of (T.adj || [])) { if (condOk(cond)) need += d; } need = Math.max(1, need);
+  let g = 0; const sh = (a) => a.map((x) => [Math.random(), x]).sort((a2, b2) => a2[0] - b2[0]).map((x) => x[1]);
+  const ok = await overlay((box, close) => {
+    box.classList.add('talk'); let r = 0;
+    const head = el('div', 'tk-head'); head.appendChild(faceImg(T.who, 'tk-face')); const hn = el('div', 'tk-hn'); hn.append(el('div', 'kick', T.title || '말씀으로 다가가기'), el('b', '', nameOf(T.who))); head.appendChild(hn); box.appendChild(head);
+    const gauge = el('div', 'tk-g'); const gi = el('i'); gauge.appendChild(gi); const gm = el('b', 'tk-need'); gm.style.left = Math.min(100, need / (T.rounds.length * 2) * 100) + '%'; gauge.appendChild(gm); const gl = el('div', 'tk-gl'); box.append(gl, gauge);
+    const bub = el('div', 'tk-say'); box.appendChild(bub); const fb = el('div', 'tk-fb'); box.appendChild(fb); const hand = el('div', 'tk-hand'); box.appendChild(hand);
+    const upd = () => { gi.style.width = Math.min(100, g / (T.rounds.length * 2) * 100) + '%'; gi.classList.toggle('full', g >= need); gl.textContent = `마음의 문 ${g >= need ? '열림!' : `${g}/${need}`}`; };
+    const round = () => { const R = T.rounds[r]; bub.textContent = fill(R.say); fb.textContent = r === 0 ? '어떤 말씀을 건넬까요? 지금까지 모은 말씀 카드 가운데 고르세요.' : ''; fb.className = 'tk-fb'; hand.innerHTML = '';
+      for (const [ref, pts, reply] of sh(R.cards)) { const c = cardOf(ref); const b = el('button', 'tk-card'); b.type = 'button'; b.dataset.p = pts; b.append(el('b', '', c.t), el('small', '', c.cite));
+        b.onclick = () => { if (hand.dataset.lock) return; hand.dataset.lock = 1; g += pts; upd(); b.classList.add('pick', 'p' + pts); [...hand.children].forEach((x) => { if (x !== b) x.classList.add('dim'); });
+          if (pts >= 2) { tone(660, .1); tone(880, .14, 'triangle', .05, .1); try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) {} } else if (pts === 1) tone(660, .1); else sfx.no();
+          bub.textContent = fill(reply); fb.textContent = pts >= 2 ? '마음이 크게 움직였어요 +2' : pts === 1 ? '조금 와닿았어요 +1' : '아직 마음에 닿지 않았어요'; fb.className = 'tk-fb f' + pts;
+          const nx = el('button', 'btn', r + 1 < T.rounds.length ? '다음' : '마무리'); nx.onclick = () => { delete hand.dataset.lock; r++; if (r < T.rounds.length) round(); else close(g >= need); }; hand.appendChild(nx); setTimeout(() => nx.focus(), 50); };
+        hand.appendChild(b); } };
+    upd(); round();
+  });
+  if (ok) { if (T.key) S.ch[T.key] = 1; if (T.count !== false) S.ch[T.count || 'hearts'] = (S.ch[T.count || 'hearts'] || 0) + 1; save(); }
+  for (const l of (ok ? T.win : T.lose) || []) await runStep(l);
+}
+function condOk(cond) { const m = /^([\w.]+)\s*(>=|<=|=|!=)\s*(.*)$/.exec(cond); if (!m) return !!choiceVal(cond); const v = choiceVal(m[1]); if (m[2] === '=') return String(v) === m[3]; if (m[2] === '!=') return String(v) !== m[3]; return m[2] === '>=' ? (+v || 0) >= +m[3] : (+v || 0) <= +m[3]; }
 function titleCard() {
   const n = Q.get('n');
   return overlay((box, close) => { box.style.textAlign = 'center'; box.appendChild(el('div', 'kick', (n ? n + '장 · ' : '') + C.cite)); box.appendChild(el('h2', '', C.title)); const l = el('p', 'mut', C.lesson); box.appendChild(l); if (WORRY) { const w = el('p', 'mut', `${WORRY.who}의 고민 · ${WORRY.sum}`); w.style.color = '#ffe2a8'; box.appendChild(w); } const b = el('button', 'btn', '길을 걷기 시작하기'); b.onclick = () => close(); box.appendChild(b); setTimeout(() => b.focus(), 50); });
@@ -1111,8 +1168,8 @@ async function run() {
   if (!(S.sc > 0) && !S.done) await titleCard();
   // 이어 하기: 마지막 장면부터
   let i = S.sc || 0; if (i > SEQ.length) i = 0;
-  for (let k = i; k >= 0; k--) { const s = SEQ[k]; if (s && !Array.isArray(s) && (s.bg || s.cast)) { setScene(s); i = k + 1; break; } if (s && (s.walk || s.town)) { i = k; break; } }
-  for (; i < SEQ.length; i++) { const s = SEQ[i]; if (s && !Array.isArray(s) && (s.bg || s.cast || s.walk || s.town)) { S.sc = i; save(); } await runStep(s); }
+  for (let k = i; k >= 0; k--) { const s = SEQ[k]; if (s && !Array.isArray(s) && (s.bg || s.cast) && !s.play) { setScene(s); i = k + 1; break; } if (s && (s.walk || s.town || s.day)) { i = k; break; } }
+  for (; i < SEQ.length; i++) { const s = SEQ[i]; if (s && !Array.isArray(s) && ((s.bg || s.cast) && !s.play || s.walk || s.town || s.day)) { S.sc = i; save(); } await runStep(s); }
   S.done = 1; save(); ending();
 }
 function ending() {
