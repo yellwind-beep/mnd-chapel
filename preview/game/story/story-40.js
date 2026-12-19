@@ -590,16 +590,82 @@ function play(p) {
     }
     /* ---- 4. 말씀 잇기: 두루마리 ---- */
     else if (p.play === 'sort') {
-      stage.style.display = 'none';
-      const W0 = p.words, order = W0.map((_, i) => i).sort((a, b) => ((a * 7 + 3) % W0.length) - ((b * 7 + 3) % W0.length) || a - b);
-      const scroll = el('div', 'scroll'); const slots = W0.map(() => { const s = el('span', 'slot', '　'); scroll.appendChild(s); return s; }); box.insertBefore(scroll, hud);
+      /* 말씀 잇기 2.0 — 조각을 이을수록 장면이 움직이고, 성경에 없는 말(가짜 조각)도 섞여 있다 */
+      const W0 = p.words, N0 = W0.length, DEC = p.decoys || [], KIND = p.stage || 'gather';
+      const W = 192, H = 112; cv.width = W; cv.height = H; cv.classList.add('wide'); q.imageSmoothingEnabled = false;
+      const bgI = new Image(); bgI.src = '../bg/' + (p.bg || 'city') + '.png';
+      const scroll = el('div', 'scroll'); const slots = W0.map(() => { const s2 = el('span', 'slot', '　'); scroll.appendChild(s2); return s2; }); box.insertBefore(scroll, hud);
       const pad = el('div', 'tiles'); ctrl.appendChild(pad);
-      let k = 0, miss = 0, streak = 0;
-      window.__play.win = () => { while (k < W0.length) { slots[k].textContent = W0[k]; slots[k].classList.add('on'); k++; } pad.innerHTML = ''; finish(1, true, p.good || '말씀을 이었어요!'); };
+      let k = 0, miss = 0, flow = 0, lastOk = performance.now(), fin = false, finT = 0;
+      /* 작은 사람 그리기 */
+      const fig = (a, tt) => { if (a.hide) return; q.save(); q.translate(Math.round(a.x), Math.round(a.y)); q.scale(2, 2); fig1(a, tt); q.restore(); };
+      const fig1 = (a, tt) => { const x = 0, mv = Math.abs(a.tx - a.x) > .6, y = -(mv ? (Math.floor(tt * 10) % 2) : 0); const dk = a.dk || '#2a2420', r = a.c;
+        q.fillStyle = 'rgba(0,0,0,.28)'; q.fillRect(x - 4, 0, 9, 1);
+        if (a.pose === 'kneel') { P(r, x - 4, y - 8, 8, 8); P(a.skin || '#c98f63', x - 2, y - 13, 5, 5); P(a.hair || '#3a2a1a', x - 2, y - 14, 5, 2); return; }
+        P(dk, x - 3, y - 6, 7, 6); P(r, x - 3, y - 12, 7, 7); P(r, x - 4, y - 6, 9, 2);
+        if (a.pose === 'arms') { P(r, x - 6, y - 15, 2, 5); P(r, x + 5, y - 15, 2, 5); P(a.skin || '#c98f63', x - 6, y - 17, 2, 2); P(a.skin || '#c98f63', x + 5, y - 17, 2, 2); }
+        P(a.skin || '#c98f63', x - 2, y - 17, 5, 5); if (a.fem) { P(a.hair || '#5a3a5a', x - 3, y - 18, 7, 2); P(a.hair || '#5a3a5a', x - 3, y - 16, 1, 6); P(a.hair || '#5a3a5a', x + 3, y - 16, 1, 6); } else { P(a.hair || '#3a2a1a', x - 2, y - 18, 5, 2); if (a.beard) P(a.hair || '#3a2a1a', x - 2, y - 13, 5, 1); }
+        P('#1a1410', x + (a.dir > 0 ? 1 : -1), y - 15, 1, 1);
+        if (a.mark) { const by = y - 26 + Math.round(Math.sin(tt * 6) * 1); P('#1f2a30', x - 2, by - 1, 5, 8); P(a.markC || '#ffe2a8', x - 1, by, 3, 4); P(a.markC || '#ffe2a8', x - 1, by + 5, 3, 1); }
+        if (a.crown) { q.strokeStyle = '#7ac46a'; q.lineWidth = 1.5; q.beginPath(); q.ellipse(x + .5, y - 18, 4, 1.6, 0, 0, 7); q.stroke(); P('#ffe2a8', x - 4, y - 19, 1, 1); P('#ffe2a8', x + 4, y - 19, 1, 1); } };
+      const PAUL = { c: '#7a4a3a', hair: '#5a4030', beard: 1 }, PAL = ['#3f6f8a', '#6a7a3a', '#8a6a3a', '#5a4a7a', '#7a3a3a', '#3a6a5a', '#8a7a5a', '#4a5a7a'];
+      const A = []; const add = (o) => { const a = Object.assign({ x: 0, y: 106, tx: null, dir: 1, c: '#6a5a4a' }, o); if (a.tx == null) a.tx = a.x; A.push(a); return a; };
+      const S = {}; /* 장면별 상태 */
+      if (KIND === 'gather') { S.p = add(Object.assign({ x: 86, dir: 1, pose: 'arms' }, PAUL)); S.b = add({ x: 104, dir: -1, c: '#3a5a7a', hair: '#7a7a7a', beard: 1 });
+        S.d = []; for (let i = 0; i < N0 + 1; i++) { const left = i % 2 === 0; S.d.push(add({ x: left ? -16 : W + 16, tx: left ? -16 : W + 16, dir: left ? 1 : -1, c: PAL[i % PAL.length], fem: i % 3 === 1, hair: i % 3 === 1 ? '#4a3a5a' : '#2a2018', y: 106 + (i % 2) * 3 })); } }
+      if (KIND === 'bridge') { S.p = add(Object.assign({ x: 22, y: 100, dir: 1 }, PAUL)); S.m = add({ x: 160, y: 100, dir: -1, c: '#5a7a4a', hair: '#2a1a10' }); S.b = add({ x: 178, y: 100, dir: -1, c: '#3a5a7a', hair: '#7a7a7a', beard: 1 }); }
+      if (KIND === 'crowd') { S.p = add(Object.assign({ x: 24, y: 102, dir: 1, pose: 'arms' }, PAUL)); S.l = []; for (let i = 0; i < N0 + 1; i++) S.l.push(add({ x: 64 + i * (122 / (N0 + 1)), y: 105 + (i % 2) * 4, dir: 1, c: PAL[(i * 3) % PAL.length], fem: i === 2 || i === 5, hair: i % 2 ? '#d8d0c0' : '#3a2a1a', beard: i % 2 === 1 })); }
+      if (KIND === 'farewell') { S.p = add(Object.assign({ x: 160, dir: -1 }, PAUL)); S.e = []; for (let i = 0; i < N0; i++) S.e.push(add({ x: 12 + i * 15, dir: 1, c: PAL[(i + 2) % PAL.length], hair: '#d8d0c0', beard: 1, y: 105 + (i % 2) * 3 })); }
+      if (KIND === 'race') { S.p = add(Object.assign({ x: 14, y: 104, dir: 1 }, PAUL)); S.fx = 176; }
+      const step = () => { /* 맞힌 조각 하나마다 장면이 한 걸음 */
+        if (KIND === 'gather') { for (let n = 0; n < 1 + (k === N0 ? 1 : 0); n++) { const d = S.d.find((x) => x.tx < 0 || x.tx > W); if (d) { const side = d.x < 0 ? -1 : 1, j = S.d.indexOf(d); d.tx = 95 + side * (30 + (j >> 1) * 18); d.dir = -side; } } }
+        if (KIND === 'bridge') { /* 다리 판자는 그리기에서 k로 */ }
+        if (KIND === 'crowd') { const l = S.l[k - 1]; if (l) { l.dir = -1; l.mark = 1; setTimeout(() => { l.mark = 0; }, 900); } }
+        if (KIND === 'farewell') { const e = S.e[k - 1]; if (e) { e.tx = 142 - (k - 1) * 15; e.dir = 1; e.pose = 'arms'; } }
+        if (KIND === 'race') { S.p.tx = 14 + (S.fx - 26) * k / N0; }
+      };
+      const stumble = () => { /* 틀렸을 때 장면 반응 */
+        if (KIND === 'crowd') { const l = S.l[Math.min(S.l.length - 1, k + 1 + Math.floor(Math.random() * 2))]; if (l) pop('“떠버리!”', 'ms', l.x / W * 100, 30); }
+        else if (KIND === 'race') { S.p.pose = 'kneel'; setTimeout(() => { S.p.pose = null; }, 450); }
+        else if (KIND === 'bridge') pop('출렁…', 'ms', 50, 55);
+        else S.p.jump = 0; };
+      const ending = () => { fin = true; finT = 0;
+        if (KIND === 'gather') { pop('“그리스도인!”', 'pf', 50, 20); S.p.pose = 'arms'; for (const d of S.d) d.pose = 'arms'; }
+        if (KIND === 'bridge') { S.p.tx = 84; S.m.tx = 104; S.b.tx = 124; setTimeout(() => pop('용서', 'pf', 50, 28), 900); }
+        if (KIND === 'crowd') { S.l[0].tx = 44; S.l[2].tx = 60; pop('몇몇 사람이 믿게 되었어요', 'pf', 62, 18); }
+        if (KIND === 'farewell') { for (const e of S.e) e.pose = 'arms'; setTimeout(() => { S.p.tx = W + 24; pop('배에 오르는 바오로', 'pf', 70, 22); }, 700); }
+        if (KIND === 'race') { S.p.tx = S.fx + 4; setTimeout(() => { S.p.crown = 1; S.p.pose = 'arms'; pop('의로움의 화관', 'pf', 92, 22); }, 700); } };
+      loop((dt, tt) => {
+        if (bgI.complete && bgI.naturalWidth) q.drawImage(bgI, 0, 0, W, H); else P('#2a3a4a', 0, 0, W, H);
+        P('rgba(8,14,22,.18)', 0, 0, W, H);
+        if (KIND === 'bridge') { P('#1c3a52', 40, 98, 112, 14); for (let x = 40; x < 152; x += 5) P('#4a86a8', x + ((Math.floor(tt * 3) + x) % 4), 102 + (x % 3) * 3, 3, 1);
+          P('#6a5a44', 0, 100, 42, 12); P('#8a7a5e', 0, 100, 42, 2); P('#6a5a44', 150, 100, 42, 12); P('#8a7a5e', 150, 100, 42, 2); const nP = fin ? N0 : k; for (let i = 0; i < N0; i++) { const x0 = 42 + i * 108 / N0, w = Math.ceil(108 / N0) - 1; if (i < nP) { P('#5a3a22', x0, 100, w, 4); P('#a8844a', x0, 100, w, 2); P('#3a2a1a', x0 + 2, 104, 2, 8); } } P('#c9a14e', 42, 99, 108 * nP / N0, 1); }
+                if (KIND === 'race') { P('rgba(255,226,168,.45)', 8, 105, S.fx - 8, 1); P('#3a2a1a', S.fx, 64, 2, 42); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) P((i + j) % 2 ? '#1a1410' : '#f4ecdd', S.fx + 2 + i * 3, 64 + j * 3, 3, 3); const gl = q.createRadialGradient(S.fx, 90, 2, S.fx, 90, 34); gl.addColorStop(0, `rgba(255,226,168,${.25 + k / N0 * .35})`); gl.addColorStop(1, 'rgba(255,226,168,0)'); q.fillStyle = gl; q.fillRect(S.fx - 34, 56, 68, 56); }
+        for (const a of A) { a.x += (a.tx - a.x) * Math.min(1, dt * 3.2); if (Math.abs(a.tx - a.x) > .5) a.dir = a.tx > a.x ? 1 : -1; }
+        [...A].sort((a, b) => a.y - b.y).forEach((a) => fig(a, tt));
+        if (fin) { finT += dt; for (let i = 0; i < 2; i++) { const xx = (Math.sin(tt * 3 + i * 3) * .5 + .5) * W, yy = 20 + ((tt * 30 + i * 47) % 70); P('#ffe2a8', xx, yy, 1, 2); } const gl = q.createLinearGradient(0, 0, 0, H); gl.addColorStop(0, `rgba(255,226,168,${Math.min(.22, finT * .12)})`); gl.addColorStop(1, 'rgba(255,226,168,0)'); q.fillStyle = gl; q.fillRect(0, 0, W, H); }
+        drawParts(dt);
+      });
+      const pieces = W0.map((w, i) => ({ w, i })).concat(DEC.map((w) => ({ w, i: -1 })));
+      const order = pieces.map((_, i) => i).sort((a, b) => ((a * 7 + 3) % pieces.length) - ((b * 7 + 3) % pieces.length) || a - b);
       const btns = [];
-      order.forEach((i) => { const b = el('button', 'tile', W0[i]); b.onclick = () => { if (done) return; if (i === k) { slots[k].textContent = W0[i]; slots[k].classList.add('on'); b.classList.add('used'); b.disabled = true; k++; streak++; tone(523 + k * 40, .12); buzz(8); btns.forEach((x) => x.classList.remove('hint')); if (k === W0.length) { scroll.classList.add('done'); const sc = miss === 0 ? 1 : miss <= 2 ? .7 : .4; setTimeout(() => finish(sc, miss <= 3, miss === 0 ? '한 번도 틀리지 않고 이었어요. 이 말씀, 오래 기억하세요.' : (p.good || '말씀을 이었어요!')), 500); } } else { miss++; streak = 0; sfx.no(); buzz(30); b.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 220 }); if (miss % 2 === 0) { const nb = btns.find((x) => x.dataset.i == k); if (nb) nb.classList.add('hint'); } } hud.innerHTML = `<span>이은 조각 <b>${k}/${W0.length}</b></span><span>틀림 <b>${miss}</b></span>`; }; b.dataset.i = i; btns.push(b); pad.appendChild(b); });
-      hud.innerHTML = `<span>이은 조각 <b>0/${W0.length}</b></span><span>틀림 <b>0</b></span>`;
-      st.textContent = '두 번 틀리면 다음 조각이 반짝여요';
+      const hudUp = () => { hud.innerHTML = `<span>이은 조각 <b>${k}/${N0}</b></span><span>틀림 <b>${miss}</b>${DEC.length ? ` · 가짜 조각 ${DEC.length}개 섞임` : ''}</span>`; };
+      const complete = () => { scroll.classList.add('done'); pad.querySelectorAll('.tile').forEach((b) => { b.disabled = true; b.classList.add('used'); }); ending();
+        if (p.voice && window.PaulVoice && sndOn) setTimeout(() => PaulVoice.play(p.voice), 600);
+        const sc = miss === 0 ? 1 : miss <= 2 ? .7 : .4; setTimeout(() => { finish(sc, miss <= 3, miss === 0 ? (p.perfect || '한 번도 틀리지 않고 이었어요. 이 말씀, 오래 기억하세요.') : (p.good || '말씀을 이었어요!'));
+          const res = ctrl.querySelector('.result'); if (res && p.voice && window.PaulVoice) { const vb = PaulVoice.button(p.voice); vb.style.minHeight = '44px'; res.appendChild(vb); } }, 2400); };
+      window.__play.win = () => { while (k < N0) { slots[k].textContent = W0[k]; slots[k].classList.add('on'); k++; step(); } complete(); };
+      order.forEach((oi) => { const pc = pieces[oi], b = el('button', 'tile' + (pc.i < 0 ? ' dec' : ''), pc.w); b.type = 'button';
+        b.onclick = () => { if (done || fin) return;
+          if (pc.i === k) { slots[k].textContent = pc.w; slots[k].classList.add('on'); b.classList.add('used'); b.disabled = true; k++; tone(523 + k * 40, .12); buzz(8); btns.forEach((x) => x.classList.remove('hint'));
+            const now = performance.now(); if (now - lastOk < 2600 && k > 1) { flow++; if (flow >= 2) pop('술술!', 'cb', 50, 14); } else flow = 0; lastOk = now; step(); burst(96, 60, '#ffe2a8', 6); if (k === N0) complete(); }
+          else { miss++; flow = 0; sfx.no(); buzz(30); b.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 220 }); stumble();
+            if (pc.i < 0) { st.textContent = `“${pc.w}” — 성경에는 없는 말이에요.`; b.classList.add('used'); b.disabled = true; }
+            else st.textContent = '순서가 달라요. 앞의 말에 이어질 조각을 찾아요.';
+            if (miss % 2 === 0) { const nb = btns.find((x) => x.dataset.i == k); if (nb) nb.classList.add('hint'); } }
+          hudUp(); };
+        b.dataset.i = pc.i; btns.push(b); pad.appendChild(b); });
+      hudUp(); st.textContent = '말씀 순서대로 누르세요. 두 번 틀리면 다음 조각이 반짝여요.';
     }
   }).then((r) => r === 'again' ? play(p) : r);
 }
