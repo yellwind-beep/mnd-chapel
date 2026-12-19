@@ -217,14 +217,15 @@ function travel(i, replay) {
   $('trK').textContent = `${i + 1}장 · ${k}`; $('trT').textContent = t; const F0 = FRAME[c.ep]; $('trW').textContent = F0 ? `마음에 둔 고민 · ${F0.f === 'all' ? '친구들' : FRIENDS[F0.f].n}: ${F0.sum}` : ''; $('trV').textContent = v; $('trC').textContent = cite;
   $('trMap').setAttribute('aria-label', t + ' 경로 지도');
   const P = prog(); const past = CH.filter((x, j) => j < i && P.done[x.ep]).map((x) => x.route);
-  $('trGo').dataset.ready = '0'; $('trGo').textContent = '건너뛰고 도착하기';
+  $('trGo').dataset.ready = '0'; $('trGo').textContent = '길을 걷는 중…'; $('trGo').disabled = true; $('trGo').classList.add('ghost');
   window.__trSea = false; const me = get(MK, {}).me || {}; const dur = Math.max(3.5, Math.min(11, PaulWorld.routeLen(c.route) * .7)); let lastNow = '';
   mapLoop((tt) => { const z = Math.min(1, tt / 1.2), p = Math.max(0, Math.min(1, (tt - 1.3) / dur)), follow = Math.min(1, Math.max(0, (tt - 1) / .8)) * (p < 1 ? 1 : Math.max(0, 1 - (tt - 1.3 - dur) / 1.2));
     const r = PaulWorld.draw($('trMap'), { t: tt, z, p, follow, route: c.route, past, me, now: p >= 1 ? lastCity(c) : null, tint: p * .8 });
     const now = r ? (p >= 1 ? `도착 · ${r.city}` : (r.sea ? '바닷길 · ' : '걷는 중 · ') + r.city + (r.sea ? '에서 출항' : '')) : '';
     if (now !== lastNow) { $('trNow').textContent = now; lastNow = now; } if (r && r.sea) window.__trSea = true; if (window.PaulSFX) { if (r && r.sea && p < 1) PaulSFX.loop('sail', .22); else PaulSFX.stop('sail'); }
-    if (p >= 1 && $('trGo').dataset.ready !== '1') { $('trGo').dataset.ready = '1'; $('trGo').textContent = `${c.name}에 도착하기`; } });
-  $('trGo').onclick = () => { if (window.PaulSFX) PaulSFX.stop('sail'); cancelAnimationFrame(loop); play(i, replay); }; $('trGo').focus();
+    if (tt > 2.5 && p < 1 && $('trGo').disabled) { $('trGo').disabled = false; $('trGo').textContent = '건너뛰고 도착하기'; }
+    if (p >= 1 && $('trGo').dataset.ready !== '1') { $('trGo').disabled = false; $('trGo').classList.remove('ghost'); $('trGo').dataset.ready = '1'; $('trGo').textContent = `${c.name}에 도착하기`; } });
+  $('trGo').onclick = () => { if ($('trGo').disabled) return; if (window.PaulSFX) PaulSFX.stop('sail'); cancelAnimationFrame(loop); play(i, replay); }; $('trGo').focus();
 }
 function play(i, replay) {
   const c = CH[i], f = $('frame'); document.querySelectorAll('.scr').forEach((s) => s.classList.remove('on'));
