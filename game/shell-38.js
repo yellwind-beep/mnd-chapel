@@ -103,6 +103,7 @@ function home() {
 
 
 /* ---------- 찬미가 앨범: 장을 마치면 열리는 리듬 노래 다시 부르기 ---------- */
+const RHY_ONLY = /[?&]rhythm=1/.test(location.search);
 const ALBUM = [['damascus', 'road', '다마스쿠스 가는 길', 'road'], ['philippi', 'hymn', '자정의 찬미가', 'prison'], ['corinth', 'work', '천막 짓는 노래', 'workshop'], ['ephesus', 'tense', '에페소 소동', 'theatre'], ['caesarea', 'wait', '하루씩 견디기', 'room'], ['storm', 'storm', '폭풍 속 노래', 'storm']];
 const lvOf = (arr, len) => { const ts = new Set(arr.map((n) => n[0])).size, holds = arr.filter((n) => n[2]).length, ch = arr.length - ts; return Math.max(1, Math.min(12, Math.round(ts / len * 3 + holds / len * 4 + ch / len * 6))); };
 function album() {
@@ -110,7 +111,7 @@ function album() {
   const P = prog(), R = get('paul-rhythm', {}), L = $('alList'); L.innerHTML = '';
   let open = 0;
   ALBUM.forEach(([ep, song, name, bg], k) => {
-    const i = CH.findIndex((c) => c.ep === ep), on = !!P.done[ep]; if (on) open++;
+    const i = CH.findIndex((c) => c.ep === ep), on = RHY_ONLY || !!P.done[ep]; if (on) open++;
     const b = el('button', 'al' + (on ? '' : ' off')); b.type = 'button';
     if (on) { const im = el('img'); im.src = `bg/${bg}.png`; im.alt = ''; b.appendChild(im); } else b.appendChild(el('span', 'lk', '?'));
     const tx = el('span', 'tx'); tx.appendChild(el('b', '', on ? `${k + 1}. ${name}` : `${k + 1}. ???`));
@@ -121,6 +122,7 @@ function album() {
     else b.disabled = true;
     b.appendChild(tx); L.appendChild(b);
   });
+  if (RHY_ONLY) { $('alT').textContent = '바오로의 길 · 찬미가 리듬 게임'; $('alSub').textContent = '여섯 곡을 바로 불러 볼 수 있어요. 처음이면 곡을 고른 뒤 “박자 맞추기”부터 해 보세요.'; $('alBack').textContent = '바오로의 길 이야기로 들어가기'; $('alBack').onclick = () => { location.href = location.pathname; }; return; }
   $('alSub').textContent = open ? `여섯 곡 가운데 ${open}곡이 열렸어요. 등급 옆 ★은 풀콤보예요.` : '이야기 속 노래를 한 번 부르면 여기서 언제든 다시 부를 수 있어요.';
   $('alBack').onclick = home;
 }
@@ -512,5 +514,5 @@ $('chat').addEventListener('click', () => { FAST = true; });
   setInterval(pick, 600); pick(); label();
 })();
 window.__journey = { CH, begin, after, home }; window.__travel = (i) => travel(i);
-home();
+if (RHY_ONLY) album(); else home();
 })();
