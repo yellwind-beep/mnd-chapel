@@ -132,7 +132,7 @@ const NANUM = {
   rome: ['이 여정을 함께 걸으며 나에게 가장 오래 남은 말씀은 무엇인가요?', '사도행전은 끝맺음 없이 열린 채 끝나요. 내가 이어 쓸 다음 장에는 어떤 이야기가 들어가면 좋을까요?']
 };
 /* 장별 대략 걸리는 시간(분) */
-const MIN = { damascus: 9, jerusalem: 9, lystra: 12, derbe: 10, antioch: 10, return: 8, split: 8, philippi: 8, athens: 8, corinth: 8, ephesus: 10, miletus: 11, caesarea: 8, storm: 9, rome: 8 };
+const MIN = { damascus: 11, jerusalem: 10, lystra: 13, derbe: 11, antioch: 11, return: 10, split: 9, philippi: 10, athens: 9, corinth: 11, ephesus: 12, miletus: 13, caesarea: 10, storm: 11, rome: 11 };
 
 /* 롤플레잉 장(3~6장)을 짧게 — '이야기로 보기' (그림 + 줄거리, 성경 인용은 FRAME 말씀만) */
 const BRIEF = {

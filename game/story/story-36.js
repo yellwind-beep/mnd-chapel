@@ -359,7 +359,6 @@ function verseCard(k) {
 
 /* ---------- 작은 놀이 ---------- */
 function play(p) {
-  const THEME = p.theme || ({ damascus: 'walk', corinth: 'cloth', caesarea: 'days', ephesus: 'crowd', storm: 'bail' }[ID]) || p.play;
   return overlay((box, close) => {
     box.classList.add('game');
     box.appendChild(el('div', 'kick', p.cite || C.cite)); box.appendChild(el('h2', '', p.title)); box.appendChild(el('p', 'mut', p.desc));
@@ -385,8 +384,110 @@ function play(p) {
     let last = performance.now();
     const loop = (fn) => { const f = () => { const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; fn(dt, (now - t0) / 1000); if (!done) raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); };
 
-    /* ---- 1. 찬미가: 세 줄 리듬 ---- */
-    if (p.play === 'rhythm') {
+    /* ---- 0. 찬미가 리듬 게임: 실제 노래(Suno)에 맞춰 떨어지는 음표 ---- */
+    if (p.play === 'rhythm' && p.song) {
+      const RK = 'paul-rhythm', W = 180, H = 228, HIT = 194, SPD = { easy: 92, normal: 116, hard: 146 }, LX = (l) => 18 + l * 50 + 22;
+      const DIFF = [['easy', '쉬움', '천천히 · 롱노트 몇 개'], ['normal', '보통', '쉼표·당김음·롱노트'], ['hard', '어려움', '16분 꾸밈음과 두 줄 동시']];
+      const rec = () => { try { return JSON.parse(localStorage.getItem(RK) || '{}'); } catch (e) { return {}; } };
+      cv.width = W; cv.height = H; cv.classList.add('rhy'); q.imageSmoothingEnabled = false;
+      let map = null, ab = null, actx = null, gain = null, srcN = null, T0 = 0, lat = 0, diff = 'normal', notes = [], N = 0, HT = 0;
+      let combo = 0, best = 0, pf = 0, gd = 0, ms = 0, hok = 0, score = 0, light = 0, playing = false, ended = false, fever = false, feverT = 0, shake = 0, beatP = .5;
+      const hfx = [0, 0, 0], held = [false, false, false], rings = [];
+      const now = () => (actx ? actx.currentTime - T0 - lat : -9);
+      const bgI = p.bg ? (() => { const im = new Image(); im.src = '../bg/' + p.bg + '.png'; return im; })() : null, PRISON = !p.bg || p.bg === 'prison';
+      const pluck = (l, pfct) => { if (!actx) return; try { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle'; o.frequency.value = [523.25, 659.25, 783.99][l] * (pfct ? 2 : 1); g.gain.setValueAtTime(pfct ? .07 : .045, actx.currentTime); g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + .18); o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + .2); } catch (e) {} };
+      const scene = (t, dt) => {
+        const sx = shake > 0 ? (Math.random() - .5) * shake * 4 : 0, sy = shake > 0 ? (Math.random() - .5) * shake * 4 : 0; shake = Math.max(0, shake - dt * 3);
+        q.save(); q.translate(sx, sy);
+        P('#0b0d12', -4, -4, W + 8, H + 8);
+        if (bgI && bgI.complete && bgI.naturalWidth) { const dw = H * bgI.naturalWidth / bgI.naturalHeight; q.drawImage(bgI, (W - dw) / 2 + Math.sin(t * .2) * 6, 0, dw, H); P(`rgba(6,10,16,${Math.max(.46, .66 - light * .25)})`, 0, 0, W, H); }
+        else for (let y = 0; y < H; y += 8) for (let x = ((y / 8) % 2) * 9 - 9; x < W; x += 18) P('#151922', x, y, 17, 7);
+        const gr = q.createRadialGradient(W / 2, H - 20, 4, W / 2, H - 20, 30 + light * 170); gr.addColorStop(0, `rgba(255,220,140,${.1 + light * .45})`); gr.addColorStop(1, 'rgba(255,220,140,0)'); q.fillStyle = gr; q.fillRect(0, 0, W, H);
+        if (fever) { feverT += dt; for (let k = 0; k < 5; k++) { const x = (k * 47 + t * 30) % (W + 40) - 20; q.fillStyle = `rgba(255,226,168,${.06 + .04 * Math.sin(t * 4 + k)})`; q.beginPath(); q.moveTo(x, 0); q.lineTo(x + 16, 0); q.lineTo(x - 30, H); q.lineTo(x - 46, H); q.fill(); } }
+        if (PRISON) for (const cx of [6, W - 10]) for (let k = 0; k < 9; k++) { const xx = light > .85 ? cx + (cx < 50 ? -1 : 1) * k * 1.5 : cx + Math.sin(t * 3 + k) * .6; P(k % 2 ? '#6a6a72' : '#8a8a92', xx, 10 + k * 7, 4, 5); }
+        const pulse = map ? Math.max(0, 1 - ((t % (60 / map.bpm)) / (60 / map.bpm)) * 2.5) : 0;
+        for (let l = 0; l < 3; l++) { const x = 18 + l * 50; P(held[l] ? 'rgba(255,226,168,.09)' : 'rgba(244,236,221,.05)', x, 0, 44, H); if (hfx[l] > 0) { const g2 = q.createLinearGradient(0, HIT, 0, HIT - 120); g2.addColorStop(0, `rgba(255,226,168,${hfx[l] * .45})`); g2.addColorStop(1, 'rgba(255,226,168,0)'); q.fillStyle = g2; q.fillRect(x, HIT - 120, 44, 122); hfx[l] = Math.max(0, hfx[l] - dt * 3.5); }
+          P(fever ? '#fff0c8' : '#e2b65c', x + 2, HIT, 40, 2); P(`rgba(226,182,92,${.18 + pulse * .3})`, x + 2, HIT - 4, 40, 10); }
+        for (const r of rings) { r.a -= dt * 2.2; r.r += dt * 60; if (r.a > 0) { q.strokeStyle = `rgba(255,226,168,${r.a})`; q.lineWidth = 2; q.beginPath(); q.arc(r.x, HIT, r.r, 0, 7); q.stroke(); } } for (let k = rings.length - 1; k >= 0; k--) if (rings[k].a <= 0) rings.splice(k, 1);
+        const bob = Math.floor(t * 2.3) % 2; if (PRISON) for (const [x, c] of [[W / 2 - 16, '#8a5a3a'], [W / 2 + 12, '#6a4a6a']]) { P(c, x - 4, H - 22 - bob, 9, 14); P('#d8a07a', x - 3, H - 29 - bob, 7, 7); P('#3a2a1a', x - 3, H - 25 - bob, 7, 2); P('#77777f', x - 6, H - 8, 12, 2); }
+        if (light > .45 || fever) for (let i2 = 0; i2 < (fever ? 8 : 4); i2++) { const yy = H - 40 - ((t * 18 + i2 * 14) % 80); const xx = W / 2 + Math.sin(t * 2 + i2 * 1.7) * (26 + i2 * 4); P('#ffe2a8', xx, yy, 2, 3); P('#ffe2a8', xx + 2, yy - 3, 1, 3); }
+        q.restore();
+      };
+      const drawNote = (n, y, t) => {
+        const x = LX(n.l), near = Math.abs(n.t - t) < .15, gold = fever || near, c = gold ? '#ffe2a8' : '#f4ecdd';
+        if (n.d) { const tailY = HIT - (n.t + n.d - t) * SPD[diff], top = Math.max(-10, tailY), bot = n.st === 3 ? HIT : y; if (bot > top) { P(n.st === 3 ? 'rgba(255,226,168,.55)' : 'rgba(244,236,221,.28)', x - 4, top, 8, bot - top); P(c, x - 5, top, 10, 2); } if (n.st === 3) { P('#fff8e0', x - 7, HIT - 4, 14, 8); return; } }
+        const sc = 1 + Math.max(0, 1 - Math.abs(y - HIT) / 60) * .25;
+        q.save(); q.translate(x, y); q.scale(sc, sc);
+        P('rgba(255,226,168,.22)', -9, -6, 18, 12); P('#1a1410', -8, -4, 14, 9); P('#1a1410', 2, -15, 4, 14); P('#1a1410', 4, -15, 6, 4); P(c, -6, -3, 10, 7); P(c, -7, -2, 12, 5); P(c, 3, -14, 2, 12); P(c, 5, -14, 4, 2); P(fever ? '#e2b65c' : '#c9a14e', -6, 3, 10, 1);
+        q.restore();
+      };
+      const menu = () => {
+        playing = false; ctrl.innerHTML = ''; st.textContent = ''; const R = (rec()[p.song] || {});
+        const wrap = el('div', 'rdiff'); for (const [k, nm, ds] of DIFF) { const b = el('button', 'btn ghost'); const r = R[k]; b.append(el('b', '', nm), el('small', '', ds + (r ? ` · 최고 ${Math.round(r.acc * 100)}% ${'★'.repeat(r.stars)}` : ''))); b.onclick = () => go(k); wrap.appendChild(b); }
+        ctrl.appendChild(wrap); scene(0, 0); hud.innerHTML = '<span>긴 음표는 끝까지 누르고 있기</span><span>30콤보 = 찬양 모드</span>';
+      };
+      const breakC = () => { combo = 0; if (fever) { fever = false; pop('찬양 모드 끝', 'ms', 50, 34); } };
+      const addC = () => { combo++; best = Math.max(best, combo); if (combo === 30 && !fever) { fever = true; feverT = 0; shake = 1.2; pop('찬양 모드! 점수 두 배', 'cb', 50, 30); buzz([30, 40, 30]); } else if (combo % 25 === 0) pop(combo + ' 콤보!', 'cb', 50, 30); };
+      const tap = (l) => {
+        if (!playing || ended) return; hfx[l] = 1; const t = now(); let n = null, bd = 9;
+        for (const o of notes) { if (o.st || o.l !== l) continue; const d = Math.abs(o.t - t); if (d < bd) { bd = d; n = o; } }
+        const px = LX(l) / W * 100, mult = fever ? 2 : 1;
+        if (!n || bd > .2) return;
+        const early = n.t - t > 0;
+        if (bd < .075) { pf++; addC(); score += (100 + Math.min(combo, 50) * 2) * mult; light = Math.min(1, light + .03); pop('완벽!', 'pf', px, 76); burst(LX(l), HIT, '#ffe2a8', 10); rings.push({ x: LX(l), r: 4, a: .9 }); pluck(l, true); buzz(8); }
+        else if (bd < .15) { gd++; addC(); score += (60 + Math.min(combo, 50)) * mult; light = Math.min(1, light + .015); pop(early ? '좋아요 · 빨라요' : '좋아요 · 느려요', 'gd', px, 76); burst(LX(l), HIT, '#f4ecdd', 5); pluck(l, false); }
+        else { n.st = -1; ms++; if (n.d) ms++; breakC(); light = Math.max(0, light - .05); pop(early ? '너무 빨라요' : '너무 느려요', 'ms', px, 76); return; }
+        n.st = n.d ? 3 : (bd < .075 ? 2 : 1); if (n.d) n.hold = true;
+        if (notes.some((o) => o !== n && Math.abs(o.t - n.t) < .01)) shake = Math.max(shake, .5);
+      };
+      const release = (l) => { held[l] = false; if (!playing) return; const t = now(); for (const n of notes) { if (n.st === 3 && n.l === l) { if (t >= n.t + n.d - .16) { n.st = 2; hok++; score += 80 * (fever ? 2 : 1); pop('끝까지!', 'pf', LX(l) / W * 100, 70); rings.push({ x: LX(l), r: 4, a: .9 }); pluck(l, true); } else { n.st = -1; ms++; breakC(); pop('손을 뗐어요', 'ms', LX(l) / W * 100, 70); } } } };
+      const press = (l) => { held[l] = true; tap(l); };
+      const end = () => {
+        if (ended) return; ended = true; playing = false;
+        try { if (gain) { gain.gain.cancelScheduledValues(actx.currentTime); gain.gain.setTargetAtTime(0, actx.currentTime, .4); } setTimeout(() => { try { srcN.stop(); actx.close(); } catch (e) {} }, 1600); } catch (e) {}
+        if (window.PaulMusic) PaulMusic.mute(false);
+        const acc = (N + HT) ? (pf + gd * .6 + hok) / (N + HT) : 0, stars = acc >= .9 ? 3 : acc >= .6 ? 2 : 1;
+        const R = rec(); R[p.song] = R[p.song] || {}; const old = R[p.song][diff]; const nb = !old || acc > old.acc; if (nb) { R[p.song][diff] = { acc, stars, score, combo: best }; try { localStorage.setItem(RK, JSON.stringify(R)); } catch (e) {} }
+        const MS = p.msgs || ['한밤의 감옥이 노래로 가득 찼어요. 다른 수인들이 숨죽여 듣고 있어요.', '떨렸지만 끝까지 불렀어요. 그 노래를 누군가 듣고 있었어요.', '목소리가 자꾸 끊겼어요. 그래도 실라스가 곁에서 계속 불러요.'];
+        const msg = (acc >= .9 ? MS[0] : acc >= .5 ? MS[1] : MS[2]) + `\n점수 ${score} · 정확도 ${Math.round(acc * 100)}% · 최고 콤보 ${best}\n완벽 ${pf} · 좋아요 ${gd} · 롱노트 ${hok}/${HT} · 놓침 ${ms}${nb ? ' · 새 기록!' : ''}`;
+        finish(acc, acc >= .5, msg);
+      };
+      const go = async (k) => {
+        diff = k; ctrl.innerHTML = ''; st.textContent = '노래 준비 중…';
+        try { actx = new (window.AudioContext || window.webkitAudioContext)(); const b = await actx.decodeAudioData(ab.slice(0)); gain = actx.createGain(); gain.gain.value = 0; gain.connect(actx.destination); srcN = actx.createBufferSource(); srcN.buffer = b; srcN.connect(gain);
+          lat = (actx.outputLatency || actx.baseLatency || 0); T0 = actx.currentTime + 2.4; srcN.start(T0, map.start, map.len + .5); gain.gain.setValueAtTime(0, T0); gain.gain.linearRampToValueAtTime(.95, T0 + .8); gain.gain.setValueAtTime(.95, T0 + map.len - 2); gain.gain.linearRampToValueAtTime(0, T0 + map.len);
+        } catch (e) { st.textContent = '소리를 켤 수 없어요. 간단한 방식으로 할게요.'; p.song = null; setTimeout(() => close('again'), 900); return; }
+        if (window.PaulMusic) PaulMusic.mute(true); if (window.PaulSFX) PaulSFX.only([]); { const dp = box.querySelector(':scope > p.mut'); if (dp) dp.style.display = 'none'; }
+        notes = map[k].map(([t, l, d]) => ({ t, l, d: d || 0, st: 0 })); N = notes.length; HT = notes.filter((n) => n.d).length; combo = best = pf = gd = ms = hok = score = 0; light = 0; fever = false; ended = false; playing = true; st.textContent = '';
+        const row = el('div', 'lanes'); for (let l = 0; l < 3; l++) { const b = el('button', 'lane', '♪'); b.setAttribute('aria-label', ['왼쪽', '가운데', '오른쪽'][l] + ' 음 부르기'); b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (e2) {} b.classList.add('hit'); press(l); }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { b.classList.remove('hit'); if (held[l]) release(l); }); row.appendChild(b); } ctrl.appendChild(row);
+        loop((dt) => {
+          const t = now(); scene(Math.max(0, t), dt);
+          if (t < 0) { const c = Math.ceil(-t); if (c <= 3) { q.fillStyle = '#ffe2a8'; q.font = 'bold 28px sans-serif'; q.textAlign = 'center'; q.fillText(String(c), W / 2, H / 2); } }
+          for (const n of notes) {
+            if (n.st === 3) { if (t >= n.t + n.d) { n.st = 2; hok++; score += 80 * (fever ? 2 : 1); pop('끝까지!', 'pf', LX(n.l) / W * 100, 70); rings.push({ x: LX(n.l), r: 4, a: .9 }); } else { if (Math.floor(t * 12) % 2) burst(LX(n.l), HIT, '#ffe2a8', 1); drawNote(n, HIT, t); } continue; }
+            if (n.st) continue; const y = HIT - (n.t - t) * SPD[diff]; if (y < -16 - (n.d || 0) * SPD[diff]) continue;
+            if (t - n.t > .2) { n.st = -1; ms++; if (n.d) ms++; breakC(); light = Math.max(0, light - .04); pop('놓침', 'ms', LX(n.l) / W * 100, 76); continue; }
+            drawNote(n, y, t);
+          }
+          drawParts(dt);
+          const done2 = pf + gd + ms + hok, acc = done2 ? Math.round((pf + gd * .6 + hok) / Math.max(1, pf + gd + ms + hok) * 100) : 100;
+          hud.innerHTML = `<span>점수 <b>${score}</b></span><span>${fever ? '<b style="color:#ffe2a8">찬양 모드</b>' : '콤보'} <b>${combo}</b></span><span>정확도 <b>${acc}%</b></span>`;
+          if (t > map.len - .2 || (notes.every((o) => o.st && o.st !== 3) && t > notes[N - 1].t + (notes[N - 1].d || 0) + 1)) end();
+        });
+      };
+      window.__rhy = { now, tap: press, release, get notes() { return notes; }, get playing() { return playing; } };
+      cv.addEventListener('pointerdown', (e) => { if (!playing) return; const r = cv.getBoundingClientRect(); const xx = (e.clientX - r.left) / r.width * W; const l = Math.max(0, Math.min(2, Math.floor((xx - 18) / 50))); cv.__l = l; press(l); });
+      cv.addEventListener('pointerup', () => { if (cv.__l != null) { release(cv.__l); cv.__l = null; } });
+      const KM = { a: 0, s: 1, d: 2, j: 0, k: 1, l: 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 };
+      document.addEventListener('keydown', function kd(e) { if (done) { document.removeEventListener('keydown', kd); return; } const k = KM[e.key]; if (k !== undefined && playing) { e.preventDefault(); if (!e.repeat) press(k); } });
+      document.addEventListener('keyup', function ku(e) { if (done) { document.removeEventListener('keyup', ku); return; } const k = KM[e.key]; if (k !== undefined && playing) release(k); });
+      window.__play = { win: () => finish(1, true, '잘했어요!') };
+      st.textContent = '노래를 불러오는 중…'; scene(0, 0);
+      Promise.all([fetch('../rhythm/' + p.song + '.json').then((r) => r.json()), fetch('../audio/' + p.song + '.mp3').then((r) => r.arrayBuffer())])
+        .then(([m, b]) => { map = m; ab = b; menu(); })
+        .catch(() => { st.textContent = '노래를 불러오지 못했어요. 간단한 방식으로 할게요.'; p.song = null; setTimeout(() => close('again'), 900); });
+    }
+    else if (p.play === 'rhythm') {
       const pat = [0, 1, 2, 1, 0, 2, 1, 1, 0, 2, 0, 1, 2, 2, 1, 0, 1, 2], N = Math.min(pat.length, (p.n || 10) + 6), SPD = 46, HIT = 92;
       const notes = pat.slice(0, N).map((l, i) => ({ l, t: 1.6 + i * .62 - (i > 9 ? (i - 9) * .05 : 0), st: 0 }));
       let combo = 0, best = 0, perfect = 0, good2 = 0, miss = 0, light = 0;
@@ -410,77 +511,6 @@ function play(p) {
         hud.innerHTML = `<span>콤보 <b>${combo}</b></span><span>완벽 <b>${perfect}</b></span><span>남은 음 <b>${notes.filter((o) => !o.st).length}</b></span>`;
         if (notes.every((o) => o.st)) { const sc = (perfect + good2 * .7) / N; finish(sc, sc >= .5, sc >= .9 ? '어둠 속에 노래가 울려 퍼졌어요. 다른 수인들이 귀를 기울여요.' : sc >= .5 ? '떨렸지만 끝까지 불렀어요. 그 노래를 누군가 듣고 있어요.' : (p.ok || '목소리가 자꾸 끊겼어요. 그래도 노래는 멈추지 않았어요.')); }
       });
-    }
-    /* ---- 2. 때 맞추기: 장면별 ---- */
-    else if (p.play === 'timing') {
-      const Rn = p.n || 5; let r = 0, pf = 0, ok = 0, pos = 0, dirv = 1, spd = .55, zone = .5, zw = .2, flash = 0, prog = [];
-      const nz = () => { zone = .18 + Math.random() * .64; zw = Math.max(.09, .2 - r * .022); };
-      nz();
-      const tap = () => { if (done) return; const d = Math.abs(pos - zone); let res = 0; if (d < zw * .28) { res = 2; pf++; ok++; pop('완벽!', 'pf', pos * 100, 70); burst(8 + pos * 144, 92, '#ffe2a8', 10); tone(784 + pf * 40, .12); buzz(15); } else if (d < zw / 2) { res = 1; ok++; pop('좋아요', 'gd', pos * 100, 70); burst(8 + pos * 144, 92, '#f4ecdd', 6); tone(660, .1); buzz(8); } else { pop('삐끗', 'ms', pos * 100, 70); sfx.no(); flash = .3; buzz(40); }
-        prog.push(res); r++; spd += .12; nz(); if (r >= Rn) { const sc = (pf + (ok - pf) * .6) / Rn; finish(sc, ok >= Math.ceil(Rn * .6), ok >= Math.ceil(Rn * .6) ? (p.good || '반듯하게 해냈어요.') : (p.ok || '삐뚤빼뚤하지만, 끝까지 해냈어요.')); } };
-      const b = el('button', 'btn big', p.btn || '지금!'); b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap(); }); ctrl.appendChild(b);
-      cv.addEventListener('pointerdown', (e) => { e.preventDefault(); tap(); });
-      document.addEventListener('keydown', function kd(e) { if (done) { document.removeEventListener('keydown', kd); return; } if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); tap(); } });
-      loop((dt, now) => {
-        pos += dirv * spd * dt; if (pos > 1) { pos = 1; dirv = -1; } if (pos < 0) { pos = 0; dirv = 1; }
-        // 장면
-        if (THEME === 'cloth') { P('#3a2a20', 0, 0, 160, 112); P('#5a4434', 0, 0, 160, 6); for (let i = 0; i < 4; i++) P('#4a3830', 0, 10 + i * 14, 160, 1); P('#3a3430', 14, 16, 132, 50); P('#2e2a26', 14, 40, 132, 2); for (let i = 0; i < 3; i++) P('#4a4440', 20 + i * 44, 18, 1, 46);
-          prog.forEach((v, i) => { const x = 22 + i * (116 / Rn); if (v) { P('#e2b65c', x, 37, 8, 2); P('#e2b65c', x, 43, 8, 2); if (v === 2) P('#fff1b0', x + 3, 36, 2, 10); } else { P('#a8423a', x, 36, 6, 1); P('#a8423a', x + 2, 44, 6, 1); } });
-          const nx = 22 + r * (116 / Rn); P('#d8d8d8', nx, 30 + Math.sin(now * 8) * 2, 1, 10); P('#c9a14e', nx - 1, 28 + Math.sin(now * 8) * 2, 3, 2); }
-        else if (THEME === 'walk') { P('#cfe3ec', 0, 0, 160, 40); P('#c9ae80', 0, 40, 160, 30); P('#e6d3ac', 0, 54, 160, 16); for (let i = 0; i < 6; i++) P('#a89a80', (i * 31 + 7) % 160, 58 + (i % 2) * 6, 4, 2);
-          const px0 = 14 + r * (120 / Rn) + (flash > 0 ? Math.sin(now * 60) * 2 : 0); for (const [dx, robe, head] of [[0, '#5a6a4a', '#e2b48c'], [9, '#6a4a6a', '#d8a07a']]) { P(robe, px0 + dx - 3, 46, 6, 9); P(head, px0 + dx - 2, 41, 4, 4); P('#3a2a1a', px0 + dx - 2, 40, 4, 1); } P('#3a2a1a', px0 + 8, 43, 3, 1);
-          P('#d8c8a6', 144, 36, 14, 18); P('#a8423a', 144, 34, 14, 2); P('#3a2a1a', 148, 46, 5, 8); }
-        else if (THEME === 'days') { const day = r; P('#2a2a3a', 0, 0, 160, 70); const sunx = 20 + (now * 30 % 120); P(day % 2 ? '#f4ecdd' : '#f7d27a', sunx, 12, 8, 8); for (let i = 0; i < 4; i++) P('#3a3e48', 98 + i * 10, 16, 2, 50); P('#3a3e48', 96, 16, 42, 2);
-          for (let i = 0; i < Rn; i++) { const x = 14 + (i % 6) * 13, y = 22 + Math.floor(i / 6) * 16; P(i < day ? (prog[i] ? '#c9a14e' : '#6a5a4a') : '#e8e0cc', x, y, 11, 12); P('#a8423a', x, y, 11, 2); if (i < day && prog[i]) P('#3a2a1a', x + 4, y + 5, 3, 3); } }
-        else { P('#1a2430', 0, 0, 160, 70); }
-        if (flash > 0) { P(`rgba(168,66,58,${flash})`, 0, 0, 160, 112); flash -= dt; }
-        // 막대
-        P('#0d1a24', 0, 72, 160, 40); P('#3a4a58', 8, 86, 144, 12); const zx = 8 + (zone - zw / 2) * 144; P('#7a6a3a', zx, 86, zw * 144, 12); P('#e2b65c', 8 + (zone - zw * .14) * 144, 86, zw * .28 * 144, 12);
-        P('#f4ecdd', 8 + pos * 144 - 1, 80, 3, 24); P('#ffffff', 8 + pos * 144, 78, 1, 2);
-        for (let i = 0; i < Rn; i++) P(i < r ? (prog[i] === 2 ? '#ffe2a8' : prog[i] ? '#c9a14e' : '#a8423a') : '#2e3e4a', 80 - Rn * 5 + i * 10, 104, 7, 4);
-        drawParts(dt);
-        hud.innerHTML = `<span>${p.unit || '횟수'} <b>${r}/${Rn}</b></span><span>완벽 <b>${pf}</b></span>`;
-      });
-    }
-    /* ---- 3. 힘 모으기: 좌우 번갈아 / 균형 ---- */
-    else if (p.play === 'mash') {
-      const TL = p.time || 10;
-      if (THEME === 'crowd') {
-        let bal = 0, push = 0, pushT = 1, hold = 0, inzone = 0;
-        const brace = (s) => { if (done) return; if (push && s === -Math.sign(push)) { bal -= push * .5; push *= .3; pop('버텼다!', 'gd', s < 0 ? 25 : 75, 55); burst(s < 0 ? 40 : 120, 80, '#f4ecdd', 6); tone(440, .06, 'square', .03); buzz(8); } else { bal += s * .08; sfx.no(); } };
-        const row = el('div', 'row'); const L = el('button', 'btn big', '◀ 왼쪽 버티기'), Rb = el('button', 'btn big', '오른쪽 버티기 ▶'); L.addEventListener('pointerdown', (e) => { e.preventDefault(); brace(-1); }); Rb.addEventListener('pointerdown', (e) => { e.preventDefault(); brace(1); }); row.append(L, Rb); ctrl.appendChild(row);
-        document.addEventListener('keydown', function kd(e) { if (done) { document.removeEventListener('keydown', kd); return; } if (e.key === 'ArrowLeft') brace(-1); if (e.key === 'ArrowRight') brace(1); });
-        loop((dt, now) => {
-          pushT -= dt; if (pushT <= 0) { push = (Math.random() < .5 ? -1 : 1) * (.35 + Math.min(.4, now * .03)); pushT = 1.1 - Math.min(.5, now * .04); }
-          bal += push * dt * 1.4; push *= Math.pow(.6, dt); bal *= Math.pow(.8, dt); bal = Math.max(-1.2, Math.min(1.2, bal)); if (Math.abs(bal) < .5) inzone += dt; hold += dt;
-          P('#cbbd9e', 0, 0, 160, 112); for (let r2 = 0; r2 < 5; r2++) P(r2 % 2 ? '#bfb08f' : '#d2c4a4', 0, r2 * 12, 160, 12);
-          for (let i = 0; i < 40; i++) { const x = (i * 37 + 3) % 156, y = 8 + (i * 11) % 50, up = Math.sin(now * 6 + i) > .3; P(['#8a3a2a', '#3f6f8a', '#6a8a4a', '#a87a3a'][i % 4], x, y, 4, 5); P('#c98f63', x + 1, y - 3, 2, 3); if (up) { P('#c98f63', x - 1, y - 5, 1, 3); P('#c98f63', x + 4, y - 5, 1, 3); } }
-          const cx = 80 + bal * 50; P('rgba(0,0,0,.25)', cx - 6, 100, 12, 2); P('#5a6a4a', cx - 4, 86, 8, 14); P('#e2b48c', cx - 3, 80, 6, 6); P('#3b2a1c', cx - 3, 79, 6, 2);
-          if (push) { const s = Math.sign(push), ax = s > 0 ? 18 : 142; for (let i = 0; i < 3; i++) P('#a8423a', ax - s * i * 6, 88, 4, 4); }
-          P('#2e3e4a', 20, 106, 120, 4); P('#4a6a3a', 55, 106, 50, 4); P('#ffe2a8', 79 + bal * 50, 104, 3, 8);
-          drawParts(dt); hud.innerHTML = `<span>남은 시간 <b>${Math.max(0, TL - now).toFixed(1)}초</b></span><span>균형 <b>${Math.round(inzone / Math.max(.1, hold) * 100)}%</b></span>`;
-          if (Math.abs(bal) >= 1.2) { bal = .6 * Math.sign(bal); pop('휘청!', 'ms', 50, 40); buzz(50); }
-          if (now >= TL) { const sc = inzone / hold; finish(sc, sc >= .55, sc >= .55 ? (p.good || '군중에 휩쓸리지 않았어요.') : (p.ok || '몇 번 휘청였지만, 끝까지 외치지는 않았어요.')); }
-        });
-      } else {
-        let water = .35, lastSide = 0, scoops = 0, tilt = 0;
-        const scoop = (s) => { if (done) return; const alt = s !== lastSide; water = Math.max(0, water - (alt ? .045 : .02)); scoops++; lastSide = s; tilt = s * 4; tone(alt ? 520 : 380, .06, 'square', .03); burst(s < 0 ? 40 : 120, 60, '#8ac0d6', alt ? 6 : 3); if (alt) buzz(6); };
-        const row = el('div', 'row'); const L = el('button', 'btn big', '◀ 퍼내기'), Rb = el('button', 'btn big', '퍼내기 ▶'); L.addEventListener('pointerdown', (e) => { e.preventDefault(); scoop(-1); }); Rb.addEventListener('pointerdown', (e) => { e.preventDefault(); scoop(1); }); row.append(L, Rb); ctrl.appendChild(row);
-        st.textContent = '왼쪽·오른쪽을 번갈아 누르면 훨씬 많이 퍼낼 수 있어요';
-        document.addEventListener('keydown', function kd(e) { if (done) { document.removeEventListener('keydown', kd); return; } if (e.key === 'ArrowLeft') scoop(-1); if (e.key === 'ArrowRight') scoop(1); });
-        let maxW = 0; loop((dt, now) => {
-          water = Math.min(1, water + dt * (.06 + now * .006)); maxW = Math.max(maxW, water); tilt *= Math.pow(.05, dt);
-          P('#161e28', 0, 0, 160, 112); for (let i = 0; i < 5; i++) P(i % 2 ? '#202a34' : '#28323e', ((i * 40 + now * 14) % 200) - 40, 4 + i * 6, 60, 8);
-          if (Math.sin(now * 2.7) > .97) P('rgba(255,255,255,.4)', 0, 0, 160, 112);
-          for (let i = 0; i < 3; i++) { q.fillStyle = i % 2 ? '#1e3a4a' : '#24485a'; q.beginPath(); q.moveTo(0, 112); for (let x = 0; x <= 160; x += 6) q.lineTo(x, 50 + i * 8 + Math.sin(x * .07 + now * 2 + i) * 4); q.lineTo(160, 112); q.fill(); }
-          q.save(); q.translate(80, 80); q.rotate((Math.sin(now * 1.4) * 4 + tilt) * Math.PI / 180); P('#4a2e1a', -60, -10, 120, 30); P('#6e4428', -60, -12, 120, 3); const wl = water * 26; P('#3f7a96', -56, 18 - wl, 112, wl); P('#8ac0d6', -56, 18 - wl, 112, 1); P('#2a1a10', -2, -60, 3, 50); q.restore();
-          for (let i = 0; i < 30; i++) P('rgba(200,220,240,.4)', (i * 31 + now * 200) % 160, (i * 17 + now * 300) % 112, 1, 4);
-          drawParts(dt); P('#2e3e4a', 10, 4, 140, 4); P(water > .75 ? '#a8423a' : '#4a88a6', 10, 4, 140 * water, 4);
-          hud.innerHTML = `<span>남은 시간 <b>${Math.max(0, TL - now).toFixed(1)}초</b></span><span>물 <b>${Math.round(water * 100)}%</b></span>`;
-          if (water >= 1) { finish(.3, false, p.ok || '물이 넘쳤지만, 다 함께 짐을 던지며 버텼어요.'); }
-          else if (now >= TL) { const sc = 1 - maxW * .8; finish(sc, true, p.good || '배가 버텼어요!'); }
-        });
-      }
     }
     /* ---- 4. 말씀 잇기: 두루마리 ---- */
     else if (p.play === 'sort') {
@@ -815,6 +845,7 @@ function ending() {
     const b = el('button', 'btn', EMBED ? '오늘로 돌아가기' : '처음부터 다시 보기'); b.onclick = () => { if (EMBED) parent.postMessage({ paul: 'next', ep: ID }, '*'); else { put(SK, null); location.reload(); } }; box.appendChild(b);
   });
 }
+window.__playStep = (p) => play(p);
 window.__dbg = () => { const t = twNextTarget(); return { t: t && (t.id || t), pth: t && (twBFS(t.x, t.y, !t.exit) || 'null').length, hold: TW.hold, path: TW.path }; };
 window.__story = { play: (p) => play(p), get town() { return TW; }, ttalk: (p) => twTalk(p), tgo: (x, y, map) => { if (map) TW.cur = map; TW.me.x = TW.me.tx = x; TW.me.y = TW.me.ty = y; TW.me.moving = false; twArrive(); }, scene: (s) => setScene(s), advance, get typing() { return typing; }, S, C, get walk() { return WK; }, talk: (p) => talkTo(p), exit: () => { if (WK) { WK.people.forEach((p) => p.done = true); WK.me.x = WK.w - 8; } } };
 $('snd').onclick = (e) => { e.stopPropagation(); sndOn = !sndOn; put(SND_K, sndOn ? 'on' : 'off'); sndBtn(); if (sndOn) { ambKind = ''; ambFor(cur.bg); } else ambStop(); };
@@ -822,10 +853,11 @@ sndBtn();
 const wake = () => { const a = ac(); if (a && a.state === 'suspended') a.resume(); if (sndOn && !AMB) { ambKind = ''; ambFor(cur.bg); } };
 document.addEventListener('pointerdown', wake); document.addEventListener('keydown', wake);
 document.addEventListener('visibilitychange', () => { const a = AC; if (!a) return; if (document.hidden) a.suspend(); else a.resume(); });
-draw(); run();
+draw(); if (Q.get('try') === 'rhythm') { const stp = SEQ.find((x) => x && x.song); setScene({ bg: stp && stp.bg ? stp.bg : 'prison', t: 'night', cast: [] }); (function again() { play(stp).then(() => again()); })(); } else run();
 /* ---------- 장면별 배경음악: 마을 = 시장 음악, 필리피 감옥 = 한밤의 찬미가, 바다 = 바닷길, 소동·폭풍 = 긴장, 로마 끝 = 엔딩 ---------- */
 if (window.PaulMusic) { const PM = window.PaulMusic; window.__musicVol = .22; PM.volume(.22);
-  setInterval(() => { PM.mute(!sndOn);
+  setInterval(() => { const RHY = !!(window.__rhy && window.__rhy.playing); PM.mute(!sndOn || RHY);
+    if (RHY) { if (AMB) { ambStop(); ambKind = ''; } if (window.PaulSFX) PaulSFX.only([]); window.__wasRhy = 1; return; } if (window.__wasRhy) { window.__wasRhy = 0; if (sndOn) { ambKind = ''; ambFor(cur.bg); } }
     const g = document.querySelector('.game'), tense = (g && (ID === 'ephesus' || ID === 'storm')) || cur.fx === 'storm' || cur.bg === 'prison' || (ID === 'ephesus' && /소동|극장|군중/.test(($('place') || {}).textContent || ''));
     { const SF = window.PaulSFX; if (SF) { const L = []; const g2 = document.querySelector('.game'); const bg = TW ? '' : cur.bg; if (sndOn) { if (bg === 'storm' || cur.fx === 'storm' || (g2 && ID === 'storm')) L.push('storm'); if (bg === 'theatre' || (g2 && ID === 'ephesus')) L.push('crowd'); if (bg === 'harbor' || bg === 'beach') L.push('sail'); if (!TW && cur.cast.some((c) => c.id === 'magus')) L.push('fire'); } for (const n of L) SF.loop(n, n === 'sail' ? .25 : .32); SF.only(L); if (bg === 'prison' && window.__lastBg !== 'prison' && sndOn) SF.play('chains', .5); window.__lastBg = bg; } }
     const hymn = cur.bg === 'prison' && ID === 'philippi', sea = !tense && !TW && (cur.bg === 'harbor' || cur.bg === 'beach' || (ID === 'storm' && cur.fx !== 'storm'));

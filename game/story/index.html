@@ -59,6 +59,9 @@ canvas.play{width:100%;aspect-ratio:16/10;image-rendering:pixelated;border-radiu
 .ctrl{display:flex;flex-direction:column;gap:8px}
 .btn.big{min-height:64px;font-size:18px;box-shadow:0 4px 0 #8a6a2a;transition:transform .05s}
 .btn.big:active{transform:translateY(3px);box-shadow:0 1px 0 #8a6a2a}
+.stage canvas.play.rhy{width:auto;height:min(50vh,430px);aspect-ratio:180/228;margin:0 auto}.stage:has(canvas.rhy){background:#0b0d12}
+.result p{white-space:pre-line}
+.rdiff{display:flex;flex-direction:column;gap:8px}.rdiff .btn{display:flex;flex-direction:column;align-items:flex-start;padding:10px 14px;text-align:left}.rdiff b{font-size:16px}.rdiff small{font-size:12px;color:var(--mute)}
 .lanes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .lane{min-height:70px;border-radius:14px;border:2px solid #c9a14e;background:linear-gradient(#2a3e52,#17344a);color:#ffe2a8;font-size:26px;box-shadow:0 4px 0 #0b1b27;touch-action:manipulation}
 .lane.hit{transform:translateY(3px);box-shadow:0 1px 0 #0b1b27;background:linear-gradient(#e2b65c,#c9a14e);color:#1f2a30}
@@ -133,11 +136,11 @@ h2{text-shadow:0 2px 0 rgba(0,0,0,.35)}
   </div>
 </div>
 <div id="ovl" role="dialog" aria-modal="true"><div id="box"></div></div>
-<script src="../music.js?v=32"></script>
-<script src="../faces.js?v=32"></script>
-<script src="../sfx.js?v=32"></script>
-<script src="../voice.js?v=32"></script>
-<script src="chapters-32.js"></script>
-<script src="story-32.js"></script>
+<script src="../music.js?v=36"></script>
+<script src="../faces.js?v=36"></script>
+<script src="../sfx.js?v=36"></script>
+<script src="../voice.js?v=36"></script>
+<script src="chapters-36.js"></script>
+<script src="story-36.js"></script>
 </body>
 </html>
