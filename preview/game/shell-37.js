@@ -84,6 +84,7 @@ function home() {
   const nb = notebookData(); if (nb.length) { const b = el('button', 'btn ghost', `말씀 수첩 · ${nb.length}장의 기록`); b.onclick = notebook; mb.appendChild(b); }
   { const b = el('button', 'btn ghost', '모임용 나눔지 · 장마다 함께 나눌 질문'); b.onclick = nanumSheet; mb.appendChild(b); }
   if (typeof DEX !== 'undefined') { const st = dexState(); const nw = DEX.filter((d) => st.has(d.k) && !(st.seen || {})[d.k]).length; const b = el('button', 'btn ghost', `사도행전 인물 도감 · ${st.n}/${DEX.length}${nw ? ` · 새 카드 ${nw}` : ''}`); b.onclick = dex; mb.appendChild(b); }
+  { const op = ALBUM.filter((a) => P.done[a[0]]).length; if (op) { const b = el('button', 'btn ghost', `찬미가 앨범 · ${op}/${ALBUM.length}곡 · 리듬 게임 다시 부르기`); b.onclick = album; mb.appendChild(b); } }
   if (doneN || P.started) { const b = el('button', 'btn ghost', '처음부터 새 여정'); b.onclick = () => show('confirm'); mb.appendChild(b); }
   const L = $('chList'); L.innerHTML = '';
   let part = -1;
@@ -98,6 +99,30 @@ function home() {
     b.onclick = () => begin(i, done); L.appendChild(b);
   });
   $('homeLink').style.display = /^\/(preview\/)?game/.test(location.pathname) ? 'block' : 'none';
+}
+
+
+/* ---------- 찬미가 앨범: 장을 마치면 열리는 리듬 노래 다시 부르기 ---------- */
+const ALBUM = [['damascus', 'road', '다마스쿠스 가는 길', 'road'], ['philippi', 'hymn', '자정의 찬미가', 'prison'], ['corinth', 'work', '천막 짓는 노래', 'workshop'], ['ephesus', 'tense', '에페소 소동', 'theatre'], ['caesarea', 'wait', '하루씩 견디기', 'room'], ['storm', 'storm', '폭풍 속 노래', 'storm']];
+const lvOf = (arr, len) => { const ts = new Set(arr.map((n) => n[0])).size, holds = arr.filter((n) => n[2]).length, ch = arr.length - ts; return Math.max(1, Math.min(12, Math.round(ts / len * 3 + holds / len * 4 + ch / len * 6))); };
+function album() {
+  show('album'); if (window.PaulSFX) PaulSFX.play('page', .4);
+  const P = prog(), R = get('paul-rhythm', {}), L = $('alList'); L.innerHTML = '';
+  let open = 0;
+  ALBUM.forEach(([ep, song, name, bg], k) => {
+    const i = CH.findIndex((c) => c.ep === ep), on = !!P.done[ep]; if (on) open++;
+    const b = el('button', 'al' + (on ? '' : ' off')); b.type = 'button';
+    if (on) { const im = el('img'); im.src = `bg/${bg}.png`; im.alt = ''; b.appendChild(im); } else b.appendChild(el('span', 'lk', '?'));
+    const tx = el('span', 'tx'); tx.appendChild(el('b', '', on ? `${k + 1}. ${name}` : `${k + 1}. ???`));
+    tx.appendChild(el('small', '', on ? `${i + 1}장 ${CH[i].name}` : `${i + 1}장을 마치면 열려요`));
+    if (on) { const gs = el('span', 'gs'); const r = R[song] || {}; for (const [d, nm] of [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']]) { const x = el('span', ''); x.dataset.d = d; x.append(nm + ' '); const g = r[d]; const gb = el('b', g ? 'g' + (g.grade || 'D') : '', g ? (g.grade || '·') + (g.fc ? '★' : '') : '–'); x.appendChild(gb); gs.appendChild(x); } tx.appendChild(gs);
+      fetch(`rhythm/${song}.json`).then((r2) => r2.json()).then((m) => { for (const x of gs.children) x.firstChild.textContent = `${{ easy: '쉬움', normal: '보통', hard: '어려움' }[x.dataset.d]} Lv.${lvOf(m[x.dataset.d], m.len)} `; }).catch(() => {});
+      b.onclick = () => { const f = $('frame'); document.querySelectorAll('.scr').forEach((s) => s.classList.remove('on')); cancelAnimationFrame(loop); f.style.display = 'block'; f.src = `story/index.html?id=${ep}&embed=1&try=rhythm&album=1`; f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} }; }; }
+    else b.disabled = true;
+    b.appendChild(tx); L.appendChild(b);
+  });
+  $('alSub').textContent = open ? `여섯 곡 가운데 ${open}곡이 열렸어요. 등급 옆 ★은 풀콤보예요.` : '이야기 속 노래를 한 번 부르면 여기서 언제든 다시 부를 수 있어요.';
+  $('alBack').onclick = home;
 }
 
 /* ---------- 동행자 만들기 ---------- */
@@ -208,7 +233,7 @@ function play(i, replay) {
 }
 function inProg(c) { if (c.kind === 'story') { const s = get('paul-story-' + c.ep, null); return s && !s.done && s.sc > 0; } const s = get(c.save, null); return s && !s.done && s.step && s.step !== 'arrive'; }
 window.addEventListener('message', (e) => {
-  const d = e.data; if (!d || !d.paul) return; const i = CH.findIndex((c) => c.ep === d.ep); if (i < 0) return;
+  const d = e.data; if (!d || !d.paul) return; if (d.paul === 'album') { $('frame').src = 'about:blank'; $('frame').style.display = 'none'; album(); return; } const i = CH.findIndex((c) => c.ep === d.ep); if (i < 0) return;
   const P = prog();
   if (d.paul === 'clear') { P.done[d.ep] = 1; saveP(P); }
   if (d.paul === 'next') { $('frame').src = 'about:blank'; after(i); }
