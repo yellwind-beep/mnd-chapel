@@ -1,0 +1,46 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>안경 통역 시험 — 읽어 주기</title>
+<style>
+body{margin:0;font:19px/1.5 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#1d1f24;word-break:keep-all}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:26px;margin:6px 0}
+.bar{position:sticky;top:0;background:#fff;padding:10px 0;display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #dfe3e8;z-index:2}
+button{font:inherit;font-weight:800;border:0;border-radius:14px;padding:12px 16px;cursor:pointer}
+.go{background:#e8603c;color:#fff;flex:1}.stop{background:#5d6470;color:#fff}.pt{background:#1f8a4c;color:#fff}
+.tab{background:#e7f1f8;color:#0e5a8a}.tab.on{background:#0e5a8a;color:#fff}
+h2{font-size:19px;color:#0e5a8a;margin:18px 0 6px}
+.s{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;padding:10px;border-radius:12px;margin:6px 0;background:#f6f8fa}
+.s button{padding:0;width:44px;height:44px;border-radius:50%;background:#0e5a8a;color:#fff}
+.s.now{background:#fdece6;outline:3px solid #e8603c}
+.s b{display:block}.s span{font-size:15px;color:#5d6470}
+.gap{font-size:15px;color:#5d6470}select{font:inherit;font-size:16px;padding:6px;border-radius:10px}
+</style></head><body><div class="wrap">
+<h1>🕶️ 안경 통역 시험</h1>
+<p class="gap">안경을 쓰고 통역을 켠 뒤 <b>▶ 전체 읽기</b>를 누르세요. 한 문장 읽고 <b>6초</b> 쉬어요(번역이 들릴 시간). 각 줄의 ▶는 한 문장만 읽어요.</p>
+<div class="bar"><button class="go" id="all">▶ 전체 읽기</button><button class="stop" id="stop">■ 멈춤</button>
+<button class="tab on" data-l="es">스페인어</button><button class="tab" data-l="pt">포르투갈어</button>
+<label class="gap">빠르기 <select id="rate"><option value="0.8">느리게</option><option value="0.95" selected>보통</option><option value="1.1">빠르게</option></select></label></div>
+<div id="list"></div>
+<p class="gap" id="vinfo"></p>
+</div>
+<script>
+const D={es:[["호텔에서",[["Buenos días, bienvenido al hotel.","안녕하세요, 호텔에 오신 걸 환영합니다."],["¿Me permite su pasaporte, por favor?","여권 좀 보여 주시겠어요?"],["El desayuno es de siete a diez en el primer piso.","아침 식사는 1층에서 7시부터 10시까지예요."],["Su habitación está en el tercer piso.","방은 3층이에요."]]],
+["식당에서",[["¿Mesa para una persona?","한 분이세요?"],["¿Qué desea tomar?","뭘 드시겠어요?"],["Le recomiendo el ceviche, es muy fresco.","세비체를 추천해요, 아주 신선해요."],["La cuenta son cuarenta y cinco soles.","계산은 45솔이에요."],["¿Paga con tarjeta o en efectivo?","카드로 하세요, 현금으로 하세요?"]]],
+["길·택시에서",[["Siga derecho dos cuadras y gire a la izquierda.","두 블록 직진해서 왼쪽으로 도세요."],["La plaza está muy cerca, a cinco minutos caminando.","광장은 아주 가까워요, 걸어서 5분이에요."],["¿A dónde lo llevo?","어디로 모실까요?"],["Tenga cuidado con su bolso.","가방 조심하세요."]]],
+["가게·일상",[["¿Busca algo en especial?","특별히 찾는 게 있으세요?"],["Este cuesta veinte soles.","이건 20솔이에요."],["Hace mucho frío esta noche.","오늘 밤 아주 추워요."],["¡Feliz Navidad! ¡Feliz Año Nuevo!","메리 크리스마스! 새해 복 많이 받으세요!"]]]],
+pt:[["브라질",[["Bom dia, tudo bem?","안녕하세요, 잘 지내세요?"],["A entrada das cataratas é por aqui.","폭포 입구는 이쪽이에요."],["Quanto custa? São trinta reais.","얼마예요? 30헤알이에요."],["O hotel fica a dez minutos daqui.","호텔은 여기서 10분 거리예요."],["Cuidado, o chão está molhado.","조심하세요, 바닥이 젖었어요."]]]]};
+let lang='es',items=[],run=0;const L={es:'es-',pt:'pt-'};
+function voice(){const v=speechSynthesis.getVoices().filter(v=>v.lang.startsWith(lang==='es'?'es':'pt'));
+ const pref=lang==='es'?['es-US','es-MX','es-ES']:['pt-BR','pt-PT'];for(const p of pref){const g=v.find(x=>x.lang===p&&/Google/.test(x.name))||v.find(x=>x.lang===p);if(g)return g}return v[0]}
+function draw(){const el=document.getElementById('list');el.innerHTML='';items=[];
+ D[lang].forEach(([t,arr])=>{const h=document.createElement('h2');h.textContent=t;el.appendChild(h);
+  arr.forEach(([s,k])=>{const d=document.createElement('div');d.className='s';const b=document.createElement('button');b.textContent='▶';b.onclick=()=>{stop();say(s,d)};
+   const t2=document.createElement('div');t2.innerHTML='<b></b><span></span>';t2.querySelector('b').textContent=s;t2.querySelector('span').textContent=k;d.append(b,t2);el.appendChild(d);items.push([s,d])})});
+ const v=voice();document.getElementById('vinfo').textContent=v?'목소리: '+v.name:'이 브라우저에 '+(lang==='es'?'스페인어':'포르투갈어')+' 목소리가 없어요.'}
+function say(s,d){return new Promise(r=>{document.querySelectorAll('.s.now').forEach(x=>x.classList.remove('now'));d.classList.add('now');d.scrollIntoView({block:'center',behavior:'smooth'});
+ const u=new SpeechSynthesisUtterance(s);const v=voice();if(v){u.voice=v;u.lang=v.lang}else u.lang=lang==='es'?'es-ES':'pt-BR';u.rate=+document.getElementById('rate').value;u.onend=r;u.onerror=r;speechSynthesis.speak(u)})}
+function stop(){run++;speechSynthesis.cancel();document.querySelectorAll('.s.now').forEach(x=>x.classList.remove('now'))}
+document.getElementById('all').onclick=async()=>{stop();const my=run;for(const [s,d] of items){if(my!==run)return;await say(s,d);if(my!==run)return;await new Promise(r=>setTimeout(r,6000))}document.querySelectorAll('.s.now').forEach(x=>x.classList.remove('now'))};
+document.getElementById('stop').onclick=stop;
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{stop();lang=b.dataset.l;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));draw()});
+speechSynthesis.onvoiceschanged=draw;draw();
+</script></body></html>
