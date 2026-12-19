@@ -455,7 +455,20 @@ function play(p) {
     const parts = []; const burst = (x, y, col, n = 8) => { for (let i = 0; i < n; i++) parts.push({ x, y, vx: (Math.random() - .5) * 60, vy: -Math.random() * 60, life: .6, col }); };
     const drawParts = (dt) => { for (const s of parts) { s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 120 * dt; if (s.life > 0) P(s.col, s.x, s.y, 2, 2); } for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life <= 0) parts.splice(i, 1); };
     /* 작은 사람 그리기 */
-    const fig = (a, tt) => { if (a.hide) return; q.save(); q.translate(Math.round(a.x), Math.round(a.y)); if (a.rot) q.rotate(a.rot); q.scale(a.sc || 2, a.sc || 2); fig1(a, tt); q.restore(); };
+    const aiGuess = (a) => { if (a.ring || a.crown || a.noai) return null; if (a.ai) return a.ai; if (a === window.__meF) return specOf('me').ai; if (a.helm) return 't_soldier'; if (a.fem) return 't_woman'; const lum = (h) => { const n = parseInt((h || '#000').slice(1), 16); return ((n >> 16) + ((n >> 8) & 255) + (n & 255)) / 3; }; if (a.beard && (a.hair === '#7a7a7a' || a.hair === '#6a6a6a')) return 'barn'; if (a.beard) return lum(a.hair) > 150 ? 't_old' : 't_beard'; return 't_young'; };
+    const aiFig = (a, tt) => { if (MS < 2) return false; if (a.ai === undefined) a.ai = aiGuess(a); if (!a.ai) return false; const A = aiLoad(a.ai); if (!A.ok) return false;
+      const mv = Math.abs(a.tx - a.x) > .6 || a.walk, walking = mv && !A.noWalk && a.pose !== 'kneel', tpl = a.ai.startsWith('t_') || a.ai.startsWith('me_');
+      let im = walking ? A.w : A.i; if (tpl) im = aiTint(A, im, a.c || '#7a6a5a'); const an = walking ? A.aw : A.ai, k = (a.sc || 2) / 2 / MS, f = a.dir < 0 ? -1 : 1, iw = A.i.naturalWidth, ih = A.i.naturalHeight, Hh = an.fy - an.top;
+      q.fillStyle = 'rgba(0,0,0,.28)'; q.fillRect(-6, 0, 13, 1); q.fillRect(-4, 1, 9, 1);
+      q.save(); q.scale(f * k, k); q.imageSmoothingEnabled = false;
+      if (walking) { const fr = Math.floor(performance.now() / 110) % 8; q.drawImage(im, (fr % 4) * 64, Math.floor(fr / 4) * 96, 64, 96, -an.cx, -an.fy, 64, 96); }
+      else if (a.pose === 'kneel') { const cut = an.top + Math.round(Hh * .58), low = an.fy - cut, sq = Math.round(low * .38); q.drawImage(im, 0, 0, iw, cut, -an.cx, -(cut - an.top) - sq - an.top, iw, cut); q.drawImage(im, 0, cut, iw, low + 1, -an.cx, -sq - 1, iw, sq + 1); }
+      else { q.drawImage(im, 0, 0, iw, ih, -an.cx, -an.fy, iw, ih);
+        if (a.pose === 'arms') { const sh = -Hh * .68, top = -Hh; const arm = (x0, y0, x1, y1) => { q.strokeStyle = '#1a120c'; q.lineWidth = 6; q.beginPath(); q.moveTo(x0, y0); q.lineTo(x1, y1); q.stroke(); q.strokeStyle = a.c || '#7a6a5a'; q.lineWidth = 3; q.beginPath(); q.moveTo(x0, y0); q.lineTo(x1, y1); q.stroke(); q.fillStyle = a.skin || '#c98f63'; q.fillRect(x1 - 2, y1 - 2, 4, 4); }; arm(-6, sh, -10, top - 2); arm(6, sh, 11, top - 3); } }
+      q.restore();
+      if (a.mark) { const by = -Math.round(Hh * k) - 10 + Math.round(Math.sin(tt * 6)); P('#1f2a30', -2, by - 1, 5, 8); P(a.markC || '#ffe2a8', -1, by, 3, 4); P(a.markC || '#ffe2a8', -1, by + 5, 3, 1); }
+      return true; };
+    const fig = (a, tt) => { if (a.hide) return; q.save(); q.translate(Math.round(a.x), Math.round(a.y)); if (a.rot) q.rotate(a.rot); if (!aiFig(a, tt)) { q.scale(a.sc || 2, a.sc || 2); fig1(a, tt); } q.restore(); };
     const fig1 = (a, tt) => { const x = 0, mv = Math.abs(a.tx - a.x) > .6, y = -(mv ? (Math.floor(tt * 10) % 2) : 0); const dk = a.dk || '#2a2420', r = a.c;
       q.fillStyle = 'rgba(0,0,0,.28)'; q.fillRect(x - 4, 0, 9, 1);
       if (a.pose === 'kneel') { P(r, x - 4, y - 8, 8, 8); P(a.skin || '#c98f63', x - 2, y - 13, 5, 5); P(a.hair || '#3a2a1a', x - 2, y - 14, 5, 2); return; }
@@ -473,8 +486,8 @@ function play(p) {
       (good ? sfx.ok : sfx.no)(); if (good) buzz([20, 40, 20]);
     };
     window.__play = { win: () => finish(1, true, '잘했어요!') };
-    let last = performance.now();
-    const loop = (fn) => { const f = () => { const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; fn(dt, (now - t0) / 1000); if (!done) raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); };
+    let last = performance.now(), MS = 1;
+    const loop = (fn) => { const f = () => { const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; if (MS > 1) { q.setTransform(MS, 0, 0, MS, 0, 0); q.imageSmoothingEnabled = false; } fn(dt, (now - t0) / 1000); if (!done) raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); };
 
     /* ---- 0. 찬미가 리듬 게임: 실제 노래(Suno)에 맞춰 떨어지는 음표 ---- */
     if (p.play === 'rhythm' && p.song) {
@@ -683,10 +696,10 @@ function play(p) {
     /* ---- 4. 말씀 잇기: 두루마리 ---- */
     else if (p.play === 'dash' || p.play === 'carry' || p.play === 'sneak') {
       /* 3~6장 미니게임: 군중 헤치고 달리기 / 바오로 부축하기 / 경비병 피해 걷기 */
-      const W = 192, H = 112, G = p.play; cv.width = W; cv.height = H; cv.classList.add('wide'); q.imageSmoothingEnabled = false;
+      const W = 192, H = 112, G = p.play; MS = 2; cv.width = W * MS; cv.height = H * MS; cv.classList.add('wide'); q.imageSmoothingEnabled = false;
       const bgI = new Image(); bgI.src = '../bg/' + (p.bg || 'city') + '.png';
-      const MEc = specOf('me'), meF = { x: 40, y: 104, tx: 40, dir: 1, c: MEc.robe, skin: MEc.skin, hair: MEc.hair, fem: MEc.fem, beard: MEc.beard };
-      const PAUL = { c: '#8a5a3a', hair: '#3a2a1a', beard: 1 }, BARN = { c: '#4a6a4a', hair: '#6a6a6a', beard: 1 };
+      const MEc = specOf('me'), meF = { x: 40, y: 104, tx: 40, dir: 1, c: MEc.robe, skin: MEc.skin, hair: MEc.hair, fem: MEc.fem, beard: MEc.beard, ai: MEc.ai };
+      const PAUL = { c: '#8a5a3a', hair: '#3a2a1a', beard: 1, ai: 'paul' }, BARN = { c: '#4a6a4a', hair: '#6a6a6a', beard: 1, ai: 'barn' };
       let miss = 0, T = 0, over = false, shk = 0;
       const btnRow = el('div', 'gbtns'); ctrl.appendChild(btnRow);
       const mkBtn = (label, down, up) => { const b = el('button', 'btn gbtn', label); b.type = 'button'; b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (e2) {} b.classList.add('on'); down(); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { if (b.classList.contains('on')) { b.classList.remove('on'); if (up) up(); } }); btnRow.appendChild(b); return b; };
@@ -789,12 +802,12 @@ function play(p) {
     else if (p.play === 'sort') {
       /* 말씀 잇기 2.0 — 조각을 이을수록 장면이 움직이고, 성경에 없는 말(가짜 조각)도 섞여 있다 */
       const W0 = p.words, N0 = W0.length, DEC = p.decoys || [], KIND = p.stage || 'gather';
-      const W = 192, H = 112; cv.width = W; cv.height = H; cv.classList.add('wide'); q.imageSmoothingEnabled = false;
+      const W = 192, H = 112; MS = 2; cv.width = W * MS; cv.height = H * MS; cv.classList.add('wide'); q.imageSmoothingEnabled = false;
       const bgI = new Image(); bgI.src = '../bg/' + (p.bg || 'city') + '.png';
       const scroll = el('div', 'scroll'); const slots = W0.map(() => { const s2 = el('span', 'slot', '　'); scroll.appendChild(s2); return s2; }); box.insertBefore(scroll, hud);
       const pad = el('div', 'tiles'); ctrl.appendChild(pad);
       let k = 0, miss = 0, flow = 0, lastOk = performance.now(), fin = false, finT = 0;
-      const PAUL = { c: '#7a4a3a', hair: '#5a4030', beard: 1 }, PAL = ['#3f6f8a', '#6a7a3a', '#8a6a3a', '#5a4a7a', '#7a3a3a', '#3a6a5a', '#8a7a5a', '#4a5a7a'];
+      const PAUL = { c: '#7a4a3a', hair: '#5a4030', beard: 1, ai: 'paul' }, PAL = ['#3f6f8a', '#6a7a3a', '#8a6a3a', '#5a4a7a', '#7a3a3a', '#3a6a5a', '#8a7a5a', '#4a5a7a'];
       const A = []; const add = (o) => { const a = Object.assign({ x: 0, y: 106, tx: null, dir: 1, c: '#6a5a4a' }, o); if (a.tx == null) a.tx = a.x; A.push(a); return a; };
       const S = {}; /* 장면별 상태 */
       if (KIND === 'gather') { S.p = add(Object.assign({ x: 86, dir: 1, pose: 'arms' }, PAUL)); S.b = add({ x: 104, dir: -1, c: '#3a5a7a', hair: '#7a7a7a', beard: 1 });

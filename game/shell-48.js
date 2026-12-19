@@ -265,7 +265,7 @@ async function after(i) {
   }
   const A = ansOf(c);
   const give = async (a) => { const vb = bub('me v', a.full); vb.appendChild(el('small', '', a.cite)); if (window.PaulVoice && VOICED.has(c.ep + '.' + a.k)) { const pb = PaulVoice.button(c.ep + '.' + a.k, 'vb'); vb.appendChild(pb); } await sleep(900); };
-  const perm = A.map((_, j) => j).sort(() => Math.random() - .5); let k = perm[await opts(perm.map((j) => [A[j].t, A[j].cite]))]; let a = A[k]; await give(a); let fitS = 0;
+  const perm = A.map((_, j) => j).sort(() => Math.random() - .5); const cx = (a) => { try { const t = typeof CTX !== 'undefined' && CTX[c.ep + '.' + a.k]; return t ? `${a.cite} · ${t}` : a.cite; } catch (e) { return a.cite; } }; let k = perm[await opts(perm.map((j) => [A[j].t, cx(A[j])]))]; let a = A[k]; await give(a); let fitS = 0;
   if (L && !L.fit.includes(k)) {
     friendMsg(fid, L.miss[k] || '맞는 말인데… 지금 나한테는 조금 멀게 들려'); await sleep(700);
     bub('sys', `${FN}에게 지금 더 닿는 말이 있을지도 몰라요.`);
