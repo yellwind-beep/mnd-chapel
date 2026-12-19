@@ -7795,3 +7795,6 @@ const CTX = {
 "return.grace": "은총에 맡겨져 떠났던 곳으로, 맡은 일을 다 마치고 돌아왔다",
 "return.door": "하느님께서 모든 민족에게 믿음의 문을 열어 주셨다는 보고"
 };
+
+/* AI 도트 인물 연결 */
+CAST.paul.sp.ai = 'paul';

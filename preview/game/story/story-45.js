@@ -51,7 +51,7 @@ function ambFor(bg) { const k = AMB_OF[bg] || ''; if (k === ambKind && AMB) retu
 function sndBtn() { const b = $('snd'); b.textContent = sndOn ? '소리 끄기' : '소리 켜기'; b.setAttribute('aria-pressed', sndOn ? 'true' : 'false'); }
 
 /* ---------- 그림: 사람 ---------- */
-const sc = $('scene'); let g = sc.getContext('2d'); g.imageSmoothingEnabled = false;
+const sc = $('scene'); const RES = 3; sc.width = 160 * RES; sc.height = 100 * RES; let g = sc.getContext('2d'); g.imageSmoothingEnabled = false;
 const W = 192, H = 108;
 function px(c, x, y, w = 1, h = 1) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); }
 function shade(hex, k) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, gg = (n >> 8) & 255, b = n & 255; r = Math.max(0, Math.min(255, r * k)); gg = Math.max(0, Math.min(255, gg * k)); b = Math.max(0, Math.min(255, b * k)); return '#' + ((1 << 24) + (Math.round(r) << 16) + (Math.round(gg) << 8) + Math.round(b)).toString(16).slice(1); }
@@ -62,8 +62,20 @@ function emote(x, y) { if (!EMO || RM) return; const k = (performance.now() - EM
   if (EMO.ch === '!') { g.fillRect(x, yy + 1, 1, 3); g.fillRect(x, yy + 5, 1, 1); } else if (EMO.ch === '?') { g.fillRect(x - 1, yy + 1, 3, 1); g.fillRect(x + 1, yy + 2, 1, 1); g.fillRect(x, yy + 3, 1, 1); g.fillRect(x, yy + 5, 1, 1); } else { g.fillRect(x - 2, yy + 4, 1, 1); g.fillRect(x, yy + 4, 1, 1); g.fillRect(x + 2, yy + 4, 1, 1); } g.globalAlpha = 1; }
 /* 사람 그리기: 도트를 한 번 그려 캐시에 두고, 어두운 외곽선·음영을 입혀 배경 위에서도 또렷하게 */
 const PCACHE = new Map();
+/* AI 도트 인물 (Retro Diffusion, 원래 해상도로 그림: 장면 3배 해상도에서 1:1) */
+const AISPR = {}; for (const k of ['paul']) { const w = new Image(), i = new Image(); w.src = '../spr/' + k + '_walk.png'; i.src = '../spr/' + k + '_idle.png'; AISPR[k] = { w, i }; }
+function aiPerson(x, y, sp, pose, dir, step) {
+  const A = AISPR[sp.ai]; if (!A || !(pose === 'stand' || !pose || pose === 'back')) return false;
+  const walking = step >= 0, im = walking ? A.w : A.i; if (!im.complete || !im.naturalWidth) return false;
+  g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x - 5, y, 11, 1); g.fillRect(x - 4, y + 1, 9, 1);
+  g.save(); g.translate(x, y + 1); g.scale((dir < 0 ? -1 : 1) / RES, 1 / RES); g.imageSmoothingEnabled = false;
+  if (walking) { const fr = Math.floor(performance.now() / 115) % 8; g.drawImage(im, (fr % 4) * 64, Math.floor(fr / 4) * 96, 64, 96, -31, -82, 64, 96); }
+  else g.drawImage(im, -31, -62);
+  g.restore(); return true;
+}
 function person(x, y, sp, pose = 'stand', dir = 1, bob = 0, step = -1) {
   x = Math.round(x); y = Math.round(y);
+  if (sp.ai && g.getTransform().a >= RES - .01 && aiPerson(x, y, sp, pose, dir, step)) return;
   const key = JSON.stringify(sp) + '|' + pose + '|' + dir + '|' + bob + '|' + step;
   let spr = PCACHE.get(key);
   if (!spr) {
@@ -321,7 +333,7 @@ function bgImg(t, tt) {
 }
 const T0 = performance.now();
 function draw() {
-  try { g.setTransform(1, 0, 0, 1, 0, 0); drawFrame(); } catch (e) { try { console.error(e); } catch (e2) {} }
+  try { g.setTransform(RES, 0, 0, RES, 0, 0); g.imageSmoothingEnabled = false; drawFrame(); } catch (e) { try { console.error(e); } catch (e2) {} }
   requestAnimationFrame(draw);
 }
 function drawFrame() {
@@ -909,7 +921,7 @@ document.addEventListener('keyup', (e) => { if (WK && (e.key === 'ArrowLeft' || 
 
 /* ---------- 마을 돌아다니기 (위에서 내려다보는 도트 지도) ---------- */
 let TW = null, twLast = 0, VH = 100;
-function setView(town) { const h = town ? 124 : 100; if (sc.height === h) return; sc.height = h; VH = h; sc.style.aspectRatio = town ? '160/124' : '16/10'; g.imageSmoothingEnabled = false; }
+function setView(town) { const h = town ? 124 : 100; if (sc.height === h * RES) return; sc.height = h * RES; VH = h; sc.style.aspectRatio = town ? '160/124' : '16/10'; g.imageSmoothingEnabled = false; }
 const OVER = new Set(['c', 'T', 'Y', 'L', 'a', 'e', 'n', 'b', 's', 'F', 'f']);
 const TS = 10, SOLID = new Set(['O', 'A', 'W', 'i', '#', 'r', 'R', 'T', 'Y', 'c', 's', 'x', 'f', 'w', 'b', 'k', 'F', 'v', 'h', 'o', 'u', 'q', 'a', 'e', 'j']);
 const TALL = new Set(['i', '#', 'r', 'h', 'c', 'T', 'Y', 'a', 'L', 'n']);
