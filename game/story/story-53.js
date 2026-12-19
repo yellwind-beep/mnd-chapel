@@ -495,7 +495,7 @@ function play(p) {
       const RK = 'paul-rhythm', OK_ = 'paul-rhythm-opt', W = 180;
       const opt = Object.assign({ speed: 3, hit: true, off: null }, (() => { try { return JSON.parse(localStorage.getItem(OK_) || '{}'); } catch (e) { return {}; } })());
       const saveOpt = () => { try { localStorage.setItem(OK_, JSON.stringify(opt)); } catch (e) {} };
-      const SPF = [0, .7, .85, 1, 1.2, 1.4], BASE = { easy: 92, normal: 116, hard: 146 };
+      const SPF = [0, .7, .85, 1, 1.2, 1.4], BASE = { easy: 104, normal: 128, hard: 156 };
       const DIFF = [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']];
       const rec = () => { try { return JSON.parse(localStorage.getItem(RK) || '{}'); } catch (e) { return {}; } };
       const lvOf = (arr, len) => { const ts = new Set(arr.map((n) => n[0])).size, holds = arr.filter((n) => n[2]).length, ch = arr.length - ts; return Math.max(1, Math.min(12, Math.round(ts / len * 3 + holds / len * 4 + ch / len * 6))); };
@@ -504,11 +504,12 @@ function play(p) {
       const LX = (l) => LX0 + l * LW + LW / 2;
       cv.width = W; cv.height = H; cv.classList.add('rhy'); q.imageSmoothingEnabled = false;
       const lay = el('div', 'rlay'); const rj = el('div', 'rj'), rc = el('div', 'rc'), rtop = el('div', 'rtop'); const rprog = el('i', 'rprog'); const rsc = el('b', 'rsc', '0'); const rpz = el('button', 'rpz', 'Ⅱ'); rpz.type = 'button'; rpz.setAttribute('aria-label', '잠시 멈춤');
-      const rh = el('div', 'rh', '▲ 파란 음표는 누른 채 위로 쓸어 올려요'); let fSeen = (() => { try { return !!localStorage.getItem('paul-rhythm-flick'); } catch (e) { return true; } })();
+      const rh = el('div', 'rh', '▲ 파란 막대는 누른 채 위로 쓸어 올려요'); let fSeen = (() => { try { return !!localStorage.getItem('paul-rhythm-flick'); } catch (e) { return true; } })();
       rtop.append(rprog, rsc, rpz); lay.append(rtop, rj, rc, rh); stage.appendChild(lay);
       let map = null, ab = null, actx = null, gain = null, srcN = null, T0 = 0, diff = 'normal', notes = [], N = 0, HT = 0, SP = 116;
       let combo = 0, best = 0, pf = 0, gd = 0, ms = 0, hok = 0, early = 0, late = 0, score = 0, light = 0, playing = false, ended = false, fever = false, shake = 0, jt = 0;
-      const hfx = [0, 0, 0], held = [false, false, false], rings = [], ptr = {};
+      const hfx = [0, 0, 0], held = [false, false, false], rings = [], ptr = {}, SPK = [], hbar = [0, 0, 0], mfx = [0, 0, 0]; let flash = 0, mflash = 0, msT = 0, msN = 0;
+      const spark = (x, y, n, col, up) => { for (let i = 0; i < n; i++) { const a = up ? -Math.PI / 2 + (Math.random() - .5) * 1.1 : Math.random() * Math.PI * 2, v = (up ? 90 : 45) + Math.random() * 70; SPK.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (up ? 0 : 25), life: .45 + Math.random() * .35, col, sz: Math.random() < .3 ? 3 : 2 }); } };
       const off = () => (opt.off == null ? .03 : opt.off);
       const now = () => (actx ? actx.currentTime - T0 - off() : -9);
       const bgI = p.bg ? (() => { const im = new Image(); im.src = '../bg/' + p.bg + '.png'; return im; })() : null, PRISON = !p.bg || p.bg === 'prison';
@@ -530,19 +531,29 @@ function play(p) {
           P(held[l] ? 'rgba(255,226,168,.22)' : 'rgba(255,226,168,.06)', x, HIT + 6, w, H - HIT - 6);
           P(fever ? '#fff0c8' : '#e2b65c', x, HIT, w, 2); P(`rgba(226,182,92,${.18 + pulse * .3})`, x, HIT - 4, w, 10); }
         for (const r of rings) { r.a -= dt * 2.2; r.r += dt * 60; if (r.a > 0) { q.strokeStyle = `rgba(255,226,168,${r.a})`; q.lineWidth = 2; q.beginPath(); q.arc(r.x, HIT, r.r, 0, 7); q.stroke(); } } for (let k = rings.length - 1; k >= 0; k--) if (rings[k].a <= 0) rings.splice(k, 1);
+        for (let l = 0; l < 3; l++) { const x = LX0 + l * LW + 2, w = LW - 4;
+          if (hbar[l] > 0) { const e = 1 - hbar[l]; q.fillStyle = `rgba(255,248,220,${hbar[l] * .9})`; q.fillRect(x - e * 6, HIT - 5 - e * 6, w + e * 12, 10 + e * 12); hbar[l] = Math.max(0, hbar[l] - dt * 4); }
+          if (mfx[l] > 0) { const g4 = q.createLinearGradient(0, HIT + 10, 0, HIT - 120); g4.addColorStop(0, `rgba(228,90,80,${mfx[l] * .45})`); g4.addColorStop(1, 'rgba(228,90,80,0)'); q.fillStyle = g4; q.fillRect(x, HIT - 120, w, 130); mfx[l] = Math.max(0, mfx[l] - dt * 3); } }
+        for (const k of SPK) { k.life -= dt; k.x += k.vx * dt; k.y += k.vy * dt; k.vy += 160 * dt; k.vx *= .97; if (k.life > 0) { q.globalAlpha = Math.min(1, k.life * 2.5); P(k.col, k.x, k.y, k.sz, k.sz); if (k.sz > 2) { P(k.col, k.x - 1, k.y + 1, 5, 1); } q.globalAlpha = 1; } } for (let k = SPK.length - 1; k >= 0; k--) if (SPK[k].life <= 0) SPK.splice(k, 1);
+        if (held.some(Boolean) && fever) for (let l = 0; l < 3; l++) if (held[l] && Math.random() < .5) spark(LX(l) + (Math.random() - .5) * 30, HIT, 1, '#ffe2a8', true);
+        if (fever) { const fx = (t * 120) % (W + 60) - 30; q.fillStyle = 'rgba(255,240,200,.18)'; q.fillRect(fx, HIT - 2, 30, 4); }
+        if (flash > 0) { q.fillStyle = `rgba(255,246,220,${flash * .55})`; q.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 2.4); }
+        if (mflash > 0) { const g5 = q.createRadialGradient(W / 2, H / 2, H * .25, W / 2, H / 2, H * .75); g5.addColorStop(0, 'rgba(200,40,40,0)'); g5.addColorStop(1, `rgba(200,40,40,${mflash * .5})`); q.fillStyle = g5; q.fillRect(0, 0, W, H); mflash = Math.max(0, mflash - dt * 2.5); }
+        if (msT > 0) { msT -= dt; const a = Math.min(1, msT * 2), sc3 = 1 + (1.2 - Math.min(1.2, msT)) * .25; q.save(); q.translate(W / 2, H * .38); q.scale(sc3, sc3); q.globalAlpha = a; q.textAlign = 'center'; q.font = '900 22px sans-serif'; q.lineWidth = 4; q.strokeStyle = '#3a2410'; q.strokeText(msN + ' 콤보!', 0, 0); q.fillStyle = '#ffe2a8'; q.fillText(msN + ' 콤보!', 0, 0); q.restore(); q.globalAlpha = 1; }
         if (light > .45 || fever) for (let i2 = 0; i2 < (fever ? 8 : 4); i2++) { const yy = HIT - 30 - ((t * 18 + i2 * 14) % 100); const xx = W / 2 + Math.sin(t * 2 + i2 * 1.7) * (30 + i2 * 5); P('#ffe2a8', xx, yy, 2, 3); P('#ffe2a8', xx + 2, yy - 3, 1, 3); }
         q.restore();
       };
       const drawNote = (n, y, t) => {
-        const x = LX(n.l), near = Math.abs(n.t - t) < .15, c = (fever || near) ? '#ffe2a8' : '#f4ecdd';
-        if (n.d) { const tailY = HIT - (n.t + n.d - t) * SP, top = Math.max(-10, tailY), bot = n.st === 3 ? HIT : y; if (bot > top) { P('#1a1410', x - 6, top, 12, bot - top); P(n.st === 3 ? 'rgba(255,226,168,.7)' : 'rgba(244,236,221,.4)', x - 5, top, 10, bot - top); P(c, x - 6, top, 12, 2); } if (n.st === 3) { P('#fff8e0', x - 8, HIT - 4, 16, 8); return; } }
-        if (n.f) { const sc2 = 1.15 + Math.max(0, 1 - Math.abs(y - HIT) / 70) * .3, fc = n.st === 4 ? '#ffffff' : (fever || near) ? '#dff3ff' : '#9fd6ff', bob = Math.sin(t * 14) * 1.5;
-          q.save(); q.translate(x, y); q.scale(sc2, sc2); P('rgba(159,214,255,.25)', -12, -9, 24, 16); P('#0e1a26', -11, -1 + bob, 22, 7); P('#0e1a26', -8, -5 + bob, 16, 5); P('#0e1a26', -5, -9 + bob, 10, 5); P('#0e1a26', -2, -12 + bob, 4, 4);
-          P(fc, -10, 0 + bob, 20, 4); P(fc, -7, -4 + bob, 14, 4); P(fc, -4, -8 + bob, 8, 4); P(fc, -1, -11 + bob, 2, 3); P('#5aa8e0', -10, 4 + bob, 20, 1); q.restore(); return; }
-        const sc = 1.15 + Math.max(0, 1 - Math.abs(y - HIT) / 70) * .3;
-        q.save(); q.translate(x, y); q.scale(sc, sc);
-        P('rgba(255,226,168,.22)', -9, -6, 18, 12); P('#1a1410', -8, -4, 14, 9); P('#1a1410', 2, -15, 4, 14); P('#1a1410', 4, -15, 6, 4); P(c, -6, -3, 10, 7); P(c, -7, -2, 12, 5); P(c, 3, -14, 2, 12); P(c, 5, -14, 4, 2); P(fever ? '#e2b65c' : '#c9a14e', -6, 3, 10, 1);
-        q.restore();
+        const x = LX(n.l), near = Math.abs(n.t - t) < .15, bw = LW - 8, bh = 8, x0 = Math.round(x - bw / 2), yy = Math.round(y - bh / 2);
+        const gold = fever || near, base = n.f ? (gold ? '#dff3ff' : '#8fd0ff') : gold ? '#ffe2a8' : '#f4ecdd', edge = n.f ? '#3a7ab0' : '#b8862e';
+        if (n.d) { const tailY = HIT - (n.t + n.d - t) * SP, top = Math.max(-10, tailY), bot = n.st === 3 ? HIT : y, hw = 26;
+          if (bot > top) { const on = n.st === 3; P('#1a1410', x - hw / 2 - 1, top, hw + 2, bot - top); const g3 = q.createLinearGradient(0, top, 0, bot); g3.addColorStop(0, on ? 'rgba(255,240,200,.95)' : 'rgba(244,236,221,.35)'); g3.addColorStop(1, on ? 'rgba(255,200,110,.95)' : 'rgba(226,182,92,.6)'); q.fillStyle = g3; q.fillRect(x - hw / 2, top, hw, bot - top);
+            P(on ? '#fff8e0' : 'rgba(255,255,255,.35)', x - hw / 2 + 2, top, 2, bot - top); if (on) for (let k = 0; k < 3; k++) P('rgba(255,255,255,.8)', x - hw / 2 + 4 + ((t * 60 + k * 9) % (hw - 8)), top + ((t * 140 + k * 37) % Math.max(1, bot - top)), 2, 4);
+            P(edge, x0, Math.round(top) - 3, bw, 5); P(base, x0 + 1, Math.round(top) - 2, bw - 2, 3); }
+          if (n.st === 3) { const gl = .5 + Math.sin(t * 30) * .3; P(`rgba(255,240,200,${gl})`, x0 - 3, HIT - 6, bw + 6, 12); P('#fff8e0', x0, HIT - 4, bw, 8); return; } }
+        P(n.f ? 'rgba(159,214,255,.22)' : 'rgba(255,226,168,.18)', x0 - 2, yy - 2, bw + 4, bh + 4);
+        P('#1a1410', x0 - 1, yy - 1, bw + 2, bh + 2); P(edge, x0, yy, bw, bh); P(base, x0 + 1, yy + 1, bw - 2, bh - 3); P('#ffffff', x0 + 2, yy + 1, bw - 4, 1);
+        if (n.f) { const bob = Math.round(Math.sin(t * 14) * 1.5); for (let k = 0; k < 2; k++) { const ay = yy - 5 - k * 4 + bob; P('#0e1a26', x - 6, ay, 12, 3); P(gold ? '#ffffff' : '#bfe6ff', x - 4, ay, 8, 2); P(gold ? '#ffffff' : '#bfe6ff', x - 1, ay - 2, 2, 2); } }
       };
       const setFull = (on) => { $('ovl').classList.toggle('rhyfs', on); box.classList.toggle('rhyfs', on);
         if (on) { const vw = Math.max(320, innerWidth), vh = Math.max(480, innerHeight); H = Math.round(Math.min(460, Math.max(300, W * vh / vw))); } else H = 228;
@@ -555,12 +566,12 @@ function play(p) {
         const wrap = el('div', 'rdiff'); for (const [k, nm] of DIFF) { const b = el('button', 'btn ghost'); const r = R[k]; const lv = map ? lvOf(map[k], map.len) : ''; const top = el('div', 'rd1'); top.append(el('b', '', nm), el('span', 'lv', 'Lv.' + lv)); if (r) top.appendChild(el('span', 'gr g' + (r.grade || gradeOf(r.acc)), r.grade || gradeOf(r.acc))); b.append(top, el('small', '', r ? `최고 ${Math.round(r.acc * 100)}% · ${r.score || 0}점${r.fc ? ' · 풀콤보' : ''}` : '아직 기록 없음')); b.onclick = () => go(k); wrap.appendChild(b); }
         const setRow = el('div', 'rset');
         const cal = el('button', 'btn ghost', opt.off == null ? '박자 맞추기 · 처음이면 꼭!' : `박자 맞추기 · ${Math.round(opt.off * 1000)}ms`); if (opt.off == null) cal.classList.add('hl'); cal.onclick = calibrate;
-        const spd = el('button', 'btn ghost', `음표 속도 ${opt.speed}`); spd.onclick = () => { opt.speed = opt.speed % 5 + 1; saveOpt(); spd.textContent = `음표 속도 ${opt.speed}`; };
+        const spd = el('button', 'btn ghost', `막대 속도 ${opt.speed}`); spd.onclick = () => { opt.speed = opt.speed % 5 + 1; saveOpt(); spd.textContent = `막대 속도 ${opt.speed}`; };
         const hs = el('button', 'btn ghost', opt.hit ? '타격음 켬' : '타격음 끔'); hs.onclick = () => { opt.hit = !opt.hit; saveOpt(); hs.textContent = opt.hit ? '타격음 켬' : '타격음 끔'; };
         setRow.append(cal, spd, hs);
         ctrl.append(wrap, setRow);
         if (Q.get('album')) { const bk = el('button', 'btn ghost', '← 찬미가 앨범으로'); bk.onclick = () => { try { parent.postMessage({ paul: 'album' }, '*'); } catch (e) {} }; ctrl.appendChild(bk); }
-        scene(0, 0); hud.innerHTML = '<span>줄을 직접 누르세요 · 긴 음표는 끝까지 · <b style="color:#9fd6ff">▲ 파란 음표는 눌러서 위로 쓸기</b></span><span>30콤보 = 찬양 모드</span>';
+        scene(0, 0); hud.innerHTML = '<span>줄을 직접 누르세요 · 긴 막대는 끝까지 · <b style="color:#9fd6ff">▲ 파란 막대는 눌러서 위로 쓸기</b></span><span>30콤보 = 찬양 모드</span>';
       };
       /* ---- 박자 맞추기: 똑똑 소리에 맞춰 8번 누르면 이어폰 지연을 잰다 ---- */
       const calibrate = () => {
@@ -578,8 +589,8 @@ function play(p) {
           const ok = el('button', 'btn', '좋아요'); ok.onclick = menu; ctrl.appendChild(ok);
         }, (n * IV + 1.4) * 1000);
       };
-      const breakC = () => { combo = 0; showCombo(); if (fever) { fever = false; judge('찬양 모드 끝', 'ms'); } };
-      const addC = () => { combo++; best = Math.max(best, combo); if (combo === 30 && !fever) { fever = true; shake = 1.2; judge('찬양 모드!', 'fv'); buzz([30, 40, 30]); } showCombo(); };
+      const breakC = () => { if (combo >= 10) mflash = 1; else mflash = Math.max(mflash, .45); shake = Math.max(shake, .4); combo = 0; showCombo(); if (fever) { fever = false; judge('찬양 모드 끝', 'ms'); } };
+      const addC = () => { combo++; best = Math.max(best, combo); if (combo % 25 === 0) { msN = combo; msT = 1.2; flash = .7; rings.push({ x: W / 2, r: 10, a: 1 }); for (let l = 0; l < 3; l++) spark(LX(l), HIT, 10, '#ffe2a8', true); } if (combo === 30 && !fever) { fever = true; shake = 1.2; judge('찬양 모드!', 'fv'); buzz([30, 40, 30]); } showCombo(); };
       const tap = (l, pid) => {
         if (!playing || ended) return; hfx[l] = 1; const t = now(); let n = null, bd = 9;
         for (const o of notes) { if (o.st || o.l !== l) continue; const d = Math.abs(o.t - t); if (d < bd) { bd = d; n = o; } }
@@ -587,19 +598,19 @@ function play(p) {
         if (!n || bd > .2) return;
         if (n.f && pid !== 'kb' && bd < .15) { n.st = 4; n.pt = t; n.pid = pid; n.pw = performance.now(); return; }
         const isEarly = n.t - t > 0;
-        if (bd < .075) { pf++; addC(); score += (100 + Math.min(combo, 50) * 2) * mult; light = Math.min(1, light + .03); judge('완벽', 'pf'); burst(LX(l), HIT, '#ffe2a8', 10); rings.push({ x: LX(l), r: 4, a: .9 }); pluck(l, true); buzz(8); }
-        else if (bd < .15) { gd++; isEarly ? early++ : late++; addC(); score += (60 + Math.min(combo, 50)) * mult; light = Math.min(1, light + .015); judge(isEarly ? '좋아요 · 빨라요' : '좋아요 · 느려요', 'gd'); burst(LX(l), HIT, '#f4ecdd', 5); pluck(l, false); }
-        else { n.st = -1; ms++; if (n.d) ms++; isEarly ? early++ : late++; breakC(); light = Math.max(0, light - .05); judge(isEarly ? '너무 빨라요' : '너무 느려요', 'ms'); return; }
+        if (bd < .075) { pf++; addC(); score += (100 + Math.min(combo, 50) * 2) * mult; light = Math.min(1, light + .03); judge('완벽', 'pf'); burst(LX(l), HIT, '#ffe2a8', 10); spark(LX(l), HIT, 14, fever ? '#fff4c0' : '#ffd27a'); spark(LX(l), HIT, 4, '#ffffff', true); hbar[l] = 1; rings.push({ x: LX(l), r: 4, a: .9 }); pluck(l, true); buzz(8); }
+        else if (bd < .15) { gd++; isEarly ? early++ : late++; addC(); score += (60 + Math.min(combo, 50)) * mult; light = Math.min(1, light + .015); judge(isEarly ? '좋아요 · 빨라요' : '좋아요 · 느려요', 'gd'); burst(LX(l), HIT, '#f4ecdd', 5); spark(LX(l), HIT, 6, '#f4ecdd'); hbar[l] = .6; pluck(l, false); }
+        else { n.st = -1; ms++; if (n.d) ms++; isEarly ? early++ : late++; breakC(); light = Math.max(0, light - .05); judge(isEarly ? '너무 빨라요' : '너무 느려요', 'ms'); mfx[l] = 1; return; }
         n.st = n.d ? 3 : (bd < .075 ? 2 : 1);
         if (notes.some((o) => o !== n && Math.abs(o.t - n.t) < .01)) shake = Math.max(shake, .5);
       };
       const flickDone = (n, swiped) => { const bd = Math.abs(n.t - n.pt), mult = fever ? 2 : 1, isEarly = n.t - n.pt > 0; n.st = 2;
-        if (swiped && bd < .1) { pf++; addC(); score += (130 + Math.min(combo, 50) * 2) * mult; light = Math.min(1, light + .04); judge('완벽 ↑', 'pf'); burst(LX(n.l), HIT - 10, '#bfe6ff', 14); rings.push({ x: LX(n.l), r: 6, a: 1 }); pluck(n.l, true); buzz(12); shake = Math.max(shake, .35); }
+        if (swiped && bd < .1) { pf++; addC(); score += (130 + Math.min(combo, 50) * 2) * mult; light = Math.min(1, light + .04); judge('완벽 ↑', 'pf'); burst(LX(n.l), HIT - 10, '#bfe6ff', 14); spark(LX(n.l), HIT, 18, '#bfe6ff', true); hbar[n.l] = 1; rings.push({ x: LX(n.l), r: 6, a: 1 }); pluck(n.l, true); buzz(12); shake = Math.max(shake, .35); }
         else { gd++; isEarly ? early++ : late++; addC(); score += (60 + Math.min(combo, 50)) * mult; judge(swiped ? '좋아요 ↑' : '위로 쓸어 올려요!', 'gd'); burst(LX(n.l), HIT, '#bfe6ff', 5); pluck(n.l, false); } };
       const flickMove = (pid) => { for (const n of notes) if (n.st === 4 && n.pid === pid) flickDone(n, true); };
       const flickUp = (pid) => { for (const n of notes) if (n.st === 4 && n.pid === pid) flickDone(n, false); };
-      const holdOK = (n) => { n.st = 2; hok++; score += 80 * (fever ? 2 : 1); judge('끝까지!', 'pf'); rings.push({ x: LX(n.l), r: 4, a: .9 }); pluck(n.l, true); };
-      const release = (l) => { held[l] = false; if (!playing) return; const t = now(); for (const n of notes) { if (n.st === 3 && n.l === l) { if (t >= n.t + n.d - .16) holdOK(n); else { n.st = -1; ms++; breakC(); judge('손을 뗐어요', 'ms'); } } } };
+      const holdOK = (n) => { n.st = 2; hok++; spark(LX(n.l), HIT, 16, '#ffe2a8', true); hbar[n.l] = 1; score += 80 * (fever ? 2 : 1); judge('끝까지!', 'pf'); rings.push({ x: LX(n.l), r: 4, a: .9 }); pluck(n.l, true); };
+      const release = (l) => { held[l] = false; if (!playing) return; const t = now(); for (const n of notes) { if (n.st === 3 && n.l === l) { if (t >= n.t + n.d - .16) holdOK(n); else { n.st = -1; ms++; breakC(); judge('손을 뗐어요', 'ms'); mfx[l] = 1; } } } };
       const press = (l, pid) => { held[l] = true; tap(l, pid == null ? 'kb' : pid); };
       const stopAudio = () => { try { if (gain) { gain.gain.cancelScheduledValues(actx.currentTime); gain.gain.setTargetAtTime(0, actx.currentTime, .3); } const a = actx, sN = srcN; setTimeout(() => { try { sN.stop(); a.close(); } catch (e) {} }, 1200); } catch (e) {} };
       const end = () => {
@@ -645,7 +656,7 @@ function play(p) {
             if (n.st === 4) { if (performance.now() - n.pw > 380) flickDone(n, false); else drawNote(n, HIT, t); continue; }
             if (n.st === 3) { if (t >= n.t + n.d) holdOK(n); else { if (Math.floor(t * 12) % 2) burst(LX(n.l), HIT, '#ffe2a8', 1); drawNote(n, HIT, t); } continue; }
             if (n.st) continue; const y = HIT - (n.t - t) * SP; if (y < -16 - (n.d || 0) * SP) continue;
-            if (playing && t - n.t > .2) { n.st = -1; ms++; if (n.d) ms++; late++; breakC(); light = Math.max(0, light - .04); judge('놓침', 'ms'); continue; }
+            if (playing && t - n.t > .2) { n.st = -1; ms++; if (n.d) ms++; late++; mfx[n.l] = 1; breakC(); light = Math.max(0, light - .04); judge('놓침', 'ms'); continue; }
             drawNote(n, y, t);
           }
           drawParts(dt);
