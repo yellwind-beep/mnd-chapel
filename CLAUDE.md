@@ -21,3 +21,7 @@
 ## 배포
 - main 에 push 하면 Vercel 이 자동 배포. 화면 파일을 바꾸면 `sw.js` 의 `CACHE` 번호를 하나 올린다.
 - 새 화면은 먼저 `preview/` 에 만들어 보여 드리고, 확인 받은 뒤 실제 경로에 반영한다.
+
+## 바오로의 길 게임 (game/)
+- 원본과 도구는 `tools/game-dev/` (배포 제외, `.vercelignore`). 새 세션은 `bash tools/game-dev/bootstrap.sh` 부터. 자세한 절차는 `tools/game-dev/README.md`.
+- 고친 뒤에는 `tools/game-dev/sync.sh` 로 원본을 저장소에 되돌려 놓고 함께 커밋한다.

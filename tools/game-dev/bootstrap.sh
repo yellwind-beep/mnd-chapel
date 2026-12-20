@@ -1,0 +1,19 @@
+#!/bin/bash
+# 새 세션에서 게임 개발 환경을 다시 세운다. 저장소: /home/claude/mnd-chapel
+set -u
+R=/home/claude/mnd-chapel; D=$R/tools/game-dev
+mkdir -p /home/claude/journey
+cp -r $D/journey/. /home/claude/journey/
+# 무거운 소리 파일은 배포본(game/)에 있는 것을 그대로 쓴다
+for d in audio voice sfx; do rm -rf /home/claude/journey/$d; cp -r $R/game/$d /home/claude/journey/$d; done
+cp $D/scripts/deploy_preview.py $D/scripts/srv.sh /home/claude/; cp $D/tests/shell_e2e.py /home/claude/
+mkdir -p /home/claude/newch /home/claude/rhythm; cp $D/scripts/newch/*.py /home/claude/newch/; cp $D/scripts/rhythm/*.py /home/claude/rhythm/
+cp $D/tests/*.py /tmp/
+# 브라우저: 테스트는 /usr/bin/google-chrome 을 쓴다
+if [ ! -x /usr/bin/google-chrome ]; then
+  python3 -c "import playwright" 2>/dev/null || pip install -q --break-system-packages playwright
+  python3 -m playwright install --with-deps chromium >/dev/null 2>&1
+  C=$(ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome 2>/dev/null | head -1); [ -n "$C" ] && ln -sf "$C" /usr/bin/google-chrome
+fi
+(bash /home/claude/srv.sh >/dev/null 2>&1 &)
+echo "ready: source=/home/claude/journey server=http://localhost:8769"
