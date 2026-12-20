@@ -1449,7 +1449,10 @@ sndBtn();
 const wake = () => { const a = ac(); if (a && a.state === 'suspended') a.resume(); if (sndOn && !AMB) { ambKind = ''; ambFor(cur.bg); } };
 document.addEventListener('pointerdown', wake); document.addEventListener('keydown', wake);
 document.addEventListener('visibilitychange', () => { const a = AC; if (!a) return; if (document.hidden) a.suspend(); else a.resume(); });
-window.__scene = setScene; goalUp(); draw(); if (Q.get('try') === 'rhythm') { const stp = SEQ.find((x) => x && x.song); setScene({ bg: stp && stp.bg ? stp.bg : 'prison', t: 'night', cast: [] }); (function again() { play(stp).then(() => again()); })(); } else run();
+window.__scene = setScene; goalUp(); draw(); if (Q.get('try') === 'rhythm') { const stp = SEQ.find((x) => x && x.song); setScene({ bg: stp && stp.bg ? stp.bg : 'prison', t: 'night', cast: [] }); (function again() { play(stp).then(() => again()); })(); } else if (Q.get('try')) { const stp = SEQ.filter((x) => x && x.play === Q.get('try'))[+(Q.get('k') || 0)] || SEQ.find((x) => x && x.play === Q.get('try'));
+  if (!stp) run(); else { setScene({ bg: stp.bg || 'road', t: 'day', cast: [] }); (async function again() { await play(stp);
+    const go = await overlay((box, close) => { box.style.textAlign = 'center'; box.appendChild(el('div', 'kick', stp.cite || '')); box.appendChild(el('h2', '', stp.title || '미니게임')); const a = el('button', 'btn', '다시 하기'); a.onclick = () => close('again'); const bk = el('button', 'btn ghost', '← 미니게임 목록으로'); bk.onclick = () => close('back'); box.append(a, bk); setTimeout(() => a.focus(), 50); });
+    if (go === 'back') { if (EMBED) { try { parent.postMessage({ paul: 'mini' }, '*'); } catch (e) {} } else location.href = '../index.html?mini=1'; } else again(); })(); } } else run();
 /* ---------- 장면별 배경음악: 마을 = 시장 음악, 필리피 감옥 = 한밤의 찬미가, 바다 = 바닷길, 소동·폭풍 = 긴장, 로마 끝 = 엔딩 ---------- */
 if (window.PaulMusic) { const PM = window.PaulMusic; window.__musicVol = .22; PM.volume(.22);
   setInterval(() => { const RHY = !!(window.__rhy && window.__rhy.playing); PM.mute(!sndOn || RHY);

@@ -155,8 +155,24 @@ function backupUI() {
   row.append(cp, im); c.appendChild(row); const x = el('button', 'btn ghost', '닫기'); x.onclick = () => wrap.remove(); c.appendChild(x); wrap.appendChild(c); document.body.appendChild(wrap);
   ta.onfocus = () => { if (ta.value === code) ta.select(); };
 }
+
+/* ---------- 미니게임 모음 (?mini=1): 리듬 말고 모든 놀이를 바로 해 보기 ---------- */
+const MNAME = { sort: '말씀 잇기', dash: '군중 헤치고 달리기', carry: '바오로 부축하기', sneak: '경비병 피해 모이기', leak: '새는 곳 막기', lamps: '위층 방의 등불' };
+function miniAlbum() {
+  show('album'); if (window.PaulSFX) PaulSFX.play('page', .4);
+  $('alT').textContent = '바오로의 길 · 미니게임 모음'; $('alSub').textContent = '이야기 속 놀이를 바로 해 볼 수 있어요. 말씀 잇기는 장마다 말씀이 달라요. 찬미가 리듬 게임은 따로 있어요.';
+  $('alBack').textContent = '바오로의 길 이야기로 들어가기'; $('alBack').onclick = () => { location.href = location.pathname; };
+  const L = $('alList'); L.innerHTML = ''; let k = 0;
+  if (typeof STORY === 'undefined') return;
+  CH.forEach((c, i) => { const seq = (STORY[c.ep] && STORY[c.ep].seq) || []; const cnt = {};
+    seq.forEach((x) => { if (!x || !x.play || x.play === 'rhythm') return; const idx = cnt[x.play] = (cnt[x.play] === undefined ? 0 : cnt[x.play] + 1); k++;
+      const b = el('button', 'al'); b.type = 'button'; const im = el('img'); im.src = `bg/${x.bg && /^[a-z0-9]+$/.test(x.bg) ? x.bg : (VBG[c.ep] || 'road')}.png`; im.onerror = () => { im.src = `bg/${VBG[c.ep] || 'road'}.png`; }; im.alt = ''; b.appendChild(im);
+      const tx = el('span', 'tx'); tx.appendChild(el('b', '', `${k}. ${x.title || MNAME[x.play] || '미니게임'}${x.play === 'sort' && (x.title || '') === '말씀 잇기' ? ' · ' + c.name : ''}`)); tx.appendChild(el('small', '', `${MNAME[x.play] || x.play} · ${i + 1}장 ${c.name}${x.cite ? ' · ' + x.cite : ''}`)); b.appendChild(tx);
+      b.onclick = () => { const f = $('frame'); document.querySelectorAll('.scr').forEach((s2) => s2.classList.remove('on')); cancelAnimationFrame(loop); f.style.display = 'block'; f.src = `story/index.html?id=${c.ep}&embed=1&try=${x.play}&k=${idx}`; f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} }; };
+      L.appendChild(b); }); });
+}
 /* ---------- 찬미가 앨범: 장을 마치면 열리는 리듬 노래 다시 부르기 ---------- */
-const RHY_ONLY = /[?&]rhythm=1/.test(location.search);
+const RHY_ONLY = /[?&]rhythm=1/.test(location.search), MINI_ONLY = /[?&]mini=1/.test(location.search);
 const ALBUM = [['damascus', 'road', '다마스쿠스 가는 길', 'road'], ['lystra', 'surround', '둘러서서 기도하기', 'road'], ['antioch', 'joy', '등잔 아래 기쁨의 노래', 'room'], ['philippi', 'hymn', '자정의 찬미가', 'prison'], ['corinth', 'work', '천막 짓는 노래', 'workshop'], ['ephesus', 'tense', '에페소 소동', 'theatre'], ['caesarea', 'wait', '하루씩 견디기', 'room'], ['storm', 'storm', '폭풍 속 노래', 'storm']];
 const lvOf = (arr, len) => { const ts = new Set(arr.map((n) => n[0])).size, holds = arr.filter((n) => n[2]).length, ch = arr.length - ts; return Math.max(1, Math.min(12, Math.round(ts / len * 3 + holds / len * 4 + ch / len * 6))); };
 function album() {
@@ -289,7 +305,7 @@ function play(i, replay) {
 }
 function inProg(c) { if (c.kind === 'story') { const s = get('paul-story-' + c.ep, null); return s && !s.done && s.sc > 0; } const s = get(c.save, null); return s && !s.done && s.step && s.step !== 'arrive'; }
 window.addEventListener('message', (e) => {
-  const d = e.data; if (!d || !d.paul) return; if (d.paul === 'album') { $('frame').src = 'about:blank'; $('frame').style.display = 'none'; album(); return; } const i = CH.findIndex((c) => c.ep === d.ep); if (i < 0) return;
+  const d = e.data; if (!d || !d.paul) return; if (d.paul === 'mini') { $('frame').src = 'about:blank'; $('frame').style.display = 'none'; miniAlbum(); return; } if (d.paul === 'album') { $('frame').src = 'about:blank'; $('frame').style.display = 'none'; album(); return; } const i = CH.findIndex((c) => c.ep === d.ep); if (i < 0) return;
   const P = prog();
   if (d.paul === 'clear') { if (!P.done[d.ep]) window.__newBadge = d.ep; P.done[d.ep] = 1; saveP(P); }
   if (d.paul === 'next') { $('frame').src = 'about:blank'; after(i); }
@@ -569,5 +585,5 @@ $('chat').addEventListener('click', () => { FAST = true; });
   setInterval(pick, 600); pick(); label();
 })();
 window.__journey = { CH, begin, after, home, badges }; window.__travel = (i) => travel(i);
-if (RHY_ONLY) album(); else home();
+if (RHY_ONLY) album(); else if (MINI_ONLY) miniAlbum(); else home();
 })();
