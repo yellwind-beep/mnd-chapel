@@ -456,7 +456,7 @@ function play(p) {
     const st = el('p', 'mut', ''); st.style.textAlign = 'center'; st.style.minHeight = '20px'; box.appendChild(st);
     let done = false, raf = 0, t0 = performance.now(), stars = 0;
     const P = (c, x, y, w = 1, h = 1) => { q.fillStyle = c; q.fillRect(Math.round(x), Math.round(y), w, h); };
-    const pop = (text, cls, x = 50, y = 30) => { const d = el('div', 'pop ' + (cls || ''), text); d.style.left = x + '%'; d.style.top = y + '%'; pops.appendChild(d); setTimeout(() => d.remove(), 700); };
+    const pop = (text, cls, x = 50, y = 30) => { const d = el('div', 'pop ' + (cls || ''), text); const mg = Math.min(30, String(text).length * 2.4 + 3); d.style.left = Math.max(mg, Math.min(100 - mg, x)) + '%'; d.style.top = y + '%'; pops.appendChild(d); setTimeout(() => d.remove(), 700); };
     const buzz = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
     const parts = []; const burst = (x, y, col, n = 8) => { for (let i = 0; i < n; i++) parts.push({ x, y, vx: (Math.random() - .5) * 60, vy: -Math.random() * 60, life: .6, col }); };
     const drawParts = (dt) => { for (const s of parts) { s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 120 * dt; if (s.life > 0) P(s.col, s.x, s.y, 2, 2); } for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life <= 0) parts.splice(i, 1); };
