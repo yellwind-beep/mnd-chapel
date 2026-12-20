@@ -1,5 +1,5 @@
 --- tools/game-dev/journey/story/story.js	2026-12-21 06:23:58.140006931 +0900
-+++ /home/claude/journey/story/story.js	2026-12-21 08:08:03.675421165 +0900
++++ /home/claude/journey/story/story.js	2026-12-21 08:23:52.570960930 +0900
 @@ -770,31 +770,79 @@
        document.addEventListener('keyup', function ku(e) { if (done) { document.removeEventListener('keyup', ku); return; } KEYS[e.key] = 0; });
        let up = () => {};
@@ -30,13 +30,13 @@
 +          let k = pool[Math.floor(Math.random() * pool.length)]; if (k === lastK && Math.random() < .6) k = pool[(pool.indexOf(k) + 1) % pool.length]; lastK = k; obs.push({ x: W + 20, k, hit: 0, ph: Math.random() * 6 });
 +          // 빛 줄: 장애물 위 아치 또는 땅 위 일렬
 +          const arc = KINDS[k].how !== 'slide'; for (let i = 0; i < 5; i++) items.push({ x: W + 20 + (i - 2) * 11, y: arc ? GY - 18 - Math.sin(i / 4 * Math.PI) * (k === 'ox' || k === 'man' ? 40 : 26) : GY - 6, t: 'light' });
-+          if (breath < .55 && Math.random() < .5) items.push({ x: W + 70, y: GY - 10, t: 'water' }); if (Math.random() < .12) items.push({ x: W + 95, y: GY - 34, t: 'wind' });
++          if (breath < .65 && Math.random() < .7) items.push({ x: W + 70, y: GY - 10, t: 'water' }); if (Math.random() < .12) items.push({ x: W + 95, y: GY - 34, t: 'wind' });
 +          spawn = Math.max(.75, 1.45 - T * .02) + Math.random() * .5; };
-+        const hit = (o) => { if (inv > 0 || wind > 0) { o.hit = 2; burst(o.x, GY - 10, '#bfe6ff', 10); sfx.ok(); return; } o.hit = 1; miss++; hurt = .6; inv = 1.1; breath = Math.max(0, breath - .18); shk = 1; buzz(40); sfx.no(); chain = 0; pop(['아야!', '비켜 주세요!', '잠깐만요!', '조심!'][miss % 4], 'ms', PX / W * 100, 30); hudUp(); };
++        const hit = (o) => { if (inv > 0 || wind > 0) { o.hit = 2; burst(o.x, GY - 10, '#bfe6ff', 10); sfx.ok(); return; } o.hit = 1; miss++; hurt = .6; inv = 1.1; breath = Math.max(0, breath - .14); shk = 1; buzz(40); sfx.no(); chain = 0; pop(['아야!', '비켜 주세요!', '잠깐만요!', '조심!'][miss % 4], 'ms', PX / W * 100, 30); hudUp(); };
          loop((dt, tt) => {
 -          T += dt; const sp = over ? 0 : (slow > 0 ? 28 : 78 + Math.min(30, T * 1.2)); slow = Math.max(0, slow - dt); dist += sp * dt;
 +          T += dt; inv = Math.max(0, inv - dt); hurt = Math.max(0, hurt - dt); const wOn = wind > 0; wind = Math.max(0, wind - dt); if (wOn && wind <= 0) hudUp(); if (!holdSlide) slide = Math.max(0, slide - dt);
-+          if (!over) breath = Math.max(0, breath - dt * .022);
++          if (!over) breath = Math.max(0, breath - dt * .013);
 +          const tired = breath <= 0, base = 84 + Math.min(34, T * 1.1), sp = over ? 0 : wind > 0 ? base * 1.6 : tired ? base * .55 : base * (hurt > 0 ? .7 : 1); dist += sp * dt;
 +          // 물리
 +          vy += 620 * dt; py += vy * dt; if (py >= GY) { if (air && vy > 60) for (let i = 0; i < 4; i++) dust.push({ x: PX - 3 + i * 2, y: GY, vx: -30 + Math.random() * 20, vy: -15, l: .3 }); py = GY; vy = 0; air = 0; jumps = 0; }
