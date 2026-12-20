@@ -394,10 +394,36 @@ function show(id, text) { meet(id);
   who.className = narr ? 'narr' : ''; who.textContent = narr ? '' : nameOf(id);
   const pc = $('por'); pc.style.display = narr ? 'none' : 'block'; if (!narr) { if (!(window.PFACE && PFACE(id, pc))) { if (pc.width !== 32) { pc.width = 32; pc.height = 32; } const q = pc.getContext('2d'); q.imageSmoothingEnabled = false; q.clearRect(0, 0, 32, 32); q.drawImage(faceOf(id), 0, 0); } pc.setAttribute('aria-label', nameOf(id) + ' 얼굴'); } txt.className = narr ? 'narr' : '';
   txt.textContent = ''; hint.textContent = ''; chs.innerHTML = '';
-  return new Promise((res) => { typing = { full: text, i: 0, done: false }; waitRes = res; if (RM) finish(); });
+  const pg = pagesOf(String(text));
+  return new Promise((res) => { typing = { full: pg[0], rest: pg.slice(1), i: 0, done: false }; waitRes = res; if (RM) finish(); });
 }
-function finish() { if (!typing) return; txt.textContent = typing.full; typing.done = true; hint.textContent = '다음'; guardT = performance.now(); }
-function advance() { if (!typing) return; if (!typing.done) { finish(); return; } if (performance.now() - guardT < 120) return; typing = null; hint.textContent = ''; sfx.tap(); const r = waitRes; waitRes = null; if (r) r(); }
+/* 긴 대사는 작은 화면에서 3줄이 넘지 않게 문장 단위로 나눠 차례로 보여 준다(글은 그대로) */
+let pgMeas = null;
+function pagesOf(text) {
+  if (text.length < 56 || !txt.clientWidth) return [text];
+  const sents = []; let cur = '', dq = 0, sq = 0;
+  for (let i = 0; i < text.length; i++) { const c = text[i]; cur += c;
+    if (c === '“') dq++; else if (c === '”') dq = Math.max(0, dq - 1); else if (c === '‘') sq++; else if (c === '’') sq = Math.max(0, sq - 1);
+    if (/[.!?…]/.test(c) && !dq && !sq && /\s/.test(text[i + 1] || '') && !/[.!?…]/.test(text[i + 1] || '')) { sents.push(cur); cur = ''; }
+    else if (/[”’]/.test(c) && !dq && !sq && /[.!?…]/.test(text[i - 1] || '') && /\s/.test(text[i + 1] || '')) { sents.push(cur); cur = ''; } }
+  if (cur) sents.push(cur);
+  if (sents.length < 2) return [text];
+  if (!pgMeas) { pgMeas = document.createElement('div'); pgMeas.setAttribute('aria-hidden', 'true'); pgMeas.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;min-height:0;height:auto'; document.body.appendChild(pgMeas); }
+  pgMeas.id = ''; pgMeas.className = txt.className; const cs = getComputedStyle(txt);
+  pgMeas.style.width = txt.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 'px';
+  for (const k of ['fontFamily', 'fontSize', 'lineHeight', 'letterSpacing', 'whiteSpace', 'wordBreak']) pgMeas.style[k] = cs[k];
+  const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.75;
+  const lines = (t) => { pgMeas.textContent = t; return Math.round(pgMeas.scrollHeight / lh); };
+  if (lines(text) <= 3) return [text];
+  const out = []; let pg = '';
+  for (const s of sents) { const t = (pg + s); if (pg && lines(t.trim()) > 3) { out.push(pg.trim()); pg = s; } else pg = t; }
+  if (pg.trim()) out.push(pg.trim());
+  return out.length ? out : [text];
+}
+function finish() { if (!typing) return; txt.textContent = typing.full; typing.done = true; hint.textContent = typing.rest && typing.rest.length ? '다음 ▾' : '다음'; guardT = performance.now(); }
+function advance() { if (!typing) return; if (!typing.done) { finish(); return; } if (performance.now() - guardT < 120) return;
+  if (typing.rest && typing.rest.length) { const rest = typing.rest; typing = { full: rest.shift(), rest, i: 0, done: false }; txt.textContent = ''; hint.textContent = ''; sfx.tap(); if (RM) finish(); return; }
+  typing = null; hint.textContent = ''; sfx.tap(); const r = waitRes; waitRes = null; if (r) r(); }
 setInterval(() => { if (typing && !typing.done) { typing.i += 3; txt.textContent = typing.full.slice(0, typing.i); if (typing.i >= typing.full.length) finish(); } }, 33);
 $('dlg').addEventListener('click', (e) => { if (e.target.closest('button') || (WK && !WK.busy) || (TW && !TW.busy)) return; advance(); });
 let drag = null;
