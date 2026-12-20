@@ -575,7 +575,7 @@ function play(p) {
         P('#1a1410', x0 - 1, yy - 1, bw + 2, bh + 2); P(edge, x0, yy, bw, bh); P(base, x0 + 1, yy + 1, bw - 2, bh - 3); P('#ffffff', x0 + 2, yy + 1, bw - 4, 1);
         if (n.f) { const bob = Math.round(Math.sin(t * 14) * 1.5); for (let k = 0; k < 2; k++) { const ay = yy - 5 - k * 4 + bob; P('#0e1a26', x - 6, ay, 12, 3); P(gold ? '#ffffff' : '#bfe6ff', x - 4, ay, 8, 2); P(gold ? '#ffffff' : '#bfe6ff', x - 1, ay - 2, 2, 2); } }
       };
-      const setFull = (on) => { $('ovl').classList.toggle('rhyfs', on); box.classList.toggle('rhyfs', on);
+      const setFull = (on) => { $('ovl').classList.toggle('rhyfs', on); box.classList.toggle('rhyfs', on); if (on) box.classList.remove('rmenu');
         if (on) { const vw = Math.max(320, innerWidth), vh = Math.max(480, innerHeight); H = Math.round(Math.min(460, Math.max(300, W * vh / vw))); } else H = 228;
         HIT = Math.round(H * (on ? .8 : .85)); cv.height = H * MS; q.imageSmoothingEnabled = false; lay.style.display = on ? '' : 'none'; };
       setFull(false);
@@ -591,7 +591,7 @@ function play(p) {
         setRow.append(cal, spd, hs);
         ctrl.append(wrap, setRow);
         if (Q.get('album')) { const bk = el('button', 'btn ghost', '← 찬미가 앨범으로'); bk.onclick = () => { try { parent.postMessage({ paul: 'album' }, '*'); } catch (e) {} }; ctrl.appendChild(bk); }
-        scene(0, 0); hud.innerHTML = '<span>줄을 직접 누르세요 · 긴 막대는 끝까지 · <b style="color:#9fd6ff">▲ 파란 막대는 눌러서 위로 쓸기</b></span><span>30콤보 = 찬양 모드</span>';
+        scene(0, 0); hud.innerHTML = '<span><i class="nw">줄을 직접 누르세요 ·</i><i class="nw">긴 막대는 끝까지</i><b class="nw" style="color:#9fd6ff">▲ 파란 막대는 눌러서 위로 쓸기</b></span><span style="text-align:right"><i class="nw">30콤보 =</i> <i class="nw">찬양 모드</i></span>'; box.classList.add('rmenu');
       };
       /* ---- 박자 맞추기: 똑똑 소리에 맞춰 8번 누르면 이어폰 지연을 잰다 ---- */
       const calibrate = () => {

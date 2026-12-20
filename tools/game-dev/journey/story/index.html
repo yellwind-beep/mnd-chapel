@@ -56,6 +56,8 @@ canvas.play{width:100%;aspect-ratio:16/10;image-rendering:pixelated;border-radiu
 @keyframes popup{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-140%) scale(1)}}
 .hud{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);background:#0d1e2a;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
 .hud b{color:#ffe2a8;font-size:15px}
+.hud .nw{display:inline-block;white-space:nowrap;font-style:normal;margin-right:5px}.hud b.nw{font-size:13px}
+#box.rmenu .stage canvas.play.rhy{height:min(27vh,250px)}
 .ctrl{display:flex;flex-direction:column;gap:8px}
 .btn.big{min-height:64px;font-size:18px;box-shadow:0 4px 0 #8a6a2a;transition:transform .05s}
 .btn.big:active{transform:translateY(3px);box-shadow:0 1px 0 #8a6a2a}
