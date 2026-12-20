@@ -1,6 +1,6 @@
 --- tools/game-dev/journey/story/story.js	2026-12-21 06:23:58.140006931 +0900
-+++ /home/claude/journey/story/story.js	2026-12-21 08:23:52.570960930 +0900
-@@ -770,31 +770,79 @@
++++ /home/claude/journey/story/story.js	2026-12-21 08:54:08.790716058 +0900
+@@ -770,58 +770,147 @@
        document.addEventListener('keyup', function ku(e) { if (done) { document.removeEventListener('keyup', ku); return; } KEYS[e.key] = 0; });
        let up = () => {};
        if (G === 'dash') {
@@ -103,3 +103,93 @@
          });
        }
        if (G === 'carry') {
+-        /* 데르베: 바오로가 기울면 그쪽 버튼을 눌러 받쳐 준다 */
+-        let a = 0, v = 0, push = 0, prog = 0, stun = 0, gust = 2.5; const GOAL = 1, pa = Object.assign({ x: 100, y: 106, tx: 100, dir: 1 }, PAUL); meF.x = meF.tx = 82; meF.y = 107; const ba = Object.assign({ x: 124, y: 104, tx: 124, dir: 1 }, BARN);
+-        const L = mkBtn('◀ 왼쪽 받치기', () => { push = 1; }, () => { if (push === 1) push = 0; }), R = mkBtn('오른쪽 받치기 ▶', () => { push = -1; }, () => { if (push === -1) push = 0; });
+-        hud.innerHTML = '<span>바오로가 기우는 쪽 버튼을 누르고 있으세요</span><span>휘청 <b>0</b></span>'; window.__carry = () => a;
++        /* 데르베: 스틱 히어로식 '다리 놓으며 건너기' — 노을 속 실루엣 산길. 누르고 있으면 판자가 자라고, 떼면 넘어가 다리가 된다.
++           열두 골짜기를 건너는 동안 하늘이 노을 → 별밤 → 새벽으로 바뀌고 마지막에 데르베 성문이 보인다 (사도 14,20 "이튿날"). */
++        const TOP = 76, NG = 12; let camX = -8, crossed = 0, state = 'idle', len = 0, ang = -Math.PI / 2, walkX = 0, combo = 0, perf = 0, fixT = 0, stumble = 0, holding = false, msg = 0;
++        const pillars = [{ x: 0, w: 42 }]; const planks = [];
++        const rnd = (a2, b2) => a2 + Math.random() * (b2 - a2);
++        const addP = () => { const L = pillars[pillars.length - 1], k = pillars.length / NG, last = pillars.length === NG; pillars.push({ x: L.x + L.w + rnd(18 + k * 16, 34 + k * 30), w: last ? 46 : Math.max(7, rnd(22 - k * 12, 30 - k * 14)), gate: last }); };
++        addP(); let cur = 0; walkX = pillars[0].x + pillars[0].w - 6;
++        const SILC = {}; const sil = (im, col) => { const key = im.src + col; if (SILC[key]) return SILC[key]; const c2 = document.createElement('canvas'); c2.width = im.naturalWidth; c2.height = im.naturalHeight; const g2 = c2.getContext('2d'); g2.drawImage(im, 0, 0); g2.globalCompositeOperation = 'source-in'; g2.fillStyle = col; g2.fillRect(0, 0, c2.width, c2.height); return (SILC[key] = c2); };
++        const drawSil = (id, x, y, walking, tilt, dir) => { const A = aiLoad(id); if (!A.ok) return; const im = walking && !A.noWalk ? A.w : A.i, an = walking && !A.noWalk ? A.aw : A.ai, fr = Math.floor(performance.now() / 120) % 8;
++          const dark = sil(im, '#0b0710'), rim = sil(im, '#ffcf80'); const sx = walking && !A.noWalk ? (fr % 4) * 64 : 0, sy = walking && !A.noWalk ? Math.floor(fr / 4) * 96 : 0, sw = walking && !A.noWalk ? 64 : im.naturalWidth, sh = walking && !A.noWalk ? 96 : im.naturalHeight;
++          q.save(); q.translate(x, y); if (tilt) q.rotate(tilt); q.scale((dir || 1) / MS, 1 / MS);
++          for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1]]) q.drawImage(rim, sx, sy, sw, sh, -an.cx + ox, -an.fy + oy, sw, sh);
++          q.drawImage(dark, sx, sy, sw, sh, -an.cx, -an.fy, sw, sh); q.restore(); };
++        const ME_ID = specOf('me').ai || 'me_m';
++        const press = () => { if (over || state !== 'idle') return; state = 'grow'; holding = true; len = 0; };
++        const release = () => { holding = false; if (state !== 'grow') return; state = 'fall'; ang = -Math.PI / 2; tone(330, .08, 'triangle', .04); };
++        mkBtn('누르고 있으면 판자가 자라요 · 떼면 넘어가요', press, release);
++        cv.addEventListener('pointerdown', (e) => { e.preventDefault(); press(); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(ev, release);
++        document.addEventListener('keydown', function kd(e) { if (done) { document.removeEventListener('keydown', kd); return; } if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat) press(); } });
++        document.addEventListener('keyup', function ku(e) { if (done) { document.removeEventListener('keyup', ku); return; } if (e.key === ' ' || e.key === 'ArrowUp') release(); });
++        const hudUp = () => { hud.innerHTML = `<span>골짜기 <b>${crossed}</b>/${NG}</span><span>완벽 <b>${perf}</b> · 휘청 <b>${miss}</b></span>`; }; hudUp();
++        window.__carry = () => 0; window.__bridge = () => { const P0 = pillars[cur], N1 = pillars[cur + 1]; return N1 ? { state, len, need: N1.x + N1.w / 2 - (P0.x + P0.w) } : { state: 'end' }; };
++        const STARS = Array.from({ length: 40 }, () => [Math.random() * W, Math.random() * 60, Math.random()]);
++        const lerpC = (c1, c2, t) => { const a2 = parseInt(c1.slice(1), 16), b2 = parseInt(c2.slice(1), 16); const r = Math.round((a2 >> 16) + ((b2 >> 16) - (a2 >> 16)) * t), g3 = Math.round(((a2 >> 8) & 255) + (((b2 >> 8) & 255) - ((a2 >> 8) & 255)) * t), bl = Math.round((a2 & 255) + ((b2 & 255) - (a2 & 255)) * t); return `rgb(${r},${g3},${bl})`; };
++        const SKY = [[0, ['#3a2448', '#e8784a', '#f8c070']], [.35, ['#1a1430', '#6a3a5a', '#c86a4a']], [.55, ['#070a1c', '#141c3a', '#2a2a4a']], [.8, ['#0a1030', '#2a3060', '#5a4a6a']], [1, ['#3a4a7a', '#f4a070', '#ffe2a8']]];
++        const skyAt = (k) => { let i = 0; while (i < SKY.length - 2 && k > SKY[i + 1][0]) i++; const [k0, c0] = SKY[i], [k1, c1] = SKY[i + 1], t = Math.max(0, Math.min(1, (k - k0) / (k1 - k0))); return c0.map((c, j) => lerpC(c, c1[j], t)); };
++        let prog = 0;
+         loop((dt, tt) => {
+-          T += dt; const kp = (KEYS.ArrowLeft || KEYS.a) ? 1 : (KEYS.ArrowRight || KEYS.d) ? -1 : 0, pp = push || kp;
+-          if (!over && stun <= 0) { gust -= dt; if (gust <= 0) { v += (Math.random() < .5 ? -1 : 1) * (.9 + Math.random() * .8); gust = 1.2 + Math.random() * 1.6; }
+-            v += (Math.random() - .5) * 2.2 * dt + a * .9 * dt + pp * 3.2 * dt;
+-            v *= Math.pow(.25, dt); a += v * dt;
+-            if (Math.abs(a) < .55) prog += dt / 22;
+-            if (Math.abs(a) > 1) { miss++; stun = 1.1; shk = 1; buzz(40); sfx.no(); pop('휘청!', 'ms', 52, 30); a = 0; v = 0; hud.innerHTML = `<span>바오로가 기우는 쪽 버튼을 누르고 있으세요</span><span>휘청 <b>${miss}</b></span>`; } }
+-          stun = Math.max(0, stun - dt);
+-          const walking = !over && stun <= 0 && Math.abs(a) < .55;
++          T += dt; prog += ((crossed / NG) - prog) * Math.min(1, dt * 1.5);
++          const P0 = pillars[cur], N1 = pillars[cur + 1], pr = P0.x + P0.w;
++          if (state === 'grow') { len = Math.min(170, len + dt * 64); if (Math.floor(len / 6) !== Math.floor((len - dt * 64) / 6)) tone(380 + len * 2, .03, 'sine', .015); }
++          if (state === 'fall') { ang = Math.min(0, ang + dt * 6.2); if (ang >= 0) { const end2 = pr + len, ok = N1 && end2 >= N1.x && end2 <= N1.x + N1.w, pf = N1 && Math.abs(end2 - (N1.x + N1.w / 2)) <= 2.2;
++              if (ok) { if (pf) { perf++; combo++; pop(combo >= 3 ? `완벽 ×${combo}` : '완벽!', 'pf', 50, 26); burst(N1.x + N1.w / 2 - camX, TOP - 2, '#ffe2a8', 14); tone(660, .1, 'triangle', .05); tone(990, .16, 'triangle', .05, .1); } else { combo = 0; tone(520, .08, 'triangle', .04); } planks.push({ x: pr, len, pf }); state = 'walk'; }
++              else { miss++; combo = 0; stumble = .8; shk = .8; buzz(40); sfx.no(); pop(end2 < (N1 ? N1.x : 0) ? '짧아요! 휘청…' : '길어요! 휘청…', 'ms', 50, 26); fixT = .55; state = 'fix'; }
++              hudUp(); } }
++          if (state === 'fix') { fixT -= dt; const want = N1.x + N1.w / 2 - pr; len += (want - len) * Math.min(1, dt * 8); if (fixT <= 0) { len = want; planks.push({ x: pr, len, fixed: 1 }); if (msg++ === 0) pop('바르나바가 판자를 고쳐 놓았어요', 'gd', 50, 40); state = 'walk'; } }
++          if (state === 'walk') { const tgt = N1.x + N1.w - 6; walkX = Math.min(tgt, walkX + dt * 42); if (walkX >= tgt) { crossed++; cur++; hudUp(); if (cur + 1 < NG + 1 && pillars.length < NG + 1) addP(); state = pillars[cur + 1] ? 'scroll' : 'arrive'; len = 0; } }
++          if (state === 'scroll') { const goal = pillars[cur].x + pillars[cur].w - 46; camX += (goal - camX) * Math.min(1, dt * 5); if (Math.abs(goal - camX) < .6) { camX = goal; state = 'idle'; } }
++          if (state === 'arrive' && !over) { camX += ((pillars[cur].x - 40) - camX) * Math.min(1, dt * 3); if (Math.abs((pillars[cur].x - 40) - camX) < 1) { pop('데르베에 닿았어요!', 'pf', 50, 22); end(['한 번도 휘청이지 않고 데르베에 닿았어요. 새벽빛이 두 사람을 비춰요.', '몇 번 휘청였지만 무사히 데르베에 닿았어요.', '여러 번 휘청였지만 끝내 데르베에 닿았어요.']); } }
++          stumble = Math.max(0, stumble - dt);
++          // 하늘
++          const [c0, c1, c2] = skyAt(prog), sg = q.createLinearGradient(0, 0, 0, H); sg.addColorStop(0, c0); sg.addColorStop(.55, c1); sg.addColorStop(1, c2); q.fillStyle = sg; q.fillRect(0, 0, W, H);
++          const night = Math.max(0, 1 - Math.abs(prog - .62) / .22); if (night > 0) for (const [sx, sy, sb] of STARS) P(`rgba(255,250,230,${night * (.4 + .6 * Math.abs(Math.sin(tt * 2 + sb * 9)))})`, sx, sy, 1, 1);
++          // 해 / 달
++          if (prog < .45) { const sy = 40 + prog * 90; const sgr = q.createRadialGradient(150, sy, 2, 150, sy, 22); sgr.addColorStop(0, 'rgba(255,220,150,.95)'); sgr.addColorStop(.3, 'rgba(255,170,90,.6)'); sgr.addColorStop(1, 'rgba(255,140,60,0)'); q.fillStyle = sgr; q.fillRect(120, sy - 24, 60, 48); }
++          else if (prog < .82) { const ma = Math.min(1, (prog - .45) / .08) * Math.min(1, (.82 - prog) / .06); q.save(); q.globalAlpha = ma; const mg = q.createRadialGradient(38, 20, 2, 38, 20, 14); mg.addColorStop(0, 'rgba(240,236,210,.35)'); mg.addColorStop(1, 'rgba(240,236,210,0)'); q.fillStyle = mg; q.fillRect(22, 4, 32, 32); q.fillStyle = '#f0ecd2'; q.beginPath(); q.arc(38, 20, 5, 0, 7); q.fill(); q.fillStyle = c0; q.beginPath(); q.arc(40.5, 18.5, 4.4, 0, 7); q.fill(); q.restore(); }
++          else { const sy = 78 - (prog - .82) * 120; const sgr = q.createRadialGradient(40, sy, 2, 40, sy, 30); sgr.addColorStop(0, 'rgba(255,236,180,.95)'); sgr.addColorStop(1, 'rgba(255,190,120,0)'); q.fillStyle = sgr; q.fillRect(8, sy - 32, 64, 64); }
++          // 먼 산 (시차)
++          const mt = (off, hh, col, seed) => { q.fillStyle = col; q.beginPath(); q.moveTo(0, H); for (let x = 0; x <= W; x += 4) { const wx = x + off; q.lineTo(x, TOP - hh + Math.sin(wx * .031 + seed) * 9 + Math.sin(wx * .011 + seed * 2) * 14); } q.lineTo(W, H); q.fill(); };
++          mt(camX * .2, 24, `rgba(20,10,30,${.35 + night * .2})`, 1); mt(camX * .45, 8, `rgba(14,8,20,${.55 + night * .2})`, 3);
+           q.save(); if (shk > 0) { q.translate((Math.random() - .5) * shk * 3, 0); shk = Math.max(0, shk - dt * 3); }
+-          bgDraw(prog * 900, 0); P('rgba(80,50,20,.18)', 0, 90, W, 22);
+-          pa.pose = stun > 0 ? 'kneel' : null; pa.rot = stun > 0 ? 0 : a * .45; pa.tx = pa.x + (walking ? 1 : 0); meF.tx = meF.x + (walking ? 1 : 0); ba.tx = ba.x + (walking ? 1 : 0);
+-          const ttw = walking ? tt : 0;
+-          fig(ba, ttw); fig(pa, ttw); fig(meF, ttw);
+-          /* 기울기 계기 */
+-          const cx = W / 2, cy = 30; q.strokeStyle = 'rgba(244,236,221,.5)'; q.lineWidth = 3; q.beginPath(); q.arc(cx, cy, 16, Math.PI * 1.15, Math.PI * 1.85); q.stroke(); q.strokeStyle = 'rgba(159,212,138,.9)'; q.beginPath(); q.arc(cx, cy, 16, Math.PI * 1.5 - .3, Math.PI * 1.5 + .3); q.stroke();
+-          const ang = Math.PI * 1.5 + Math.max(-1.1, Math.min(1.1, a)) * .55; q.strokeStyle = Math.abs(a) > .75 ? '#e48a6a' : '#ffe2a8'; q.lineWidth = 2; q.beginPath(); q.moveTo(cx, cy); q.lineTo(cx + Math.cos(ang) * 18, cy + Math.sin(ang) * 18); q.stroke();
+-          if (Math.abs(a) > .6 && Math.floor(tt * 6) % 2) { P('#e48a6a', a < 0 ? 8 : W - 14, 46, 6, 10); }
+-          bar(prog); q.restore(); drawParts(dt);
+-          if (!over && (prog >= GOAL || T > 60)) { pop('데르베 성문이 보여요!', 'pf', 50, 22); end(['한 번도 휘청이지 않고 데르베에 닿았어요. 바오로가 당신 어깨를 두드려요.', '몇 번 휘청였지만 함께 데르베에 닿았어요.', '자꾸 휘청였지만 끝까지 놓지 않았어요. 바오로가 “고맙소” 하고 웃어요.']); }
++          // 기둥
++          for (const pl of pillars) { const x = pl.x - camX; if (x > W + 4 || x + pl.w < -4) continue; P('#0b0710', x, TOP, pl.w, H - TOP); P('rgba(255,207,128,.55)', x, TOP, pl.w, 1);
++            if (pl.gate) { P('#0b0710', x + 10, TOP - 30, 26, 30); P('#0b0710', x + 7, TOP - 34, 32, 5); P('#0b0710', x + 6, TOP - 40, 6, 8); P('#0b0710', x + 34, TOP - 40, 6, 8); P(`rgba(255,226,168,${.5 + .3 * Math.sin(tt * 3)})`, x + 19, TOP - 18, 8, 18); }
++            else if (pl !== pillars[0]) { const cx = x + pl.w / 2; const lit = planks.some((k) => k.pf && Math.abs(k.x + k.len - (pl.x + pl.w / 2)) < 3); P(lit ? '#fff0b0' : '#c84a3a', cx - .5, TOP - 4, 1, 4); P(lit ? '#fff0b0' : '#c84a3a', cx - 1.5, TOP - 3, 3, 1); if (lit) { const lg = q.createRadialGradient(cx, TOP - 3, 0, cx, TOP - 3, 8); lg.addColorStop(0, 'rgba(255,240,180,.7)'); lg.addColorStop(1, 'rgba(255,240,180,0)'); q.fillStyle = lg; q.fillRect(cx - 8, TOP - 11, 16, 16); } } }
++          // 놓인 판자
++          for (const k of planks) { P(k.pf ? '#ffe2a8' : '#c9a14e', k.x - camX, TOP - 1.5, k.len, 1.5); }
++          // 자라는/넘어가는 판자
++          if (state === 'grow' || state === 'fall' || state === 'fix') { const x0 = pr - camX; q.save(); q.translate(x0, TOP); q.rotate(state === 'grow' ? -Math.PI / 2 : state === 'fix' ? 0 : ang); q.shadowBlur = 6; q.shadowColor = '#ffcf80'; P('#e2b65c', 0, -1.5, len, 1.6); q.restore(); }
++          // 인물: 바오로가 주인공 어깨에 기대어 절뚝이며 걷는다
++          const walking = state === 'walk' || state === 'arrive', bx = walkX - camX, lean = -.16 + (walking ? Math.sin(tt * 7) * .05 : 0) + (stumble > 0 ? Math.sin(tt * 30) * .15 : 0);
++          drawSil('paul', bx - 7, TOP, walking, lean, 1); drawSil(ME_ID, bx, TOP, walking, stumble > 0 ? Math.sin(tt * 30) * .1 : 0, 1);
++          if (crossed >= 3 || state === 'fix') drawSil('barn', pillars[Math.max(0, cur - 1)].x + pillars[Math.max(0, cur - 1)].w - 10 - camX, TOP, false, 0, 1);
++          q.restore(); drawParts(dt);
++          if (state === 'idle' && crossed === 0 && T < 6) { q.fillStyle = 'rgba(255,240,210,.9)'; q.font = '700 7px sans-serif'; q.textAlign = 'center'; q.fillText('누르고 있으면 판자가 자라요', W / 2, 24); q.fillText('빨간 십자 한가운데에 닿으면 완벽!', W / 2, 33); q.textAlign = 'left'; }
+         });
+       }
+       if (G === 'sneak') {
