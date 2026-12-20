@@ -113,7 +113,7 @@ const BNAME = { damascus: '빛의 배지', jerusalem: '맞잡은 손 배지', ly
 function tierOf(ep) {
   const P = prog(); if (!P.done[ep]) return 0; if (typeof STORY === 'undefined' || !STORY[ep]) return 1;
   const ch = (get('paul-story-' + ep, {}) || {}).ch || {}; let ok = true, tk = 0, tw = 0;
-  for (const x of STORY[ep].seq) { if (!x || typeof x !== 'object') continue; if (x.day) { if ((+ch[x.day.key || 'hearts'] || 0) < x.day.need) ok = false; } if (x.talk && x.talk.key) { tk++; if (ch[x.talk.key]) tw++; } }
+  for (const x of STORY[ep].seq) { if (!x || typeof x !== 'object') continue; if (x.day) { if ((+ch[x.day.key || 'hearts'] || 0) < x.day.need) ok = false; } if (x.talk && x.talk.key && !/^arm_/.test(x.talk.key)) { tk++; if (ch[x.talk.key]) tw++; } }
   return ok && (tk === 0 || tw >= Math.ceil(tk / 2)) ? 2 : 1;
 }
 function badgeEl(ep, tier, cls) { const b = el('div', 'badge ' + (tier === 2 ? 'g' : tier === 1 ? 's' : 'off') + (cls ? ' ' + cls : '')); const im = el('img'); im.src = iconOf(ep); im.alt = ''; b.appendChild(im); return b; }
@@ -128,6 +128,10 @@ function badges() {
   const tx = el('div'); tx.appendChild(el('b', '', `${me.name || '동행자'}`)); tx.appendChild(el('small', '', `${titleNow(P)} · 걸은 장 ${got}/${N}`)); tx.appendChild(el('small', '', `배지 ${got}개 (금 ${gold} · 은 ${got - gold}) · 마음을 연 사람 ${hearts}명`)); if (grades.length) tx.appendChild(el('small', '', `찬미가 리듬 S등급 ${sN}곡`));
   bin.append(av, tx); card.appendChild(bin);
   const cs = $('bCase'); cs.innerHTML = ''; CH.forEach((c, i) => { const d = el('div', 'bs'); d.append(badgeEl(c.ep, tiers[i]), el('span', '', String(i + 1))); d.title = `${i + 1}장 ${c.name} · ${tiers[i] ? BNAME[c.ep] : '아직 받지 못한 배지'}`; cs.appendChild(d); });
+  { const ap = $('bArm'); if (ap && window.PaulArmor) { ap.innerHTML = ''; const gc = (ep) => (get('paul-story-' + ep, {}) || {}).ch || {}; const sts = PaulArmor.LIST.map((x) => PaulArmor.state(x.id, gc)), got = sts.filter(Boolean).length, sh = sts.filter((x) => x === 2).length;
+      const hd = el('div', 'arm-hd'); hd.append(el('b', '', '하느님의 무기'), el('span', '', `${got}/6` + (sh ? ` · 빛나는 조각 ${sh}` : ''))); ap.appendChild(hd);
+      const row = el('div', 'arm-slots'); PaulArmor.LIST.forEach((x, i) => { const d = el('div', 'arm-sl' + (sts[i] === 2 ? ' on' : '')); const im = el('img'); im.src = PaulArmor.icon(x.id, sts[i], 3); im.alt = ''; d.append(im, el('small', '', sts[i] ? x.name : '?')); d.title = `${x.name} · ${x.who}`; row.appendChild(d); }); ap.appendChild(row);
+      ap.appendChild(el('p', 'arm-note', got === 6 ? '여섯 군인에게서 하느님의 무기를 모두 받았어요. (에페 6,13-17)' : '바오로가 만난 군인 여섯 명의 고민에 말씀으로 답하면, 조각을 하나씩 받아요. (에페 6,13-17)')); } }
   const vg = $('vGrid'); vg.innerHTML = ''; const next = CH.findIndex((c) => !P.done[c.ep]);
   CH.forEach((c, i) => { const b = el('button', 'vt' + (tiers[i] ? ' on' : '') + (i === next ? ' now' : '')); b.type = 'button'; const im = el('img', 'v'); im.src = `bg/${VBG[c.ep] || 'road'}.png`; im.alt = ''; b.appendChild(im);
     if (tiers[i]) b.appendChild(badgeEl(c.ep, tiers[i])); else b.appendChild(el('span', 'vq', i === next ? '다음 마을' : '빈 마을'));

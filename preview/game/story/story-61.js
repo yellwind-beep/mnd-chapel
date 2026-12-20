@@ -11,7 +11,7 @@ const M = get(MK, {}); const ME = M.me || { name: '동행자', g: 'm', skin: '#c
 const myName = () => ME.name || '동행자';
 const fill = (s) => s.replace(/\{n\}/g, myName());
 let S = get(SK, null); if (!S || S.v !== C.v) S = { v: C.v, i: 0, sc: 0, ch: {} };
-const GOALS = (() => { const days = [], talks = []; for (const x of (C.seq || [])) { if (!x || typeof x !== 'object') continue; if (x.day) days.push(x.day); if (x.talk && x.talk.key) talks.push(x.talk.key); } return { days, talks, tn: Math.ceil(talks.length / 2) }; })();
+const GOALS = (() => { const days = [], talks = []; for (const x of (C.seq || [])) { if (!x || typeof x !== 'object') continue; if (x.day) days.push(x.day); if (x.talk && x.talk.key && !/^arm_/.test(x.talk.key)) talks.push(x.talk.key); } return { days, talks, tn: Math.ceil(talks.length / 2) }; })();
 const goalUp = () => { const b = document.getElementById('goal'); if (!b || (!GOALS.days.length && !GOALS.talks.length) || Q.get('try')) return; const ch = S.ch || {}; const dOk = GOALS.days.filter((d) => (+ch[d.key || 'hearts'] || 0) >= d.need).length, tw = Math.min(GOALS.tn, GOALS.talks.filter((k) => ch[k]).length);
   const tot = GOALS.days.length + GOALS.tn, got = dOk + tw; b.hidden = false; b.classList.toggle('ok', got >= tot); b.innerHTML = `금 <span class="gx">${'◆'.repeat(got)}${'◇'.repeat(Math.max(0, tot - got))}</span>`;
   b.onclick = () => { const old = document.querySelector('.goaltip'); if (old) { old.remove(); return; } const tip = document.createElement('div'); tip.className = 'goaltip'; tip.innerHTML = (got >= tot ? '<b>금 배지 조건을 모두 채웠어요!</b><br>' : '<b>이 장에서 금 배지를 받으려면</b><br>') + GOALS.days.map((d) => `${(+ch[d.key || 'hearts'] || 0) >= d.need ? '◆' : '◇'} ${d.title}: ${d.goal}`).join('<br>') + (GOALS.tn ? `<br>${tw >= GOALS.tn ? '◆' : '◇'} 말씀 카드 대화 ${GOALS.tn}번 성공 (지금 ${tw}번)` : ''); document.body.appendChild(tip); setTimeout(() => tip.remove(), 5000); }; };
@@ -1254,6 +1254,8 @@ async function runStep(st) {
   if (st.if) { const hit = condOk(st.if); for (const l of (hit ? st.then : st.else) || []) await runStep(l); return; }
   if (st.set) { Object.assign(S.ch, st.set); save(); return; }
   if (st.recall) { await recallStep(st.recall); return; }
+  if (st.armor) { await armorStep(st.armor); return; }
+  if (st.armorAll) { await armorAllStep(); return; }
   if (st.inc) { S.ch[st.inc] = (+S.ch[st.inc] || 0) + 1; save(); return; }
   if (st.day) { await dayStep(st); return; }
   if (st.talk) { await talkStep(st); return; }
@@ -1310,6 +1312,28 @@ async function recallStep(R) {
     got.forEach((it, i) => { const r = el('div', 'rc-it'); r.style.animationDelay = (i * .18) + 's'; r.appendChild(faceImg(it.who, 'day-face')); const tx = el('span', 'day-tx'); tx.append(el('b', '', nameOf(it.who) + (it.where ? ' · ' + it.where : '')), el('small', '', it.text)); r.appendChild(tx); L.appendChild(r); });
     const miss = R.items.length - n; if (miss) { const r = el('div', 'rc-it rc-miss'); r.appendChild(el('span', 'rc-q', '?')); const tx = el('span', 'day-tx'); tx.append(el('b', '', `아직 만나지 못한 얼굴 ${miss}`), el('small', '', '다른 말씀을 건네면 다른 사람의 마음이 열려요. 장을 다시 걸어 보세요.')); r.appendChild(tx); L.appendChild(r); }
     box.appendChild(L); const b = el('button', 'btn', '계속'); b.onclick = () => close(); box.appendChild(b); setTimeout(() => b.focus(), 50); sfx.card(); });
+}
+/* ---------- 하느님의 무기: 군인에게서 받는 조각 (armor.js) ---------- */
+const armCh = (ep) => (ep === ID ? S.ch : ((get('paul-story-' + ep, {}) || {}).ch)) || {};
+async function armorStep(id) {
+  if (!window.PaulArmor) return; const A = PaulArmor.LIST.find((x) => x.id === id); if (!A) return; S.ch['arm_' + id + '_m'] = 1; save();
+  const st = PaulArmor.state(id, armCh), got = PaulArmor.LIST.filter((x) => PaulArmor.state(x.id, armCh)).length;
+  await overlay((box, close) => { box.classList.add('armor'); box.style.textAlign = 'center';
+    box.appendChild(el('div', 'kick', `하느님의 무기 · ${got}/6`)); const im = el('img', 'arm-big' + (st === 2 ? ' on' : '')); im.src = PaulArmor.icon(id, st, 6); im.alt = A.name; box.appendChild(im);
+    box.appendChild(el('h2', '', A.name)); const l = el('p', 'arm-line', A.line); box.appendChild(l); box.appendChild(el('small', 'mut', A.ref));
+    box.appendChild(el('p', 'mut', st === 2 ? `${A.who}의 마음이 열려, 빛나는 조각을 받았어요.` : `${A.who}을(를) 만나 조각을 받았어요. 다시 걸으며 마음을 열면 조각이 빛나요.`));
+    const row = el('div', 'arm-row'); for (const x of PaulArmor.LIST) { const i2 = el('img'); i2.src = PaulArmor.icon(x.id, PaulArmor.state(x.id, armCh), 3); i2.alt = x.name; i2.title = x.name; row.appendChild(i2); } box.appendChild(row);
+    const b = el('button', 'btn', '계속'); b.onclick = () => close(); box.appendChild(b); setTimeout(() => b.focus(), 60); try { sfx.card(); tone(880, .12, 'triangle', .05); tone(1175, .18, 'triangle', .05, .12); } catch (e) {} });
+}
+async function armorAllStep() {
+  if (!window.PaulArmor) return; const sts = PaulArmor.LIST.map((x) => PaulArmor.state(x.id, armCh)), got = sts.filter(Boolean).length, shine = sts.filter((x) => x === 2).length; S.ch.arm_n = got; S.ch.arm_shine = shine; if (got === 6) S.ch.arm_all = 1; save();
+  await overlay((box, close) => { box.classList.add('armor'); box.style.textAlign = 'center';
+    box.appendChild(el('div', 'kick', '하느님의 무기 (에페 6,13-17 참조)'));
+    const grid = el('div', 'arm-grid'); PaulArmor.LIST.forEach((x, i) => { const c = el('div', 'arm-it' + (sts[i] === 2 ? ' on' : '')); c.style.animationDelay = (i * .2) + 's'; const im = el('img'); im.src = PaulArmor.icon(x.id, sts[i], 4); im.alt = ''; c.append(im, el('small', '', sts[i] ? x.name : '?')); grid.appendChild(c); }); box.appendChild(grid);
+    if (got === 6) { box.appendChild(el('h2', '', shine === 6 ? '빛나는 하느님의 무기를 모두 갖추었어요' : '하느님의 무기를 모두 갖추었어요'));
+      box.appendChild(el('p', 'mut', '바오로를 지키던 병사들 사이에, 그가 갇힌 것이 그리스도 때문이라는 사실이 온 친위대에 알려졌다. (필리 1,13 참조) 길 위에서 만난 여섯 군인이 그 소식의 첫 증인이었어요.')); }
+    else box.appendChild(el('p', 'mut', `여섯 조각 가운데 ${got}조각을 모았어요. 다마스쿠스·안티오키아·필리피·카이사리아·폭풍·로마에서 만나는 군인들에게서 조각을 받을 수 있어요.`));
+    const b = el('button', 'btn', '계속'); b.onclick = () => close(); box.appendChild(b); setTimeout(() => b.focus(), 60); try { sfx.card(); } catch (e) {} });
 }
 async function dayStep(st) {
   const D = st.day, key = D.key || 'hearts'; S.ch[key] = S.ch[key] || 0; let left = D.acts; const seen = {};
