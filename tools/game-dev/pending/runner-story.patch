@@ -1,0 +1,105 @@
+--- tools/game-dev/journey/story/story.js	2026-12-21 06:23:58.140006931 +0900
++++ /home/claude/journey/story/story.js	2026-12-21 08:08:03.675421165 +0900
+@@ -770,31 +770,79 @@
+       document.addEventListener('keyup', function ku(e) { if (done) { document.removeEventListener('keyup', ku); return; } KEYS[e.key] = 0; });
+       let up = () => {};
+       if (G === 'dash') {
+-        /* 리스트라: 세 줄 사이를 오가며 황소·화환 행렬·구경꾼을 피해 제단까지 */
+-        const ROWS = [88, 100, 112]; let row = 1, dist = 0, slow = 0, spawn = 1.2; const GOAL = 1500, obs = [];
+-        meF.y = ROWS[row]; const pa = Object.assign({ x: 62, y: ROWS[0], tx: 62, dir: 1 }, PAUL), ba = Object.assign({ x: 70, y: ROWS[2], tx: 70, dir: 1 }, BARN);
+-        up = (d) => { if (over) return; row = Math.max(0, Math.min(2, row + d)); buzz(6); };
+-        mkBtn('▲ 위로', () => up(-1)); mkBtn('▼ 아래로', () => up(1));
+-        let sy = null; cv.addEventListener('pointerdown', (e) => { sy = e.clientY; }); cv.addEventListener('pointerup', (e) => { if (sy == null) return; const d = e.clientY - sy; if (Math.abs(d) > 14) up(d > 0 ? 1 : -1); else { const r = cv.getBoundingClientRect(); up((e.clientY - r.top) / r.height * H < meF.y - 12 ? -1 : 1); } sy = null; });
+-        hud.innerHTML = '<span>줄 바꾸기: ▲·▼ 또는 화면 위아래 누르기</span><span>부딪힘 <b>0</b></span>';
+-        const kinds = ['ox', 'garland', 'man'];
++        /* 리스트라: 쿠키런식 옆으로 달리기 — 누르면 점프(두 번 누르면 이단 점프), 꾹 누르거나 ▼ 로 숙이기.
++           항아리·구경꾼은 뛰어넘고, 황소는 이단 점프, 화환 줄은 숙여서 지나간다. 숨(체력)은 줄어들고 물병으로 채운다. 빛 3개마다 성령의 바람(잠깐 질주·무적). */
++        const GY = 100, PX = 54, GOAL = 2300; let dist = 0, vy = 0, py = GY, air = 0, jumps = 0, slide = 0, holdSlide = false, breath = 1, lights = 0, chain = 0, wind = 0, inv = 0, spawn = 1.4, lastK = '', hurt = 0;
++        const obs = [], items = [], dust = [];
++        meF.x = meF.tx = PX; meF.y = GY; const pa = Object.assign({ x: 22, y: GY, tx: 23, dir: 1 }, PAUL), ba = Object.assign({ x: 34, y: GY, tx: 35, dir: 1 }, BARN);
++        const KINDS = { jar: { w: 9, h: 11, how: 'jump' }, cart: { w: 20, h: 13, how: 'jump' }, man: { w: 10, h: 22, how: 'jump2' }, ox: { w: 24, h: 20, how: 'jump2' }, garland: { w: 26, h: 0, how: 'slide' } };
++        const jump = () => { if (over) return; if (!air) { vy = -205; air = 1; jumps = 1; tone(520, .07, 'square', .03); buzz(5); for (let i = 0; i < 5; i++) dust.push({ x: PX - 4 + i * 2, y: GY, vx: -20 - Math.random() * 30, vy: -10 - Math.random() * 20, l: .35 }); }
++          else if (jumps < 2) { vy = -185; jumps = 2; tone(700, .07, 'square', .03); burst(PX, py - 10, '#f4ecdd', 6); } };
++        up = (d) => { if (d < 0) jump(); else { slide = .55; if (air) vy = Math.max(vy, 160); } };
++        const jb = mkBtn('▲ 점프 (두 번: 이단)', jump); const sb = mkBtn('▼ 숙이기 (누르고 있기)', () => { holdSlide = true; slide = .3; if (air) vy = Math.max(vy, 160); }, () => { holdSlide = false; });
++        let pDown = null; cv.addEventListener('pointerdown', (e) => { pDown = { y: e.clientY, t: performance.now() }; }); cv.addEventListener('pointerup', (e) => { if (!pDown) return; const d = e.clientY - pDown.y; if (d > 18) up(1); else jump(); pDown = null; });
++        hud.innerHTML = '<span>누르면 점프 · ▼ 숙이기</span><span>빛 <b>0</b> · 부딪힘 <b>0</b></span>';
++        const hudUp = () => { hud.innerHTML = `<span>${wind > 0 ? '<b style="color:#bfe6ff">성령의 바람!</b>' : '누르면 점프 · ▼ 숙이기'}</span><span>빛 <b>${lights}</b> · 부딪힘 <b>${miss}</b></span>`; };
++        window.__runner = () => ({ py, air, slide, obs: obs.filter((o) => !o.hit && o.x > PX - 12).map((o) => ({ dx: o.x - PX, how: KINDS[o.k].how })), over });
++        const spawnSet = () => { const pool = T < 10 ? ['jar', 'jar', 'cart', 'garland'] : T < 22 ? ['jar', 'cart', 'man', 'garland', 'ox'] : ['cart', 'man', 'ox', 'garland', 'jar', 'ox'];
++          let k = pool[Math.floor(Math.random() * pool.length)]; if (k === lastK && Math.random() < .6) k = pool[(pool.indexOf(k) + 1) % pool.length]; lastK = k; obs.push({ x: W + 20, k, hit: 0, ph: Math.random() * 6 });
++          // 빛 줄: 장애물 위 아치 또는 땅 위 일렬
++          const arc = KINDS[k].how !== 'slide'; for (let i = 0; i < 5; i++) items.push({ x: W + 20 + (i - 2) * 11, y: arc ? GY - 18 - Math.sin(i / 4 * Math.PI) * (k === 'ox' || k === 'man' ? 40 : 26) : GY - 6, t: 'light' });
++          if (breath < .55 && Math.random() < .5) items.push({ x: W + 70, y: GY - 10, t: 'water' }); if (Math.random() < .12) items.push({ x: W + 95, y: GY - 34, t: 'wind' });
++          spawn = Math.max(.75, 1.45 - T * .02) + Math.random() * .5; };
++        const hit = (o) => { if (inv > 0 || wind > 0) { o.hit = 2; burst(o.x, GY - 10, '#bfe6ff', 10); sfx.ok(); return; } o.hit = 1; miss++; hurt = .6; inv = 1.1; breath = Math.max(0, breath - .18); shk = 1; buzz(40); sfx.no(); chain = 0; pop(['아야!', '비켜 주세요!', '잠깐만요!', '조심!'][miss % 4], 'ms', PX / W * 100, 30); hudUp(); };
+         loop((dt, tt) => {
+-          T += dt; const sp = over ? 0 : (slow > 0 ? 28 : 78 + Math.min(30, T * 1.2)); slow = Math.max(0, slow - dt); dist += sp * dt;
++          T += dt; inv = Math.max(0, inv - dt); hurt = Math.max(0, hurt - dt); const wOn = wind > 0; wind = Math.max(0, wind - dt); if (wOn && wind <= 0) hudUp(); if (!holdSlide) slide = Math.max(0, slide - dt);
++          if (!over) breath = Math.max(0, breath - dt * .022);
++          const tired = breath <= 0, base = 84 + Math.min(34, T * 1.1), sp = over ? 0 : wind > 0 ? base * 1.6 : tired ? base * .55 : base * (hurt > 0 ? .7 : 1); dist += sp * dt;
++          // 물리
++          vy += 620 * dt; py += vy * dt; if (py >= GY) { if (air && vy > 60) for (let i = 0; i < 4; i++) dust.push({ x: PX - 3 + i * 2, y: GY, vx: -30 + Math.random() * 20, vy: -15, l: .3 }); py = GY; vy = 0; air = 0; jumps = 0; }
++          if (!over) { spawn -= dt; if (spawn <= 0 && dist < GOAL - 260) spawnSet(); }
+           q.save(); if (shk > 0) { q.translate((Math.random() - .5) * shk * 3, 0); shk = Math.max(0, shk - dt * 3); }
+-          bgDraw(dist * .6); P('rgba(60,40,20,.25)', 0, 82, W, 30);
+-          if (!over) { spawn -= dt; if (spawn <= 0 && dist < GOAL - 160) { const r1 = Math.floor(Math.random() * 3); obs.push({ x: W + 16, r: r1, k: kinds[Math.floor(Math.random() * 3)], hit: 0 }); if (T > 8 && Math.random() < .35) { const r2 = (r1 + 1 + Math.floor(Math.random() * 2)) % 3; obs.push({ x: W + 30, r: r2, k: kinds[Math.floor(Math.random() * 3)], hit: 0 }); } spawn = Math.max(.55, 1.15 - T * .025) + Math.random() * .35; } }
+-          meF.y += (ROWS[row] - meF.y) * Math.min(1, dt * 14);
+-          const draws = [];
+-          for (const o of obs) { o.x -= sp * dt * 1.15; const oy = ROWS[o.r];
+-            if (!o.hit && !over && Math.abs(o.x - meF.x) < 11 && Math.abs(oy - meF.y) < 6) { o.hit = 1; miss++; slow = .7; shk = 1; buzz(40); sfx.no(); pop(['아야!', '비켜 주세요!', '잠깐만요!'][miss % 3], 'ms', meF.x / W * 100, 30); hud.innerHTML = `<span>줄 바꾸기: ▲·▼ 또는 화면 위아래 누르기</span><span>부딪힘 <b>${miss}</b></span>`; }
+-            draws.push({ y: oy, f: () => { if (o.k === 'ox') { const x = Math.round(o.x); P('#5a3a22', x - 11, oy - 14, 22, 10); P('#6a4a2a', x - 11, oy - 14, 22, 3); P('#5a3a22', x - 15, oy - 16, 6, 7); P('#e8e0cc', x - 16, oy - 18, 2, 3); P('#e8e0cc', x - 11, oy - 18, 2, 3); P('#3a2a1a', x - 9, oy - 4, 2, 4); P('#3a2a1a', x + 7, oy - 4, 2, 4); P('#c94a6a', x - 14, oy - 10, 5, 2); P('#e8c84a', x - 13, oy - 9, 2, 1); }
+-              else fig({ x: o.x, y: oy, tx: o.x, dir: -1, c: o.k === 'garland' ? '#e8e0cc' : '#7a3a2a', hair: '#3a2a1a', beard: o.k === 'garland', ring: o.k === 'garland', pose: o.k === 'garland' ? 'arms' : null }, tt); } }); }
+-          for (let i = obs.length - 1; i >= 0; i--) if (obs[i].x < -20) obs.splice(i, 1);
+-          pa.x = 62 + Math.sin(tt * 2) * 3; ba.x = 76 + Math.cos(tt * 2.3) * 3;
+-          draws.push({ y: pa.y, f: () => fig(pa, tt * 1.6) }, { y: ba.y, f: () => fig(ba, tt * 1.6) }, { y: meF.y + .1, f: () => { meF.tx = meF.x + (over ? 0 : 1); fig(meF, tt * 1.6); } });
+-          if (dist > GOAL - 220) { const ax = W - (dist - (GOAL - 220)) * .8; P('#8a7a6a', ax, 74, 18, 14); P('#b8a88e', ax - 2, 72, 22, 3); P('#f7a24a', ax + 6, 66, 6, 6); P('#fff1b0', ax + 8, 63 + Math.sin(tt * 12), 2, 3); if (!over && ax < 120) { pop('제단 앞에 닿았어요!', 'pf', 50, 22); end(['한 번도 부딪히지 않고 제단 앞에 닿았어요. “여러분, 왜 이런 일을 하십니까?”', '숨이 턱에 닿게 달려 제단 앞에 닿았어요.', '여러 번 부딪혔지만 끝까지 달려 제단 앞에 닿았어요.']); } }
+-          draws.sort((a, b) => a.y - b.y).forEach((d) => d.f());
+-          bar(dist / GOAL); q.restore(); drawParts(dt);
++          bgDraw(dist * .35); P('rgba(30,18,8,.16)', 0, 0, W, H); const sky = q.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, 'rgba(255,200,120,.10)'); sky.addColorStop(1, 'rgba(60,30,10,.15)'); q.fillStyle = sky; q.fillRect(0, 0, W, H);
++          // 뒤쪽 군중 실루엣(시차)
++          for (let i = 0; i < 14; i++) { const x = ((i * 19 - dist * .6) % (W + 40) + W + 40) % (W + 40) - 20, hh = 12 + (i * 7) % 8; P('rgba(40,26,18,.55)', x, GY - 6 - hh, 9, hh); P('rgba(40,26,18,.55)', x + 2, GY - 10 - hh, 5, 5); if ((i + Math.floor(tt * 2)) % 5 === 0) P('rgba(40,26,18,.55)', x + 8, GY - 8 - hh - 4, 2, 6); }
++          // 돌길
++          P('#7a6248', 0, GY, W, H - GY); for (let x = -((dist) % 16); x < W; x += 16) { P('#8e7556', x, GY + 1, 14, 4); P('#6a5238', x + 7, GY + 6, 14, 4); } P('#4a3826', 0, GY, W, 1);
++          if (wind > 0) for (let i = 0; i < 10; i++) { const y = 20 + (i * 13) % 80, x = ((i * 37 - tt * 420) % W + W) % W; P('rgba(191,230,255,.5)', x, y, 16, 1); }
++          // 장애물
++          for (const o of obs) { o.x -= sp * dt; const K = KINDS[o.k], x = Math.round(o.x);
++            if (o.k === 'jar') { P('#3a2414', x - 5, GY - 11, 10, 11); P('#b8683a', x - 4, GY - 10, 8, 9); P('#d8884a', x - 3, GY - 9, 2, 6); P('#8a4a24', x - 3, GY - 12, 6, 2); }
++            else if (o.k === 'cart') { P('#3a2414', x - 10, GY - 13, 20, 9); P('#8a5a32', x - 9, GY - 12, 18, 7); P('#c9a14e', x - 8, GY - 15, 5, 3); P('#e8584a', x - 2, GY - 15, 4, 3); P('#e2b65c', x + 3, GY - 16, 5, 4); for (const wx of [-6, 6]) { P('#2a1a10', x + wx - 3, GY - 6, 6, 6); P('#6a4a2a', x + wx - 2, GY - 5, 4, 4); } }
++            else if (o.k === 'man') fig({ x: o.x, y: GY, tx: o.x - 1, dir: -1, c: ['#7a3a2a', '#3a5a7a', '#6a6a2a'][Math.floor(o.ph) % 3], hair: '#3a2a1a', walk: 1 }, tt);
++            else if (o.k === 'ox') { const bob = Math.round(Math.sin(tt * 10 + o.ph)); P('#2a1a10', x - 13, GY - 19 + bob, 26, 13); P('#5a3a22', x - 12, GY - 18 + bob, 24, 11); P('#6a4a2a', x - 12, GY - 18 + bob, 24, 3); P('#5a3a22', x - 17, GY - 21 + bob, 7, 8); P('#e8e0cc', x - 18, GY - 24 + bob, 2, 4); P('#e8e0cc', x - 12, GY - 24 + bob, 2, 4); P('#e2b65c', x - 16, GY - 14 + bob, 6, 2); for (const lx of [-9, -4, 5, 10]) P('#3a2a1a', x + lx, GY - 7, 2, 7); P('#f4a8b8', x - 6, GY - 20 + bob, 3, 2); P('#f8e080', x - 2, GY - 21 + bob, 3, 2); }
++            else if (o.k === 'garland') { P('#4a3020', x - 14, GY - 40, 2, 40); P('#4a3020', x + 12, GY - 40, 2, 40); for (let i = 0; i < 13; i++) { const gx = x - 12 + i * 2, gy = GY - 30 + Math.round(Math.sin(i / 12 * Math.PI) * 6); P(['#e8584a', '#f8e080', '#f4a8b8', '#7ac86a'][i % 4], gx, gy, 2, 3); } }
++            if (!o.hit && !over) { const ox = Math.abs(o.x - PX) < (K.w / 2 + 3);
++              if (ox) { const top = slide > 0 ? GY - 9 : py - 18; if (K.how === 'slide') { if (slide <= 0 && py > GY - 22) hit(o); } else if (py > GY - K.h - 1) hit(o); }
++              if (!o.hit && o.x < PX - K.w / 2 - 3 && !o.ok) { o.ok = 1; } } }
++          for (let i = obs.length - 1; i >= 0; i--) if (obs[i].x < -30) obs.splice(i, 1);
++          // 수집물
++          for (const it of items) { it.x -= sp * dt; if (it.got) continue; const yy = it.y + (it.t === 'light' ? Math.sin(tt * 6 + it.x * .1) : 0);
++            if (it.t === 'light') { P('rgba(255,226,168,.35)', it.x - 3, yy - 3, 7, 7); P('#ffe2a8', it.x - 2, yy - 2, 5, 5); P('#ffffff', it.x - 1, yy - 1, 2, 2); }
++            else if (it.t === 'water') { P('#2a1a10', it.x - 4, yy - 7, 8, 10); P('#7ab8d8', it.x - 3, yy - 6, 6, 8); P('#d8f0ff', it.x - 2, yy - 5, 2, 4); P('#8a6a3a', it.x - 2, yy - 9, 4, 2); }
++            else { P('rgba(191,230,255,.4)', it.x - 6, yy - 6, 13, 13); P('#bfe6ff', it.x - 4, yy - 1, 9, 2); P('#bfe6ff', it.x - 2, yy - 4, 7, 2); P('#ffffff', it.x, yy + 2, 6, 2); }
++            const ry = slide > 0 ? GY - 6 : py - 10; if (Math.abs(it.x - PX) < 7 && Math.abs(yy - ry) < (slide > 0 ? 8 : 14)) { it.got = 1;
++              if (it.t === 'light') { lights++; chain++; tone(880 + Math.min(8, chain) * 40, .05, 'triangle', .03); burst(it.x, yy, '#ffe2a8', 3); if (lights % 15 === 0) { wind = 3; pop('성령의 바람!', 'pf', 50, 24); tone(660, .1); tone(990, .2, 'triangle', .05, .1); } }
++              else if (it.t === 'water') { breath = Math.min(1, breath + .4); pop('숨 돌리기', 'gd', PX / W * 100, 34); sfx.ok(); }
++              else { wind = 3; pop('성령의 바람!', 'pf', 50, 24); tone(660, .1); tone(990, .2, 'triangle', .05, .1); }
++              hudUp(); } }
++          for (let i = items.length - 1; i >= 0; i--) if (items[i].x < -20 || items[i].got) items.splice(i, 1);
++          // 먼지
++          if (!air && !over && Math.random() < dt * 14) dust.push({ x: PX - 5, y: GY, vx: -30 - Math.random() * 20, vy: -8 - Math.random() * 10, l: .3 });
++          for (const d of dust) { d.l -= dt; d.x += d.vx * dt; d.y += d.vy * dt; if (d.l > 0) P(`rgba(200,170,130,${d.l * 2})`, d.x, d.y, 2, 2); } for (let i = dust.length - 1; i >= 0; i--) if (dust[i].l <= 0) dust.splice(i, 1);
++          // 바오로·바르나바가 뒤따라 달린다
++          pa.y = GY; ba.y = GY; pa.x = 18 + Math.sin(tt * 3) * 2; ba.x = 32 + Math.cos(tt * 2.6) * 2; pa.tx = pa.x + 1; ba.tx = ba.x + 1; fig(pa, tt * 2); fig(ba, tt * 2);
++          // 주인공
++          meF.y = slide > 0 ? GY : py; meF.pose = slide > 0 ? 'kneel' : null; meF.tx = meF.x + (over ? 0 : 1); meF.walk = !air && !over;
++          if (!(inv > 0 && Math.floor(tt * 16) % 2) || wind > 0) { if (wind > 0) { q.save(); for (const [dx, al] of [[-14, .18], [-7, .32]]) { q.globalAlpha = al; q.translate(dx, 0); fig(meF, tt * 2); q.translate(-dx, 0); } q.restore(); const g6 = q.createRadialGradient(PX, meF.y - 12, 2, PX, meF.y - 12, 20); g6.addColorStop(0, 'rgba(191,230,255,.35)'); g6.addColorStop(1, 'rgba(191,230,255,0)'); q.fillStyle = g6; q.fillRect(PX - 20, meF.y - 32, 40, 40); } fig(meF, tt * 2); }
++          // 끝: 성문 앞 제단
++          if (dist > GOAL - 240) { const ax = W - (dist - (GOAL - 240)) * .9; P('#5a4a3a', ax - 1, GY - 15, 20, 15); P('#8a7a6a', ax, GY - 14, 18, 14); P('#b8a88e', ax - 2, GY - 16, 22, 3); P('#f7a24a', ax + 6, GY - 22, 6, 6); P('#fff1b0', ax + 8, GY - 25 + Math.sin(tt * 12), 2, 3);
++            if (!over && ax < PX + 16) { pop('제단 앞에 닿았어요!', 'pf', 50, 22); end(['한 번도 부딪히지 않고 제단 앞에 닿았어요! 칼이 들리기 직전이에요.', '몇 번 부딪혔지만 제단 앞에 닿았어요.', '여러 번 부딪혔지만 끝내 제단 앞에 닿았어요.']); } }
++          // 위쪽: 숨 막대 + 진행
++          P('rgba(10,20,30,.7)', 8, 5, 70, 6); P(breath < .25 ? '#e48a6a' : '#7ab8d8', 9, 6, 68 * breath, 4); q.fillStyle = '#e8f4ff'; q.font = '700 6px sans-serif'; q.fillText('숨', 80, 10.5);
++          P('rgba(10,20,30,.7)', 96, 6, W - 104, 4); P('#e2b65c', 97, 7, (W - 106) * Math.min(1, dist / GOAL), 2); P('#f7a24a', W - 10, 5, 3, 6);
++          if (tired && !over && Math.floor(tt * 3) % 2) { q.fillStyle = '#ffe2a8'; q.font = '700 8px sans-serif'; q.textAlign = 'center'; q.fillText('숨이 차요… 물병을 찾으세요', W / 2, 30); q.textAlign = 'left'; }
++          q.restore(); drawParts(dt);
+         });
+       }
+       if (G === 'carry') {
