@@ -13,15 +13,17 @@ const fill = (s) => s.replace(/\{n\}/g, myName());
 let S = get(SK, null); if (!S || S.v !== C.v) S = { v: C.v, i: 0, sc: 0, ch: {} };
 const GOALS = (() => { const days = [], talks = []; for (const x of (C.seq || [])) { if (!x || typeof x !== 'object') continue; if (x.day) days.push(x.day); if (x.talk && x.talk.key && !/^arm_/.test(x.talk.key)) talks.push(x.talk.key); } return { days, talks, tn: Math.ceil(talks.length / 2) }; })();
 const goalUp = () => { const b = document.getElementById('goal'); if (!b || (!GOALS.days.length && !GOALS.talks.length) || Q.get('try')) return; const ch = S.ch || {}; const dOk = GOALS.days.filter((d) => (+ch[d.key || 'hearts'] || 0) >= d.need).length, tw = Math.min(GOALS.tn, GOALS.talks.filter((k) => ch[k]).length);
-  const tot = GOALS.days.length + GOALS.tn, got = dOk + tw; b.hidden = false; b.classList.toggle('ok', got >= tot); b.innerHTML = `금 <span class="gx">${'◆'.repeat(got)}${'◇'.repeat(Math.max(0, tot - got))}</span>`;
+  const tot = GOALS.days.length + GOALS.tn, got = dOk + tw; b.hidden = false; b.classList.toggle('ok', got >= tot); b.innerHTML = `금 <span class="gx">${'◆'.repeat(got)}${'◇'.repeat(Math.max(0, tot - got))}</span>`; if (typeof fitCite === 'function') fitCite();
   b.onclick = () => { const old = document.querySelector('.goaltip'); if (old) { old.remove(); return; } const tip = document.createElement('div'); tip.className = 'goaltip'; tip.innerHTML = (got >= tot ? '<b>금 배지 조건을 모두 채웠어요!</b><br>' : '<b>이 장에서 금 배지를 받으려면</b><br>') + GOALS.days.map((d) => `${(+ch[d.key || 'hearts'] || 0) >= d.need ? '◆' : '◇'} ${d.title}: ${d.goal}`).join('<br>') + (GOALS.tn ? `<br>${tw >= GOALS.tn ? '◆' : '◇'} 말씀 카드 대화 ${GOALS.tn}번 성공 (지금 ${tw}번)` : ''); document.body.appendChild(tip); setTimeout(() => tip.remove(), 5000); }; };
 const save = () => { put(SK, S); goalUp(); };
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-$('ttl').textContent = C.title; $('cite').textContent = ' · ' + C.cite;
+$('ttl').textContent = C.title;
+function fitCite() { const c = $('cite'); if (!c) return; const f = C.cite || '', a = f.split(';')[0].trim(), m = a.match(/^(.*?)(\d+)[,:][\d.]+[-–](\d+)[,:]/) || a.match(/^(.*?)(\d+)[,:]/); const opts = [f, a, m ? m[1] + m[2] + (m[3] ? '-' + m[3] : '') + '장' : a, '']; c.title = f; for (const o of opts) { c.textContent = o ? ' · ' + o : ''; if (c.scrollWidth <= c.clientWidth + 1) break; } }
+fitCite(); addEventListener('resize', fitCite); if (document.fonts) document.fonts.ready.then(fitCite);
 const WQ = (Q.get('w') || '').split('|'); const WORRY = WQ.length === 2 ? { who: WQ[0], sum: WQ[1] } : null;
 if (WORRY) { const w = $('worry'); w.hidden = false; w.textContent = `${WORRY.who}의 고민 · ${WORRY.sum}`; }
-if (EMBED) { const x = $('exit'); x.hidden = false; x.onclick = () => parent.postMessage({ paul: 'home', ep: ID }, '*'); }
+if (EMBED) { const x = $('exit'); x.hidden = false; fitCite(); x.onclick = () => parent.postMessage({ paul: 'home', ep: ID }, '*'); }
 
 /* ---------- 소리 ---------- */
 let AC = null; const ac = () => { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } return AC; };

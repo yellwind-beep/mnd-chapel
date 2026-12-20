@@ -7,7 +7,7 @@ const vis=e=>{const r=e.getBoundingClientRect();const cs=getComputedStyle(e);ret
 const key=e=>(e.id?'#'+e.id:'')+(e.className&&typeof e.className=='string'?'.'+e.className.trim().split(/\s+/).join('.'):'')+'<'+e.tagName.toLowerCase();
 for(const e of document.querySelectorAll('body *')){ if(!vis(e))continue; const own=[...e.childNodes].filter(n=>n.nodeType==3&&n.textContent.trim()).map(n=>n.textContent.trim()).join(' ');
  const cs=getComputedStyle(e); const fs=parseFloat(cs.fontSize);
- if(own&&fs<13) R.push(['small',key(e),fs,own.slice(0,24)]);
+ if(own&&fs>0&&fs<13) R.push(['small',key(e),fs,own.slice(0,24)]);
  if(own&&(cs.overflow=='hidden'||cs.textOverflow=='ellipsis')&&(e.scrollWidth>e.clientWidth+2||e.scrollHeight>e.clientHeight+3)) R.push(['clip',key(e),fs,own.slice(0,24)]);
  const tap=e.tagName=='BUTTON'||e.tagName=='A'||e.getAttribute('onclick')||e.getAttribute('role')=='button';
  if(tap&&!e.disabled){const r=e.getBoundingClientRect(); const a=getComputedStyle(e,'::after'); let ew=r.width,eh=r.height; if(a.content!='none'&&a.position=='absolute'){eh-=2*Math.min(0,parseFloat(a.top)||0); ew-=2*Math.min(0,parseFloat(a.left)||0)} if(eh<36||ew<36) R.push(['tap',key(e),Math.round(ew)+'x'+Math.round(eh),(e.innerText||e.getAttribute('aria-label')||'').trim().slice(0,16)]);}
