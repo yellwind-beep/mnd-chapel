@@ -1043,31 +1043,64 @@ function play(p) {
         });
       }
       if (G === 'lamps') {
-        /* 트로아스: 켜지는 등불 순서를 기억해 다시 켠다 (사도 20,8) */
-        const LX = [36, 66, 96, 126, 156], LY = 52, ROUNDS = [3, 4, 5, 6]; let ri = 0, seq = [], show = 0, showT = 0, inp = [], phase = 'wait', waitT = 1, glow = [0, 0, 0, 0, 0]; const NOTES = [523, 587, 659, 784, 880];
-        const pa = Object.assign({ x: 96, y: 104, tx: 96, dir: 1, pose: 'arms' }, PAUL), eu = { x: 176, y: 100, tx: 176, dir: -1, c: '#6a7a8a', hair: '#2a1a10', ai: 'eutych', pose: 'kneel' }; meF.x = meF.tx = 24; meF.y = 106;
-        const newRound = () => { seq = []; for (let i = 0; i < ROUNDS[ri]; i++) { let n; do { n = Math.floor(Math.random() * 5); } while (i && n === seq[i - 1]); seq.push(n); } phase = 'show'; show = 0; showT = .5; inp = []; hud.innerHTML = `<span>켜지는 순서를 잘 보세요</span><span>등불 <b>${ri}</b>/${ROUNDS.length}</span>`; };
-        window.__lamps = () => ({ phase, seq: seq.slice(), at: inp.length });
-        const tapL = (i) => { if (over || phase !== 'input') return; glow[i] = 1; tone(NOTES[i], .18); if (seq[inp.length] === i) { inp.push(i); if (inp.length === seq.length) { ri++; sfx.ok(); burst(LX[i], LY, '#ffe2a8', 10); if (ri >= ROUNDS.length) { phase = 'done'; pop('방이 환해졌어요!', 'pf', 50, 22); end(['한 번도 틀리지 않고 모든 등불을 켰어요. 바오로의 이야기가 밤새 이어져요.', '몇 번 헷갈렸지만 위층 방이 환해졌어요.', '자꾸 헷갈렸지만 끝내 모든 등불을 켰어요.']); } else { phase = 'wait'; waitT = .9; } } }
-          else { miss++; sfx.no(); buzz(40); shk = .6; pop('다시 볼게요', 'ms', 50, 30); phase = 'wait'; waitT = 1; seq = seq.slice(); ri = ri; const keep = seq; setTimeout(() => { if (!over) { phase = 'show'; show = 0; showT = .5; inp = []; seq = keep; } }, 900); waitT = 99; } };
-        window.__lampTap = tapL;
-        cv.addEventListener('pointerdown', (e) => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W; let b = 0, bd = 999; LX.forEach((lx, i) => { if (Math.abs(lx - x) < bd) { bd = Math.abs(lx - x); b = i; } }); if (bd < 16) tapL(b); });
-        document.addEventListener('keydown', function lk(e) { if (done) { document.removeEventListener('keydown', lk); return; } const n = '12345'.indexOf(e.key); if (n >= 0) tapL(n); });
+        /* 트로아스: 무한의 계단식 '등불이 켜지는 탑' — 3층 위층 방(사도 20,8-9)까지 어둠 속 계단을 오른다.
+           오르기: 보는 방향으로 한 칸 · 방향 바꾸기: 반대로 꺾어 한 칸. 밟은 계단 옆 벽 등잔에 불이 붙어 지나온 길이 빛난다. */
+        const NS = 66, FL = [22, 44], STW = 12, STH = 8; const dirs = [1]; { let d = 1, run = 0; for (let i = 1; i < NS; i++) { if (FL.includes(i) || FL.includes(i - 1)) { dirs.push(d); continue; } run++; if (run >= 2 + Math.floor(Math.random() * 4)) { d = -d; run = 0; } dirs.push(d); } }
+        const SXw = [0], SYw = [0]; for (let i = 1; i < NS; i++) { SXw.push(SXw[i - 1] + dirs[i] * STW); SYw.push(SYw[i - 1] - STH); }
+        const oil = new Set(); for (let i = 6; i < NS - 3; i += 7 + Math.floor(Math.random() * 4)) oil.add(i);
+        let k = 0, face = 1, tm = 1, lit = new Set([0]), camX = 0, camY = 0, rad = 40, gust = 0, gustT = 7, combo = 0, lastT = 0, fall = 0, bob = 0, outT = 0; const hopA = { t: 1, fx: 0, fy: 0 };
+        meF.x = meF.tx = W / 2; meF.y = H * .7;
+        const climb = (turn) => { if (over || k >= NS - 1) return; if (turn) face = -face; const nd = dirs[k + 1];
+          if (nd !== face) { miss++; fall = .5; combo = 0; shk = .8; buzz(40); sfx.no(); tm = Math.max(.05, tm - .08); pop(turn ? '반대쪽이에요!' : '헛디뎠어요!', 'ms', 50, 30); if (turn) face = -face; return; }
+          hopA.fx = SXw[k]; hopA.fy = SYw[k]; hopA.t = 0; k++; lit.add(k); tm = Math.min(1, tm + .045); const now = T; combo = now - lastT < .45 ? combo + 1 : 1; lastT = now;
+          tone(392 * Math.pow(2, (k % 12) / 12), .05, 'triangle', .035); if (combo > 0 && combo % 10 === 0) { pop(`열심 ×${combo}`, 'gd', 50, 30); rad = Math.min(56, rad + 6); }
+          if (oil.has(k)) { oil.delete(k); rad = Math.min(58, rad + 14); tm = Math.min(1, tm + .15); pop('기름 한 방울', 'gd', 50, 34); tone(880, .1, 'triangle', .05); }
+          if (FL.includes(k)) { pop(`${FL.indexOf(k) + 2}층`, 'pf', 50, 22); tone(660, .12); tone(990, .16, 'triangle', .05, .1); }
+          if (k >= NS - 1) { pop('3층 위층 방!', 'pf', 50, 22); tone(523, .1); tone(784, .14, 'triangle', .05, .1); tone(1047, .3, 'triangle', .05, .22); outT = 1.6; } };
+        mkBtn('◀ 방향 바꾸기', () => climb(true)); mkBtn('오르기 ▶', () => climb(false));
+        cv.addEventListener('pointerdown', (e) => { const r = cv.getBoundingClientRect(); climb((e.clientX - r.left) / r.width < .5); });
+        document.addEventListener('keydown', function kd(e) { if (done) { document.removeEventListener('keydown', kd); return; } if (e.repeat) return; if (['ArrowLeft', 'a', 'z'].includes(e.key)) { e.preventDefault(); climb(true); } else if (['ArrowRight', 'd', 'x', ' '].includes(e.key)) { e.preventDefault(); climb(false); } });
+        window.__lamps = () => ({ phase: k >= NS - 1 ? 'done' : 'input', need: dirs[k + 1] === face ? 'climb' : 'turn', k }); window.__lampTap = (t) => climb(t === 'turn');
+        const hudUp = () => { hud.innerHTML = `<span>${k >= FL[1] ? 3 : k >= FL[0] ? 2 : 1}층 · 계단 <b>${k}</b>/${NS - 1}</span><span>헛디딤 <b>${miss}</b></span>`; };
         loop((dt, tt) => {
-          T += dt;
-          if (phase === 'wait') { waitT -= dt; if (waitT <= 0) newRound(); }
-          if (phase === 'show') { showT -= dt; if (showT <= 0) { if (show < seq.length) { const i = seq[show]; glow[i] = 1; tone(NOTES[i], .22); show++; showT = Math.max(.42, .7 - ri * .07); } else { phase = 'input'; hud.innerHTML = `<span>같은 순서로 등불을 누르세요</span><span>등불 <b>${ri}</b>/${ROUNDS.length}</span>`; } } }
-          for (let i = 0; i < 5; i++) glow[i] = Math.max(0, glow[i] - dt * 2.2);
+          T += dt; hopA.t = Math.min(1, hopA.t + dt * 9); fall = Math.max(0, fall - dt);
+          if (!over && k < NS - 1) { tm -= dt * (.035 + Math.min(.05, k * .0009)); if (tm <= 0) { miss++; tm = .4; shk = .6; pop('숨이 차요… 잠깐 쉬어요', 'ms', 50, 30); } gustT -= dt; if (gustT <= 0) { gust = 2.2; gustT = 6 + Math.random() * 5; pop('창문 바람!', 'ms', 50, 18); } }
+          gust = Math.max(0, gust - dt); const R0 = gust > 0 ? Math.max(18, rad * .5) : rad; rad = Math.max(32, rad - dt * .6);
+          const e2 = 1 - Math.pow(1 - hopA.t, 2), px = hopA.t < 1 ? hopA.fx + (SXw[k] - hopA.fx) * e2 : SXw[k], py = (hopA.t < 1 ? hopA.fy + (SYw[k] - hopA.fy) * e2 : SYw[k]) - Math.sin(hopA.t * Math.PI) * 4;
+          camX += (px - camX) * Math.min(1, dt * 8); camY += (py - camY) * Math.min(1, dt * 8);
+          const toS = (wx, wy) => [W / 2 + (wx - camX), H * .66 + (wy - camY)];
           q.save(); if (shk > 0) { q.translate((Math.random() - .5) * shk * 3, 0); shk = Math.max(0, shk - dt * 3); }
-          const lit = ri / ROUNDS.length;
-          P('#141018', 0, 0, W, H); P('#2a2026', 0, 70, W, 42); for (let x = 0; x < W; x += 16) P('#1e161a', x, 70, 1, 42);
-          P('#0a0a18', 168, 22, 20, 30); P('#3a2a2a', 166, 20, 24, 2); P('#3a2a2a', 166, 52, 24, 3); for (let i = 0; i < 6; i++) P('#e8e8ff', 170 + (i * 7) % 16, 25 + (i * 11) % 24, 1, 1);
-          const gr = q.createRadialGradient(W / 2, 60, 4, W / 2, 60, 30 + lit * 120); gr.addColorStop(0, `rgba(255,210,130,${.12 + lit * .4})`); gr.addColorStop(1, 'rgba(255,210,130,0)'); q.fillStyle = gr; q.fillRect(0, 0, W, H);
-          P('#5a3a22', 20, LY + 6, 152, 3);
-          for (let i = 0; i < 5; i++) { const x = LX[i], gl = glow[i]; P('#a8702a', x - 5, LY, 11, 4); P('#7a4a1a', x - 3, LY + 4, 7, 2); const fl = gl > .05 || phase === 'done'; if (fl) { q.fillStyle = `rgba(255,220,140,${.25 + gl * .5})`; q.beginPath(); q.arc(x, LY - 4, 7 + gl * 6, 0, 7); q.fill(); P('#ffe2a8', x - 1, LY - 7 + Math.round(Math.sin(tt * 9 + i)), 3, 5); P('#ffffff', x, LY - 5, 1, 2); } else P('#3a2a1a', x, LY - 2, 1, 2);
-            if (phase === 'input') P('rgba(255,226,168,.35)', x - 6, LY + 12, 13, 1); }
-          eu.rot = Math.sin(tt * 1.2) * .08; fig(eu, 0); fig(meF, 0); fig(pa, 0);
-          bar(lit); q.restore(); drawParts(dt);
+          // 밤하늘과 돌벽
+          const prog = k / (NS - 1), sg = q.createLinearGradient(0, 0, 0, H); sg.addColorStop(0, '#05060f'); sg.addColorStop(1, `rgb(${18 + prog * 20},${14 + prog * 12},${24 + prog * 10})`); q.fillStyle = sg; q.fillRect(0, 0, W, H);
+          for (let i = 0; i < 30; i++) { const sx = (i * 53) % W, sy = ((i * 37 - camY * .1) % H + H) % H; P(`rgba(255,250,230,${.3 + .3 * Math.sin(tt + i)})`, sx, sy, 1, 1); }
+          for (let r = -2; r < 9; r++) { const by = ((r * 18 - camY * .5) % 162 + 162) % 162 - 30; for (let c = -1; c < 10; c++) P('rgba(40,30,26,.5)', c * 24 + (r % 2) * 12 - ((camX * .5) % 24), by, 22, 16); }
+          // 계단 (빛 반경 안만 보임, 밟은 계단은 벽 등잔이 켜져 빛남)
+          const [plx, ply] = toS(px, py - 8);
+          for (let i = Math.max(0, k - 14); i < Math.min(NS, k + 9); i++) { const [sx, sy] = toS(SXw[i], SYw[i]), d = Math.hypot(sx - plx, sy - ply), on = lit.has(i), vis = on ? 1 : Math.max(0, 1 - d / R0);
+            if (vis <= .02) continue; q.globalAlpha = vis; P('#1a120c', sx - STW / 2 - 1, sy, STW + 2, 5); P(on ? '#8a6a46' : '#5a4a3a', sx - STW / 2, sy, STW, 2); P(on ? '#5a4430' : '#3a2e24', sx - STW / 2, sy + 2, STW, 3);
+            if (FL.includes(i) || i === NS - 1) { P('#3a2a1e', sx - 22, sy, 44, 4); P('#8a6a46', sx - 22, sy, 44, 1); }
+            if (oil.has(i)) { P('#2a1a10', sx - 2, sy - 6, 5, 6); P('#e2b65c', sx - 1, sy - 5, 3, 4); P('#fff0b0', sx, sy - 7 + Math.sin(tt * 5), 1, 1); }
+            q.globalAlpha = 1;
+            if (on) { const lx = sx + (dirs[i] > 0 ? -STW / 2 - 3 : STW / 2 + 2), ly = sy - 9; const lg = q.createRadialGradient(lx, ly, 0, lx, ly, 9); lg.addColorStop(0, `rgba(255,210,120,${.55 + .15 * Math.sin(tt * 9 + i)})`); lg.addColorStop(1, 'rgba(255,180,80,0)'); q.fillStyle = lg; q.fillRect(lx - 9, ly - 9, 18, 18); P('#7a5a3a', lx - 1, ly + 2, 3, 2); P('#ffe2a8', lx, ly - 1 + Math.round(Math.sin(tt * 11 + i)), 1, 2); } }
+          // 지나온 길 금빛 줄
+          q.strokeStyle = 'rgba(255,214,140,.35)'; q.lineWidth = 1; q.beginPath(); for (let i = Math.max(0, k - 14); i <= k; i++) { const [sx, sy] = toS(SXw[i], SYw[i]); if (i === Math.max(0, k - 14)) q.moveTo(sx, sy - 1); else q.lineTo(sx, sy - 1); } q.stroke();
+          // 계단참의 사람들 (실루엣)
+          for (const f of FL) { if (Math.abs(f - k) > 10) continue; const [sx, sy] = toS(SXw[f], SYw[f]); for (const ox of [-16, 12]) { P('rgba(20,14,10,.9)', sx + ox, sy - 9, 6, 9); P('rgba(20,14,10,.9)', sx + ox + 1, sy - 13, 4, 4); } }
+          // 손에 든 등잔 빛
+          const pg = q.createRadialGradient(plx, ply, 2, plx, ply, R0); pg.addColorStop(0, 'rgba(255,214,140,.32)'); pg.addColorStop(1, 'rgba(255,214,140,0)'); q.fillStyle = pg; q.fillRect(plx - R0, ply - R0, R0 * 2, R0 * 2);
+          // 주인공
+          const [mx, my] = toS(px, py); meF.x = mx; meF.y = my; meF.tx = mx + face; meF.dir = face; meF.sc = 1.25; meF.walk = hopA.t < 1; meF.rot = fall > 0 ? Math.sin(tt * 30) * .2 : 0; fig(meF, tt * 2);
+          P('#2a1a10', mx + face * 4 - 1, my - 16, 4, 4); P('#ffe2a8', mx + face * 4, my - 18 + Math.round(Math.sin(tt * 12)), 2, 2);
+          // 꼭대기: 위층 방
+          if (k > NS - 10) { const [tx, ty] = toS(SXw[NS - 1], SYw[NS - 1]); P('#1a120c', tx - 30, ty - 34, 60, 34); P('#2a1e16', tx - 28, ty - 32, 56, 30); const done2 = k >= NS - 1, a2 = done2 ? Math.min(1, (1.6 - outT) * 1.2) : .15; for (let j = 0; j < 7; j++) { const lx2 = tx - 24 + j * 8, ly2 = ty - 26 + (j % 2) * 4; const lg = q.createRadialGradient(lx2, ly2, 0, lx2, ly2, 8); lg.addColorStop(0, `rgba(255,214,130,${a2})`); lg.addColorStop(1, 'rgba(255,214,130,0)'); q.fillStyle = lg; q.fillRect(lx2 - 8, ly2 - 8, 16, 16); P(`rgba(255,240,190,${a2})`, lx2, ly2, 1, 2); }
+            P('#0b0710', tx + 20, ty - 22, 7, 9); P('rgba(20,14,10,.95)', tx + 21, ty - 20, 4, 6); }
+          if (gust > 0) for (let i = 0; i < 8; i++) { const y = 10 + (i * 13) % 90, x = ((i * 47 + tt * 300) % (W + 30)) - 15; P('rgba(200,220,255,.35)', W - x, y, 14, 1); }
+          q.restore();
+          // 시간 막대
+          P('rgba(10,20,30,.75)', 8, 5, W - 16, 5); P(tm < .25 ? '#e48a6a' : '#ffd27a', 9, 6, (W - 18) * Math.max(0, tm), 3);
+          if (k === 0 && T < 5) { q.fillStyle = 'rgba(255,240,210,.92)'; q.font = '700 6.5px sans-serif'; q.textAlign = 'center'; q.fillText('오른쪽: 오르기 · 왼쪽: 방향 바꾸기', W / 2, 20); q.textAlign = 'left'; }
+          drawParts(dt); hudUp();
+          if (outT > 0 && !over) { outT -= dt; if (outT <= 0) end(['한 번도 헛디디지 않고 위층 방에 닿았어요. 등불이 많이 켜져 있었다 (사도 20,8).', '몇 번 헛디뎠지만 위층 방에 닿았어요. 방 안 가득 등불이 켜져요.', '여러 번 헛디뎠지만 끝내 위층 방에 닿았어요. 등불이 하나둘 켜져요.']); }
         });
       }
     }
