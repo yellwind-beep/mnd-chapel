@@ -1,0 +1,48 @@
+--- tools/game-dev/journey/shell.js	2026-12-21 08:04:33.068553318 +0900
++++ /home/claude/journey/shell.js	2026-12-21 16:14:47.108786133 +0900
+@@ -157,25 +157,36 @@
+ }
+ 
+ /* ---------- 미니게임 모음 (?mini=1): 리듬 말고 모든 놀이를 바로 해 보기 ---------- */
+-const MNAME = { sort: '말씀 잇기', dash: '군중 헤치고 달리기', carry: '바오로 부축하기', sneak: '경비병 피해 모이기', leak: '새는 곳 막기', lamps: '위층 방의 등불' };
++const MNAME = { sort: '말씀 잇기', dash: '점프·숙이기 달리기', carry: '판자 다리 놓기', sneak: '한 칸씩 보드판', leak: '새는 곳 막기', lamps: '좌우 계단 오르기' };
++const MINFO = { dash: { tag: ['가로 화면'], t: '약 40초' }, carry: { tag: ['가로 화면'], t: '약 1분' }, sneak: { tag: ['가로 화면'], t: '약 3분' }, lamps: { tag: ['큰 화면'], t: '약 1분' }, leak: { tag: [], t: '약 1분' }, sort: { tag: [], t: '약 1분' } };
++const MTHUMB = { dash: 'city_hd' };
+ function miniAlbum() {
+-  show('album'); if (window.PaulSFX) PaulSFX.play('page', .4);
+-  $('alT').textContent = '바오로의 길 · 미니게임 모음'; $('alSub').textContent = '이야기 속 놀이를 바로 해 볼 수 있어요. 말씀 잇기는 장마다 말씀이 달라요. 찬미가 리듬 게임은 따로 있어요.';
++  show('album'); if (window.PaulSFX) PaulSFX.play('page', .4); if ($('alK')) $('alK').textContent = '바로 하는 놀이';
++  $('alT').textContent = '바오로의 길 · 미니게임 모음'; $('alSub').textContent = '이야기 속 놀이를 바로 해 볼 수 있어요. 별은 지금까지 받은 가장 좋은 점수예요. 찬미가 리듬 게임은 따로 있어요.';
+   $('alBack').textContent = '바오로의 길 이야기로 들어가기'; $('alBack').onclick = () => { location.href = location.pathname; };
+-  const L = $('alList'); L.innerHTML = ''; let k = 0;
++  const L = $('alList'); L.innerHTML = '';
+   if (typeof STORY === 'undefined') return;
++  let SS = {}; try { SS = JSON.parse(localStorage.getItem('paul-stars') || '{}'); } catch (e) {}
++  const all = [];
+   CH.forEach((c, i) => { const seq = (STORY[c.ep] && STORY[c.ep].seq) || []; const cnt = {};
+-    seq.forEach((x) => { if (!x || !x.play || x.play === 'rhythm') return; const idx = cnt[x.play] = (cnt[x.play] === undefined ? 0 : cnt[x.play] + 1); k++;
+-      const b = el('button', 'al'); b.type = 'button'; const im = el('img'); im.src = `bg/${x.bg && /^[a-z0-9]+$/.test(x.bg) ? x.bg : (VBG[c.ep] || 'road')}.png`; im.onerror = () => { im.src = `bg/${VBG[c.ep] || 'road'}.png`; }; im.alt = ''; b.appendChild(im);
+-      const tx = el('span', 'tx'); tx.appendChild(el('b', '', `${k}. ${x.title || MNAME[x.play] || '미니게임'}${x.play === 'sort' && (x.title || '') === '말씀 잇기' ? ' · ' + c.name : ''}`)); tx.appendChild(el('small', '', `${MNAME[x.play] || x.play} · ${i + 1}장 ${c.name}${x.cite ? ' · ' + x.cite : ''}`)); b.appendChild(tx);
++    seq.forEach((x) => { if (!x || !x.play || x.play === 'rhythm') return; const idx = cnt[x.play] = (cnt[x.play] === undefined ? 0 : cnt[x.play] + 1); all.push({ c, i, x, idx }); }); });
++  const groups = [['몸으로 하는 놀이', '달리고, 다리를 놓고, 몰래 걷고, 계단을 올라요.', all.filter((g) => g.x.play !== 'sort')], ['말씀 잇기', '장마다 그날 들은 말씀을 이어 맞춰요.', all.filter((g) => g.x.play === 'sort')]];
++  for (const [ht, hs, list] of groups) { if (!list.length) continue;
++    const h = el('div', 'alh'); h.appendChild(el('b', '', ht)); h.appendChild(el('small', '', hs)); L.appendChild(h);
++    list.forEach(({ c, i, x, idx }, n) => {
++      const b = el('button', 'al'); b.type = 'button'; const im = el('img'); const tb = MTHUMB[x.play] || (x.bg && /^[a-z0-9]+$/.test(x.bg) ? x.bg : (VBG[c.ep] || 'road')); im.src = `bg/${tb}.png`; im.onerror = () => { im.src = `bg/${VBG[c.ep] || 'road'}.png`; }; im.alt = ''; b.appendChild(im);
++      const tx = el('span', 'tx'); const nm = x.play === 'sort' && (x.title || '') === '말씀 잇기' ? c.name : (x.title || MNAME[x.play] || '미니게임');
++      tx.appendChild(el('b', '', `${n + 1}. ${nm}`)); tx.appendChild(el('small', '', `${i + 1}장 ${c.name}${x.cite ? ' · ' + x.cite : ''}`));
++      const inf = MINFO[x.play] || { tag: [] }; const gs = el('span', 'gs'); if (x.play !== 'sort') gs.appendChild(el('span', 'st', MNAME[x.play] || x.play)); for (const t of inf.tag) gs.appendChild(el('span', '', t)); if (inf.t) gs.appendChild(el('span', '', inf.t)); tx.appendChild(gs);
++      const sv = (SS[c.ep] || {})[x.play] || 0; const sr = el('span', 'stars' + (sv ? '' : ' none'), sv ? '★'.repeat(sv) + '☆'.repeat(3 - sv) : '☆☆☆'); b.appendChild(tx); b.appendChild(sr);
+       b.onclick = () => { const f = $('frame'); document.querySelectorAll('.scr').forEach((s2) => s2.classList.remove('on')); cancelAnimationFrame(loop); f.style.display = 'block'; f.src = `story/index.html?id=${c.ep}&embed=1&try=${x.play}&k=${idx}`; f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} }; };
+-      L.appendChild(b); }); });
++      L.appendChild(b); }); }
+ }
+ /* ---------- 찬미가 앨범: 장을 마치면 열리는 리듬 노래 다시 부르기 ---------- */
+ const RHY_ONLY = /[?&]rhythm=1/.test(location.search), MINI_ONLY = /[?&]mini=1/.test(location.search);
+ const ALBUM = [['damascus', 'road', '다마스쿠스 가는 길', 'road'], ['lystra', 'surround', '둘러서서 기도하기', 'road'], ['antioch', 'joy', '등잔 아래 기쁨의 노래', 'room'], ['philippi', 'hymn', '자정의 찬미가', 'prison'], ['corinth', 'work', '천막 짓는 노래', 'workshop'], ['ephesus', 'tense', '에페소 소동', 'theatre'], ['caesarea', 'wait', '하루씩 견디기', 'room'], ['storm', 'storm', '폭풍 속 노래', 'storm']];
+ const lvOf = (arr, len) => { const ts = new Set(arr.map((n) => n[0])).size, holds = arr.filter((n) => n[2]).length, ch = arr.length - ts; return Math.max(1, Math.min(12, Math.round(ts / len * 3 + holds / len * 4 + ch / len * 6))); };
+-function album() {
++function album() { if ($('alK')) $('alK').textContent = '함께 부른 노래';
+   show('album'); if (window.PaulSFX) PaulSFX.play('page', .4);
+   const P = prog(), R = get('paul-rhythm', {}), L = $('alList'); L.innerHTML = '';
+   let open = 0;
