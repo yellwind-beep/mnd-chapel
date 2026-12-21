@@ -5,7 +5,7 @@
  */
 function 게임기록_(d) {
   const 게임 = String(d.game || '').replace(/[^a-z]/g, '').slice(0, 12);
-  if (['lamps'].indexOf(게임) < 0) return json_({ ok: false, error: '알 수 없는 게임' });
+  if (['lamps', 'leak', 'dash', 'carry', 'sneak'].indexOf(게임) < 0) return json_({ ok: false, error: '알 수 없는 게임' });
   const 달 = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM');
   const p = PropertiesService.getScriptProperties(), 키 = 'rank:' + 게임 + ':' + 달;
   let 목록 = []; try { 목록 = JSON.parse(p.getProperty(키) || '[]'); } catch (err) { 목록 = []; }
