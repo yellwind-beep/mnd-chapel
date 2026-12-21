@@ -1,6 +1,27 @@
---- tools/game-dev/journey/story/story.js	2026-12-21 06:23:58.140006931 +0900
-+++ /home/claude/journey/story/story.js	2026-12-21 08:54:08.790716058 +0900
-@@ -770,58 +770,147 @@
+--- tools/game-dev/journey/story/story.js	2026-12-21 09:52:23.949948741 +0900
++++ /home/claude/journey/story/story.js	2026-12-21 09:38:46.693919513 +0900
+@@ -407,6 +407,7 @@
+     if (/[.!?…]/.test(c) && !dq && !sq && /\s/.test(text[i + 1] || '') && !/[.!?…]/.test(text[i + 1] || '')) { sents.push(cur); cur = ''; }
+     else if (/[”’]/.test(c) && !dq && !sq && /[.!?…]/.test(text[i - 1] || '') && /\s/.test(text[i + 1] || '')) { sents.push(cur); cur = ''; } }
+   if (cur) sents.push(cur);
++  if (sents.length < 2) return [text];
+   if (!pgMeas) { pgMeas = document.createElement('div'); pgMeas.setAttribute('aria-hidden', 'true'); pgMeas.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;min-height:0;height:auto'; document.body.appendChild(pgMeas); }
+   pgMeas.id = ''; pgMeas.className = txt.className; const cs = getComputedStyle(txt);
+   pgMeas.style.width = txt.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 'px';
+@@ -414,11 +415,8 @@
+   const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.75;
+   const lines = (t) => { pgMeas.textContent = t; return Math.round(pgMeas.scrollHeight / lh); };
+   if (lines(text) <= 3) return [text];
+-  /* 한 문장이 3줄을 넘으면 쉼표 뒤에서 나눈다(글자는 그대로) */
+-  const parts = []; for (const s of sents) { if (lines(s.trim()) <= 3) { parts.push(s); continue; } const cl = s.split(/(?<=,\s)/); if (cl.length < 2) { parts.push(s); continue; } parts.push(...cl); }
+-  if (parts.length < 2) return [text];
+   const out = []; let pg = '';
+-  for (const s of parts) { const t = (pg + s); if (pg && lines(t.trim()) > 3) { out.push(pg.trim()); pg = s; } else pg = t; }
++  for (const s of sents) { const t = (pg + s); if (pg && lines(t.trim()) > 3) { out.push(pg.trim()); pg = s; } else pg = t; }
+   if (pg.trim()) out.push(pg.trim());
+   return out.length ? out : [text];
+ }
+@@ -772,91 +770,247 @@
        document.addEventListener('keyup', function ku(e) { if (done) { document.removeEventListener('keyup', ku); return; } KEYS[e.key] = 0; });
        let up = () => {};
        if (G === 'dash') {
@@ -193,3 +214,146 @@
          });
        }
        if (G === 'sneak') {
+-        /* 피시디아 안티오키아: 경비병이 보지 않을 때만 걷는다. 세 사람을 데려온다 */
+-        let walk = false, x = 12, gs = 'away', gt = 2.2, caught = 0, ck = 12; const DOOR = 180, gx = 132;
+-        const cands = [{ x: 52, c: '#d8ccb0', hair: '#c9c9c9', beard: 1, n: '서기' }, { x: 92, c: '#8a3a2a', hair: '#8a8a8a', beard: 1, n: '백인대장' }, { x: 150, c: '#6a3a6a', fem: 1, hair: '#8a6aa0', n: '포도밭 처녀' }].map((o) => Object.assign({ y: 107, tx: o.x, dir: -1, pose: 'kneel', join: 0 }, o));
+-        const ba = Object.assign({ x: 0, y: 105, tx: 0, dir: 1 }, BARN), gd = { x: gx, y: 70, tx: gx, dir: -1, c: '#6a4a3a', helm: 1, hair: '#8a8a7a' };
+-        const hold = (on) => { walk = on; };
+-        const wb = mkBtn('걷기 (누르고 있기)', () => hold(true), () => hold(false)); wb.classList.add('wide1');
+-        cv.addEventListener('pointerdown', () => hold(true)); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(ev, () => hold(false));
+-        hud.innerHTML = '<span>데려온 사람 <b>0/3</b></span><span>들킴 <b>0</b></span>'; window.__sneak = () => gs;
+-        const hudUp = () => { hud.innerHTML = `<span>데려온 사람 <b>${cands.filter((c) => c.join).length}/3</b></span><span>들킴 <b>${miss}</b></span>`; };
++        /* 피시디아 안티오키아: 히트맨 GO식 보드 — 내가 한 칸 움직이면 경비병도 한 칸. 등불이 비추는 칸에 서면 들킨다(숨는 칸 제외).
++           세 판에서 한 사람씩 율리아의 집으로 데려온다. 판마다 별 세 개: 들키지 않기 · 정해진 차례 안에 · 두루마리 줍기 */
++        /* 보드 규칙 (story.js 의 sneak 과 같은 내용 — 레벨 검증용) */
++        const DIRS = { L: [-1, 0], R: [1, 0], U: [0, -1], D: [0, 1] };
++        function parseLevel(L) {
++          const nodes = {}, key = (x, y) => x + ',' + y; let S = null, P = null, R = null;
++          L.map.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === ' ') return; nodes[key(x, y)] = { x, y, hide: ch === 'H', ch }; if (ch === 'G') S = key(x, y); if (ch === 'P') P = key(x, y); if (ch === 'R') R = key(x, y); }));
++          const cut = new Set((L.cut || []).map((c) => c.split('|').sort().join('|')));
++          const nb = (k) => { const n = nodes[k]; return Object.values(DIRS).map(([dx, dy]) => key(n.x + dx, n.y + dy)).filter((k2) => nodes[k2] && !cut.has([k, k2].sort().join('|'))); };
++          return { nodes, key, S, P, R, nb, guards: L.guards };
++        }
++        function guardAt(g, t) { // {k:'x,y', dir}
++          t = t + (g.off || 0);
++          if (g.type === 'stand') return { k: g.at, dir: g.dir };
++          if (g.type === 'turn') return { k: g.at, dir: g.dirs[t % g.dirs.length] };
++          const n = g.path.length, per = 2 * (n - 1), m = t % per, i = m < n ? m : per - m; const fwd = m < n - 1;
++          const a = g.path[i], b2 = g.path[fwd ? i + 1 : i - 1] || g.path[i];
++          const [ax, ay] = a.split(',').map(Number), [bx, by] = b2.split(',').map(Number); let dir = bx > ax ? 'R' : bx < ax ? 'L' : by > ay ? 'D' : 'U';
++          return { k: a, dir };
++        }
++        function sight(B, g, t) { const G = guardAt(g, t), out = []; let [x, y] = G.k.split(',').map(Number), prev = G.k; const [dx, dy] = DIRS[G.dir];
++          for (let i = 0; i < (g.range || 1); i++) { x += dx; y += dy; const k = x + ',' + y; if (!B.nodes[k] || !B.nb(prev).includes(k)) break; out.push(k); prev = k; } return { at: G.k, dir: G.dir, see: out }; }
++        function caught(B, t, p, f) { for (const g of B.guards) { const s = sight(B, g, t); if (s.at === p || (f && s.at === f)) return true; if (s.see.includes(p) && !B.nodes[p].hide) return true; if (f && s.see.includes(f) && !B.nodes[f].hide) return true; } return false; }
++        function step(B, st, to) { // st {p,f,picked,t,scroll} -> new state or null(blocked) ; returns {st, caught}
++          if (to !== st.p && !B.nb(st.p).includes(to)) return null; if (B.guards.some((g) => guardAt(g, st.t).k === to)) return null;
++          const ns = { p: to, f: st.picked ? (to === st.p ? st.f : st.p) : null, picked: st.picked, t: st.t + 1, scroll: st.scroll || to === B.R };
++          if (!st.picked && to === B.P) { ns.picked = true; ns.f = to; }
++          return { st: ns, caught: caught(B, ns.t, ns.p, ns.picked ? ns.f : null) };
++        }
++        function solve(B, st0, needScroll) { const per = 60; const seen = new Set(), q = [[st0, []]]; while (q.length) { const [st, path] = q.shift(); if (st.picked && st.p === B.S && (!needScroll || st.scroll)) return path; if (path.length > 40) continue;
++          for (const to of B.nb(st.p).concat([st.p])) { const r = step(B, st, to); if (!r || r.caught) continue; const k = [r.st.p, r.st.f, r.st.picked, r.st.t % per, needScroll ? r.st.scroll : 0].join(';'); if (seen.has(k)) continue; seen.add(k); q.push([r.st, path.concat(to)]); } } return null; }
++        const LEVELS = [
++          { who: '회당 서기', map: ['G...R', '. ...', '..H.P'], guards: [{ type: 'stand', at: '2,0', dir: 'D', range: 2 }] },
++          { who: '퇴역 백인대장', map: ['G.....', '. H  .', '....R.', '   P  '], guards: [{ type: 'patrol', path: ['1,0', '2,0', '3,0', '4,0', '5,0'], range: 1, off: 4 }, { type: 'turn', at: '5,2', dirs: ['U', 'R', 'D', 'L'], range: 2 }] },
++          { who: '포도밭 처녀', map: ['G..H..', '.. . .', 'R....P', '..H. .'], guards: [{ type: 'patrol', path: ['1,0', '1,1', '1,2', '1,3'], range: 1, off: 0 }, { type: 'turn', at: '0,3', dirs: ['L', 'R'], range: 1 }, { type: 'stand', at: '2,3', dir: 'L', range: 2 }] },
++        ];
++        let lv = 0, B = null, st = null, par = 0, hints = 0, caughtLv = 0, anim = 0, from = null, phase = 'play', phaseT = 0; const stars = [];
++        let OX = 28, OY = 26; const SX = (k) => { const [x, y] = k.split(',').map(Number); return OX + x * 26 + y * 5; }, SY = (k) => { const y = +k.split(',')[1]; return OY + y * 21; };
++        const startLv = () => { B = parseLevel(LEVELS[lv]); { const m = LEVELS[lv].map, cols = Math.max(...m.map((r) => r.length)), rows = m.length; OX = Math.round((W - ((cols - 1) * 26 + (rows - 1) * 5)) / 2); OY = Math.round((H - (rows - 1) * 21) / 2) + 5; } st = { p: B.S, f: null, picked: false, t: 0, scroll: false }; from = null; anim = 1; phase = 'play'; caughtLv = 0; hints = 0; par = (solve(B, st, false) || []).length + 2; hudUp(); };
++        const hudUp = () => { hud.innerHTML = `<span>${lv + 1}/3판 · ${LEVELS[lv].who}</span><span>차례 <b>${st ? st.t : 0}</b>/${par} · 들킴 <b>${miss}</b></span>`; };
++        const move = (to) => { if (over || phase !== 'play' || anim < 1) return; const r = step(B, st, to); if (!r) { tone(220, .06, 'square', .03); return; }
++          from = { p: st.p, f: st.f, t: st.t, picked: st.picked, sc: st.scroll }; st = r.st; anim = 0; tone(to === from.p ? 300 : 440 + (st.t % 4) * 30, .06, 'triangle', .04); buzz(6);
++          if (!from.picked && st.picked) { pop(`${LEVELS[lv].who}와 만났어요! 이제 집으로`, 'gd', 50, 22); tone(660, .1, 'triangle', .05); }
++          if (st.scroll && !from.sc && to === B.R) { pop('두루마리를 주웠어요', 'gd', 50, 30); }
++          if (r.caught) { phase = 'caught'; phaseT = 1.1; miss++; caughtLv++; shk = 1; buzz(50); sfx.no(); pop('들켰어요! 이 판을 다시 해요', 'ms', 50, 28); }
++          else if (st.picked && st.p === B.S) { phase = 'clear'; phaseT = 1.6; const s3 = [caughtLv === 0, st.t <= par && hints === 0, st.scroll]; stars[lv] = s3; const n = s3.filter(Boolean).length;
++            pop(`${LEVELS[lv].who}를 데려왔어요 ${'★'.repeat(n)}${'☆'.repeat(3 - n)}`, 'pf', 50, 24); tone(660, .1); tone(880, .12, 'triangle', .05, .1); tone(1175, .2, 'triangle', .05, .2); }
++          hudUp(); };
++        const hint = () => { if (phase !== 'play' || anim < 1) return; const sol = solve(B, st, !st.scroll && false); if (sol && sol.length) { hints++; hintK = sol[0]; hintT = 1.6; pop('반짝이는 칸으로 가 보세요', 'gd', 50, 30); } else pop('이 판을 다시 해 보세요', 'ms', 50, 30); };
++        let hintK = null, hintT = 0;
++        mkBtn('⏸ 기다리기', () => move(st.p)); mkBtn('💡 도움', hint); mkBtn('↺ 다시', () => { if (phase === 'play') startLv(); });
++        cv.addEventListener('pointerdown', (e) => { const r = cv.getBoundingClientRect(), mx = (e.clientX - r.left) / r.width * W, my = (e.clientY - r.top) / r.height * H; let best = null, bd = 13; for (const k in B.nodes) { const d = Math.hypot(SX(k) - mx, SY(k) - my); if (d < bd) { bd = d; best = k; } } if (best) move(best); });
++        document.addEventListener('keydown', function kd(e) { if (done) { document.removeEventListener('keydown', kd); return; } const d = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D' }[e.key]; if (d) { e.preventDefault(); const [x, y] = st.p.split(',').map(Number), [dx, dy] = DIRS[d]; move((x + dx) + ',' + (y + dy)); } else if (e.key === ' ') { e.preventDefault(); move(st.p); } });
++        window.__sneak = () => 'board'; window.__board = () => ({ lv, phase, anim, st, hint: (solve(B, st, false) || [])[0] }); window.__boardMove = (k) => move(k);
++        startLv();
++        const pawn = (x, y, body, rim, h) => { h = h || 1; q.fillStyle = 'rgba(0,0,0,.35)'; q.beginPath(); q.ellipse(x, y + 1, 5, 2, 0, 0, 7); q.fill(); q.fillStyle = rim; q.beginPath(); q.ellipse(x, y, 4.5, 1.8, 0, 0, 7); q.fill(); q.fillStyle = body; q.beginPath(); q.moveTo(x - 3.5, y); q.lineTo(x - 1.6, y - 8 * h); q.lineTo(x + 1.6, y - 8 * h); q.lineTo(x + 3.5, y); q.fill(); q.beginPath(); q.arc(x, y - 9.5 * h, 2.6, 0, 7); q.fill(); q.fillStyle = 'rgba(255,255,255,.25)'; q.fillRect(x - 1.5, y - 7 * h, 1, 6 * h); };
+         loop((dt, tt) => {
+-          T += dt; const mv = !over && caught <= 0 && (walk || KEYS[' '] || KEYS.ArrowRight || KEYS.d);
+-          if (!over) { gt -= dt; if (gt <= 0) { if (gs === 'away') { gs = 'turn'; gt = .75; tone(880, .08); } else if (gs === 'turn') { gs = 'watch'; gt = 1.4 + Math.random() * 1.2; } else { gs = 'away'; gt = 1.6 + Math.random() * 2.2; } } }
+-          gd.dir = gs === 'away' ? 1 : -1;
+-          if (mv) x += 24 * dt;
+-          if (mv && gs === 'watch' && caught <= 0) { caught = 1.2; miss++; buzz([40, 40, 40]); sfx.no(); pop('“거기 누구냐!”', 'ms', gx / W * 100, 30); shk = 1; x = ck; hudUp(); gs = 'away'; gt = 1.6; }
+-          caught = Math.max(0, caught - dt);
+-          for (const c of cands) if (!c.join && x > c.x - 6) { c.join = 1; c.pose = null; ck = c.x; tone(660, .1); tone(880, .12, 'triangle', .05, .1); pop(c.n + ' 합류', 'gd', c.x / W * 100, 40); hudUp(); }
+-          meF.tx = x; meF.x += (x - meF.x) * Math.min(1, dt * 10); ba.tx = x - 12; ba.x += (ba.tx - ba.x) * Math.min(1, dt * 6);
+-          let follow = x - 24; for (const c of cands) if (c.join) { c.tx = follow; c.x += (c.tx - c.x) * Math.min(1, dt * 5); c.dir = 1; follow -= 11; }
++          T += dt; anim = Math.min(1, anim + dt * 5.5); hintT = Math.max(0, hintT - dt);
++          if (phase === 'caught') { phaseT -= dt; if (phaseT <= 0) { const keep = miss, cl = caughtLv; startLv(); caughtLv = cl; hudUp(); } }
++          if (phase === 'clear') { phaseT -= dt; if (phaseT <= 0) { if (lv < LEVELS.length - 1) { lv++; startLv(); } else if (!over) { phase = 'done'; const tot = stars.flat().filter(Boolean).length; pop(`세 사람이 모두 모였어요 ★${tot}/9`, 'pf', 50, 22); end(['한 번도 들키지 않고 세 사람을 모두 데려왔어요. 율리아의 집 창에 불이 켜져요.', '몇 번 들켰지만 세 사람을 모두 데려왔어요.', '여러 번 들켰지만 끝내 세 사람을 모두 데려왔어요.']); } } }
++          // 탁자
++          const tg = q.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, 130); tg.addColorStop(0, '#3a2616'); tg.addColorStop(1, '#140c06'); q.fillStyle = tg; q.fillRect(0, 0, W, H);
++          for (let i = 0; i < 9; i++) P('rgba(255,220,160,.03)', 0, i * 13 + 4, W, 1);
+           q.save(); if (shk > 0) { q.translate((Math.random() - .5) * shk * 3, 0); shk = Math.max(0, shk - dt * 3); }
+-          bgDraw(0, .55);
+-          P('#3a3028', 112, 78, 44, 6); P('#4a4038', 112, 76, 44, 2); for (let i = 0; i < 5; i++) P('#3a3028', 113 + i * 9, 72, 5, 4);
+-          if (gs !== 'away') { q.fillStyle = gs === 'watch' ? 'rgba(255,220,120,.32)' : 'rgba(255,220,120,.12)'; q.beginPath(); q.moveTo(gx - 4, 58); q.lineTo(10, 112); q.lineTo(gx - 10, 112); q.closePath(); q.fill(); }
+-          P('#e2b65c', gx - 9, 58, 3, 4); P('#fff1b0', gx - 8, 59, 1, 2);
+-          fig(gd, 0); if (gs === 'turn') { P('#1f2a30', gx - 3, 14, 7, 11); P('#ffe2a8', gx - 2, 15, 5, 6); P('#1f2a30', gx, 17, 1, 3); P('#ffe2a8', gx - 2, 22, 5, 2); }
+-          P('#5a3a22', DOOR + 2, 80, 10, 28); P('#e2b65c', DOOR + 3, 92, 2, 2); P('rgba(255,220,140,.25)', DOOR - 2, 78, 14, 32);
+-          for (const c of cands) fig(c, mv ? tt : 0); fig(ba, mv ? tt : 0); fig(meF, mv ? tt : 0);
+-          if (gs === 'watch' && Math.floor(tt * 4) % 2) P('rgba(228,138,106,.5)', 0, 0, W, 2);
+-          bar(x / DOOR, '#9fd48a'); q.restore(); drawParts(dt);
+-          if (!over && x >= DOOR - 4 && cands.every((c) => c.join)) { pop('율리아의 집에 닿았어요', 'pf', 50, 22); end(['한 번도 들키지 않고 세 사람을 데려왔어요.', '조마조마했지만 세 사람을 모두 데려왔어요.', '여러 번 들켰지만 끝까지 세 사람을 데려왔어요.']); }
++          // 판 받침
++          const ks = Object.keys(B.nodes), xs = ks.map(SX), ys = ks.map(SY), x0 = Math.min(...xs) - 14, x1 = Math.max(...xs) + 14, y0 = Math.min(...ys) - 12, y1 = Math.max(...ys) + 10;
++          P('rgba(0,0,0,.45)', x0 + 3, y0 + 5, x1 - x0, y1 - y0); P('#0e1a24', x0, y0 + 3, x1 - x0, y1 - y0); P('#1c2c3a', x0, y0, x1 - x0, y1 - y0); P('rgba(140,180,210,.12)', x0, y0, x1 - x0, 1);
++          for (let i = 0; i < 18; i++) P('rgba(220,236,255,.5)', x0 + ((i * 41) % (x1 - x0)), y0 + ((i * 23) % (y1 - y0)), 1, 1);
++          // 길
++          for (const k of ks) for (const k2 of B.nb(k)) if (k < k2) { q.strokeStyle = '#8a6a2e'; q.lineWidth = 2.4; q.beginPath(); q.moveTo(SX(k), SY(k)); q.lineTo(SX(k2), SY(k2)); q.stroke(); q.strokeStyle = '#e2b65c'; q.lineWidth = 1; q.stroke(); }
++          // 등불 시야
++          const curT = phase === 'play' && anim >= 1 ? st.t : st.t; const seeSet = new Set();
++          for (const g of B.guards) { const s2 = sight(B, g, curT); for (const k of s2.see) seeSet.add(k); }
++          // 칸
++          const near = new Set(phase === 'play' && anim >= 1 ? B.nb(st.p).filter((k) => !B.guards.some((g) => guardAt(g, st.t).k === k)) : []);
++          for (const k of ks) { const x = SX(k), y = SY(k), n = B.nodes[k];
++            q.fillStyle = '#0a141c'; q.beginPath(); q.ellipse(x, y + 1.2, 7, 3.2, 0, 0, 7); q.fill(); q.fillStyle = n.hide ? '#22303a' : '#4a6274'; q.beginPath(); q.ellipse(x, y, 7, 3.2, 0, 0, 7); q.fill(); q.fillStyle = n.hide ? '#2c3c48' : '#6a8aa0'; q.beginPath(); q.ellipse(x, y - .4, 5.6, 2.3, 0, 0, 7); q.fill();
++            if (seeSet.has(k)) { q.fillStyle = `rgba(255,150,60,${.45 + .15 * Math.sin(tt * 6)})`; q.beginPath(); q.ellipse(x, y, 7.4, 3.4, 0, 0, 7); q.fill(); }
++            if (n.hide) { P('#3a2414', x - 4, y - 7, 8, 5); P('#6a4a2a', x - 3, y - 6, 6, 3); P('#2a1a10', x - 4, y - 2, 2, 2); P('#2a1a10', x + 2, y - 2, 2, 2); }
++            if (near.has(k)) { q.strokeStyle = `rgba(191,230,255,${.5 + .4 * Math.sin(tt * 6)})`; q.lineWidth = 1; q.beginPath(); q.ellipse(x, y, 8.4, 3.9, 0, 0, 7); q.stroke(); }
++            if (hintT > 0 && hintK === k) { q.strokeStyle = `rgba(255,240,180,${hintT})`; q.lineWidth = 1.6; q.beginPath(); q.ellipse(x, y, 10, 4.6, 0, 0, 7); q.stroke(); }
++            if (k === B.S) { P('#2a1a10', x - 7, y - 13, 14, 10); P('#8a6a4a', x - 6, y - 12, 12, 9); P('#5a2a1a', x - 8, y - 16, 16, 4); P(`rgba(255,214,120,${.7 + .3 * Math.sin(tt * 3)})`, x - 2, y - 10, 4, 4); }
++            if (k === B.R && !st.scroll) { P('#2a1a10', x - 4, y - 7, 8, 5); P('#f4ecdd', x - 3, y - 6, 6, 3); P('#c9a14e', x - 4, y - 6, 1, 3); P('#c9a14e', x + 3, y - 6, 1, 3); } }
++          // 말 위치(애니메이션)
++          const ease = anim < 1 ? 1 - Math.pow(1 - anim, 3) : 1, lerpK = (a2, b2) => a2 && b2 && a2 !== b2 ? [SX(a2) + (SX(b2) - SX(a2)) * ease, SY(a2) + (SY(b2) - SY(a2)) * ease - Math.sin(ease * Math.PI) * 4] : b2 ? [SX(b2), SY(b2)] : null;
++          const items = [];
++          for (const g of B.guards) { const gp = from ? guardAt(g, from.t) : null, gn = guardAt(g, st.t), pos = lerpK(gp ? gp.k : gn.k, gn.k), [dx, dy] = DIRS[gn.dir];
++            items.push({ y: pos[1], f: () => { pawn(pos[0], pos[1], '#121216', '#3a3a44'); P('#a83a2e', pos[0] - 2, pos[1] - 13, 4, 2); const lx = pos[0] + dx * 4 + dy * 1, ly = pos[1] - 5 + dy * 1.5; const lg = q.createRadialGradient(lx, ly, 0, lx, ly, 6); lg.addColorStop(0, 'rgba(255,200,110,.9)'); lg.addColorStop(1, 'rgba(255,160,60,0)'); q.fillStyle = lg; q.fillRect(lx - 6, ly - 6, 12, 12); P('#ffd27a', lx - 1, ly - 1, 2, 2);
++              if (g.type === 'turn') { const nd = guardAt(g, st.t + 1).dir, [ndx, ndy] = DIRS[nd]; q.fillStyle = 'rgba(255,240,200,.85)'; q.font = '700 6px sans-serif'; q.textAlign = 'center'; q.fillText({ L: '←', R: '→', U: '↑', D: '↓' }[nd], pos[0] + ndx * 7, pos[1] - 16 + ndy * 3); q.textAlign = 'left'; } } }); }
++          if (!st.picked) items.push({ y: SY(B.P), f: () => { pawn(SX(B.P), SY(B.P), '#e8e4da', '#9a948a'); P('#ffe2a8', SX(B.P) - .5, SY(B.P) - 19 + Math.sin(tt * 4), 1, 4); P('#ffe2a8', SX(B.P) - .5, SY(B.P) - 14 + Math.sin(tt * 4), 1, 1); } });
++          else { const fp = lerpK(from && from.f ? from.f : st.f, st.f); if (fp) items.push({ y: fp[1] - .1, f: () => pawn(fp[0] + (st.f === st.p ? 4 : 0), fp[1], '#e8e4da', '#9a948a', .9) }); }
++          const pp = lerpK(from ? from.p : st.p, st.p); items.push({ y: pp[1] + .1, f: () => { pawn(pp[0], pp[1], '#7ac0ea', '#2e5a7a'); if (phase === 'caught') { q.fillStyle = '#ff6a50'; q.font = '900 9px sans-serif'; q.textAlign = 'center'; q.fillText('!', pp[0], pp[1] - 15); q.textAlign = 'left'; } } });
++          items.sort((a2, b2) => a2.y - b2.y).forEach((it) => it.f());
++          if (phase === 'caught') { q.fillStyle = `rgba(200,40,40,${Math.min(.35, phaseT * .4)})`; q.fillRect(0, 0, W, H); }
++          if (phase === 'clear') { const gl = q.createRadialGradient(SX(B.S), SY(B.S) - 8, 2, SX(B.S), SY(B.S) - 8, 40 * (1.6 - phaseT)); gl.addColorStop(0, 'rgba(255,220,140,.6)'); gl.addColorStop(1, 'rgba(255,220,140,0)'); q.fillStyle = gl; q.fillRect(0, 0, W, H); }
++          q.restore(); drawParts(dt);
++          if (lv === 0 && st.t === 0 && phase === 'play') { q.fillStyle = 'rgba(255,240,210,.92)'; q.font = '700 6.5px sans-serif'; q.textAlign = 'center'; q.fillText('반짝이는 칸을 눌러 이동 · 주황 칸은 등불 빛', W / 2, 9); q.textAlign = 'left'; }
+         });
+       }
+       if (G === 'leak') {
+@@ -1319,12 +1473,8 @@
+     (sh.cast || []).forEach((c, i) => { const cc = cur.cast[i]; if (!cc) return; if (c[4] != null) { cc.x0 = c[4]; cc.t0 = now + (c[6] || 0); cc.dur = c[5] || 2200; } else { cc.x0 = undefined; } });
+     CAM = sh.pan ? { a: sh.pan[0], b: sh.pan[1], t0: now, dur: sh.panDur || 9000 } : null;
+     if (sh.shake) shake = sh.shake;
+-    speaking = null; who.className = 'narr'; who.textContent = ''; $('por').style.display = 'none'; txt.className = 'cine-txt'; txt.textContent = ''; hint.textContent = '';
+-    /* 긴 자막은 3줄씩 나눠 목소리(또는 시간) 진행에 맞춰 넘긴다 */
+-    const cp = pagesOf(String(sh.text)); txt.textContent = cp[0]; const cEnd = []; { let a = 0; const tot = cp.reduce((n, x) => n + x.length, 0); cp.forEach((x) => { a += x.length; cEnd.push(a / tot); }); }
+-    const cT0 = performance.now(), cDur = (sh.min || 3500) + sh.text.length * 60; let cI = 0;
+-    const cTick = cp.length > 1 ? setInterval(() => { const f = (au && au.duration && au.currentTime > 0) ? au.currentTime / au.duration : (performance.now() - cT0) / cDur; let k = 0; while (k < cp.length - 1 && f > cEnd[k]) k++; if (k !== cI) { cI = k; txt.textContent = cp[k]; } }, 120) : 0;
+-    await new Promise((res) => { let doneA = false, tmr = 0; const fin = () => { if (doneA) return; doneA = true; clearTimeout(tmr); clearInterval(cTick); if (au) { try { au.pause(); } catch (e) {} au = null; } skipOne = null; res(); };
++    speaking = null; who.className = 'narr'; who.textContent = ''; $('por').style.display = 'none'; txt.className = 'cine-txt'; txt.textContent = sh.text; hint.textContent = '';
++    await new Promise((res) => { let doneA = false, tmr = 0; const fin = () => { if (doneA) return; doneA = true; clearTimeout(tmr); if (au) { try { au.pause(); } catch (e) {} au = null; } skipOne = null; res(); };
+       skipOne = fin; const minT = sh.min || 3500;
+       if (sh.voice && sndOn) { au = new Audio('../voice/' + sh.voice + '.mp3'); au.volume = vol(); au.onended = () => { tmr = setTimeout(fin, 900); }; au.onerror = () => { tmr = setTimeout(fin, minT + sh.text.length * 60); }; const pr = au.play(); if (pr && pr.catch) pr.catch(() => { tmr = setTimeout(fin, minT + sh.text.length * 60); }); }
+       else tmr = setTimeout(fin, minT + sh.text.length * 60);
