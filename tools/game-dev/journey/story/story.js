@@ -815,7 +815,7 @@ function play(p) {
           const words = String(b.label).split(' · ')[0].split(' '), icon = /^[▲▼◀▶⏸↺💡]/.test(words[0]) ? words.shift() : null; q.fillStyle = b.on ? '#1a1208' : '#fff4e0'; q.textAlign = 'center'; q.textBaseline = 'middle'; const cy = y + h / 2;
           if (icon) { q.font = '700 12px sans-serif'; q.fillText(icon.replace('⏸', '⏳'), x + w / 2, cy - (words.length ? 5 : 0)); } q.font = '700 6.5px sans-serif'; words.forEach((wd, i) => q.fillText(wd, x + w / 2, cy + (icon ? 6 : -(words.length - 1) * 4) + i * 8)); q.textAlign = 'left'; q.textBaseline = 'alphabetic'; } };
       const rdyDraw = (tt) => { const ww = FS ? FW : W; q.fillStyle = 'rgba(0,0,0,.55)'; q.fillRect(0, 0, ww, H); q.textAlign = 'center'; q.fillStyle = '#ffe2a8';
-        if (RDY) { q.font = '700 9px sans-serif'; q.fillText(innerWidth > innerHeight ? '화면을 누르면 시작해요' : '화면을 누르면 가로 큰 화면으로 시작해요', ww / 2, H / 2 - 8); q.font = '700 7px sans-serif'; q.fillStyle = '#f4ecdd'; q.fillText(innerWidth > innerHeight ? '버튼은 화면 양옆에 있어요' : '휴대폰을 옆으로 돌려 잡고 해요', ww / 2, H / 2 + 6); }
+        if (RDY) { q.font = '700 9px sans-serif'; q.fillText(innerWidth > innerHeight ? '화면을 누르면 시작해요' : '화면을 누르면 가로 큰 화면으로 시작해요', ww / 2, H / 2 - 8); q.font = '700 8px sans-serif'; q.fillStyle = '#f4ecdd'; q.fillText(innerWidth > innerHeight ? '버튼은 화면 양옆에 있어요' : '휴대폰을 옆으로 돌려 잡고 해요', ww / 2, H / 2 + 6); }
         else { q.font = '700 9px sans-serif'; q.fillText(box.classList.contains('rot') ? '휴대폰을 옆으로 돌려 잡으세요' : '준비하세요', ww / 2, H / 2 - 12); q.font = '900 22px sans-serif'; q.fillStyle = '#fff4e0'; q.fillText(String(Math.ceil(cdT)), ww / 2, H / 2 + 16); }
         q.textAlign = 'left'; };
       const RKG = ['lamps', 'leak'];
@@ -1044,9 +1044,12 @@ function play(p) {
         const hint = () => { if (phase !== 'play' || anim < 1) return; const sol = solve(B, st, !st.scroll && false); if (sol && sol.length) { hints++; hintK = sol[0]; hintT = 1.6; pop('반짝이는 칸으로 가 보세요', 'gd', 50, 30); } else pop('이 판을 다시 해 보세요', 'ms', 50, 30); };
         let hintK = null, hintT = 0;
         btnRow.style.gridTemplateColumns = '1.3fr 1fr 1fr'; mkBtn('⏸ 기다리기', () => move(st.p)); mkBtn('💡 도움', hint); mkBtn('↺ 다시', () => { if (phase === 'play') startLv(); });
-        cv.addEventListener('pointerdown', (e) => { const pt = lp(e), mx = pt.x, my = pt.y + 4; let best = null, bd = 13; for (const k in B.nodes) { const d = Math.hypot(SX(k) - mx, SY(k) - my); if (d < bd) { bd = d; best = k; } } if (best) move(best); });
+        cv.addEventListener('pointerdown', (e) => { const pt = lp(e), mx = pt.x, my = pt.y + 4; let best = null, bd = 13; for (const k in B.nodes) { const d = Math.hypot(SX(k) - mx, SY(k) - my); if (d < bd) { bd = d; best = k; } }
+          // 칸 사이를 눌렀거나 못 가는 칸 가장자리를 눌렀으면 가까운 '갈 수 있는 칸'(파랗게 빛나는 칸)으로 — 손가락이 조금 빗나가도 움직이게
+          if (best !== st.p && phase === 'play') { const ok = B.nb(st.p).filter((k) => !B.guards.some((g) => guardAt(g, st.t).k === k)); if (!best || !ok.includes(best)) { let nb2 = null, nd = 21; for (const k of ok) { const d = Math.hypot(SX(k) - mx, SY(k) - my); if (d < nd) { nd = d; nb2 = k; } } if (nb2 && (!best || nd < bd + 6)) best = nb2; } }
+          if (best) move(best); });
         document.addEventListener('keydown', function kd(e) { if (done) { document.removeEventListener('keydown', kd); return; } const d = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D' }[e.key]; if (d) { e.preventDefault(); const [x, y] = st.p.split(',').map(Number), [dx, dy] = DIRS[d]; move((x + dx) + ',' + (y + dy)); } else if (e.key === ' ') { e.preventDefault(); move(st.p); } });
-        window.__sneak = () => 'board'; window.__board = () => ({ lv, phase, anim, st, hint: (solve(B, st, false) || [])[0] }); window.__boardMove = (k) => move(k);
+        window.__sneak = () => 'board'; window.__board = () => ({ lv, phase, anim, st, hint: (solve(B, st, false) || [])[0] }); window.__boardMove = (k) => move(k); window.__boardPt = (k, dx, dy) => { const r = cv.getBoundingClientRect(); return [r.left + (FOX + SX(k) + (dx || 0)) / FW * r.width, r.top + (SY(k) + (dy || 0) - 4) / H * r.height]; };
         startLv();
         const pawn = (x, y, body, rim, h) => { h = h || 1; q.fillStyle = 'rgba(0,0,0,.35)'; q.beginPath(); q.ellipse(x, y + 1, 5, 2, 0, 0, 7); q.fill(); q.fillStyle = rim; q.beginPath(); q.ellipse(x, y, 4.5, 1.8, 0, 0, 7); q.fill(); q.fillStyle = body; q.beginPath(); q.moveTo(x - 3.5, y); q.lineTo(x - 1.6, y - 8 * h); q.lineTo(x + 1.6, y - 8 * h); q.lineTo(x + 3.5, y); q.fill(); q.beginPath(); q.arc(x, y - 9.5 * h, 2.6, 0, 7); q.fill(); q.fillStyle = 'rgba(255,255,255,.25)'; q.fillRect(x - 1.5, y - 7 * h, 1, 6 * h); };
         loopW((dt, tt) => {

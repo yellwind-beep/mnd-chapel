@@ -986,7 +986,7 @@ function play(p) {
           if (crossed >= 3 || state === 'fix') drawSil('barn', pillars[Math.max(0, cur - 1)].x + pillars[Math.max(0, cur - 1)].w - 10 - camX, TOP, false, 0, 1);
           q.restore(); drawParts(dt);
           hudFS = () => ({ l: `골짜기 ${crossed}/${NG}`, r: `완벽 ${perf} · 휘청 ${miss}`, p: crossed / NG });
-          if (state === 'idle' && crossed === 0 && T < 6) { q.fillStyle = 'rgba(255,240,210,.9)'; q.font = '700 7px sans-serif'; q.textAlign = 'center'; q.fillText('누르고 있으면 판자가 자라요', W / 2, 24); q.fillText('빨간 십자 한가운데에 닿으면 완벽!', W / 2, 33); q.textAlign = 'left'; }
+          if (!RDY && state === 'idle' && crossed === 0 && T < 6) { q.fillStyle = 'rgba(255,240,210,.9)'; q.font = '700 7px sans-serif'; q.textAlign = 'center'; q.fillText('누르고 있으면 판자가 자라요', W / 2, 24); q.fillText('빨간 십자 한가운데에 닿으면 완벽!', W / 2, 33); q.textAlign = 'left'; }
         });
       }
       if (G === 'sneak') {
@@ -1111,9 +1111,9 @@ function play(p) {
           q.restore(); drawParts(dt);
           banT = Math.max(0, banT - dt);
           hudFS = () => ({ l: `${lv + 1}/${LEVELS.length}판 · ${LEVELS[lv].who}`, r: `차례 ${st.t}/${par} · 들킴 ${miss}`, p: (lv + (phase === 'clear' ? 1 : 0)) / LEVELS.length });
-          if (!FS && lv === 0 && st.t === 0 && phase === 'play') { q.fillStyle = 'rgba(255,240,210,.92)'; q.font = '700 6.5px sans-serif'; q.textAlign = 'center'; q.fillText('반짝이는 칸을 눌러 이동 · 주황 칸은 등불 빛', W / 2, 9); q.textAlign = 'left'; }
+          if (!FS && !RDY && lv === 0 && st.t === 0 && phase === 'play') { q.fillStyle = 'rgba(255,240,210,.92)'; q.font = '700 6.5px sans-serif'; q.textAlign = 'center'; q.fillText('반짝이는 칸을 눌러 이동 · 주황 칸은 등불 빛', W / 2, 9); q.textAlign = 'left'; }
           if (FS && lv === 0 && st.t === 0 && phase === 'play' && banT <= 0) { q.fillStyle = 'rgba(255,240,210,.92)'; q.font = '700 6.5px sans-serif'; q.textAlign = 'center'; q.fillText('반짝이는 칸을 눌러 이동 · 주황 칸은 등불 빛', W / 2, H - 4); q.textAlign = 'left'; }
-          if (banT > 0 && phase === 'play') { const a4 = Math.min(1, banT * 2), by = H / 2 - 12; q.globalAlpha = a4; rrW(W / 2 - 52, by, 104, 24, 5); q.fillStyle = 'rgba(20,16,26,.88)'; q.fill(); q.strokeStyle = 'rgba(226,182,92,.8)'; q.lineWidth = 1; q.stroke(); q.textAlign = 'center'; q.fillStyle = '#ffe2a8'; q.font = '700 7px sans-serif'; q.fillText(`${lv + 1}/${LEVELS.length}판`, W / 2, by + 9); q.fillStyle = '#fff4e0'; q.font = '700 8px sans-serif'; { const wn = LEVELS[lv].who, cc = wn.charCodeAt(wn.length - 1) - 0xAC00; q.fillText(`${wn}${cc >= 0 && cc % 28 ? '을' : '를'} 데려와요`, W / 2, by + 19); } q.textAlign = 'left'; q.globalAlpha = 1; }
+          if (banT > 0 && phase === 'play' && !RDY && cdT <= 0) { const a4 = Math.min(1, banT * 2), by = H / 2 - 12; q.globalAlpha = a4; rrW(W / 2 - 52, by, 104, 24, 5); q.fillStyle = 'rgba(20,16,26,.88)'; q.fill(); q.strokeStyle = 'rgba(226,182,92,.8)'; q.lineWidth = 1; q.stroke(); q.textAlign = 'center'; q.fillStyle = '#ffe2a8'; q.font = '700 7px sans-serif'; q.fillText(`${lv + 1}/${LEVELS.length}판`, W / 2, by + 9); q.fillStyle = '#fff4e0'; q.font = '700 8px sans-serif'; { const wn = LEVELS[lv].who, cc = wn.charCodeAt(wn.length - 1) - 0xAC00; q.fillText(`${wn}${cc >= 0 && cc % 28 ? '을' : '를'} 데려와요`, W / 2, by + 19); } q.textAlign = 'left'; q.globalAlpha = 1; }
         });
       }
       if (G === 'leak') {
