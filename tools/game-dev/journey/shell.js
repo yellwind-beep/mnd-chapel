@@ -175,9 +175,11 @@ function miniAlbum() {
   const fame = el('div', 'fame'); fame.appendChild(el('b', 'fh', '🏆 이번 달 명예의 전당')); const fl = el('div', 'fl', '불러오는 중…'); fame.appendChild(fl); L.appendChild(fame);
   fetch('https://script.google.com/macros/s/AKfycbx-gFHU_phfT2KEgMIQEc4lPIZOSdz-cL_owQ6GxwQPAzwPcaYzNXo9fV_eUXAQ2n99/exec', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'rank', fame: 1 }) }).then((r) => r.json()).then((r) => {
     fl.innerHTML = ''; if (!r || !r.ok) { fl.textContent = '지금은 불러올 수 없어요.'; return; }
-    FG.forEach(([g, nm]) => { const t = r.fame && r.fame[g], row = el('div', 'fr'); row.appendChild(el('span', 'fg', nm));
+    const anyTop = FG.some(([g]) => r.fame && r.fame[g]);
+    if (!anyTop) fl.appendChild(el('div', 'fe', '아직 이번 달 1등이 없어요. 아래 놀이로 첫 주인공이 되어 보세요!'));
+    else FG.forEach(([g, nm]) => { const t = r.fame && r.fame[g], row = el('div', 'fr'); row.appendChild(el('span', 'fg', nm));
       if (t) { const w = el('span', 'fw'); w.appendChild(el('b', '', `🥇 ${t.n}`)); if (t.c) w.appendChild(el('small', '', t.c)); row.appendChild(w); row.appendChild(el('span', 'fs', t.p != null ? `${t.p}점` : `${Number(t.s).toFixed(1)}초`)); }
-      else row.appendChild(el('span', 'fw none', '아직 1등이 없어요 · 첫 주인공이 되어 보세요'));
+      else row.appendChild(el('span', 'fw none', '아직 없음 · 첫 1등 도전!'));
       fl.appendChild(row); });
     fame.appendChild(el('small', 'fn', `${r.reset}에 새로 시작해요`)); }).catch(() => { fl.textContent = '지금은 불러올 수 없어요.'; });
   const groups = [['몸으로 하는 놀이', '달리고, 다리를 놓고, 몰래 걷고, 계단을 올라요.', all.filter((g) => g.x.play !== 'sort')], ['말씀 잇기', '장마다 그날 들은 말씀을 이어 맞춰요.', all.filter((g) => g.x.play === 'sort')]];
