@@ -407,7 +407,6 @@ function pagesOf(text) {
     if (/[.!?…]/.test(c) && !dq && !sq && /\s/.test(text[i + 1] || '') && !/[.!?…]/.test(text[i + 1] || '')) { sents.push(cur); cur = ''; }
     else if (/[”’]/.test(c) && !dq && !sq && /[.!?…]/.test(text[i - 1] || '') && /\s/.test(text[i + 1] || '')) { sents.push(cur); cur = ''; } }
   if (cur) sents.push(cur);
-  if (sents.length < 2) return [text];
   if (!pgMeas) { pgMeas = document.createElement('div'); pgMeas.setAttribute('aria-hidden', 'true'); pgMeas.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;min-height:0;height:auto'; document.body.appendChild(pgMeas); }
   pgMeas.id = ''; pgMeas.className = txt.className; const cs = getComputedStyle(txt);
   pgMeas.style.width = txt.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 'px';
@@ -415,8 +414,11 @@ function pagesOf(text) {
   const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.75;
   const lines = (t) => { pgMeas.textContent = t; return Math.round(pgMeas.scrollHeight / lh); };
   if (lines(text) <= 3) return [text];
+  /* 한 문장이 3줄을 넘으면 쉼표 뒤에서 나눈다(글자는 그대로) */
+  const parts = []; for (const s of sents) { if (lines(s.trim()) <= 3) { parts.push(s); continue; } const cl = s.split(/(?<=,\s)/); if (cl.length < 2) { parts.push(s); continue; } parts.push(...cl); }
+  if (parts.length < 2) return [text];
   const out = []; let pg = '';
-  for (const s of sents) { const t = (pg + s); if (pg && lines(t.trim()) > 3) { out.push(pg.trim()); pg = s; } else pg = t; }
+  for (const s of parts) { const t = (pg + s); if (pg && lines(t.trim()) > 3) { out.push(pg.trim()); pg = s; } else pg = t; }
   if (pg.trim()) out.push(pg.trim());
   return out.length ? out : [text];
 }
@@ -1473,8 +1475,12 @@ async function cine(shots, opts = {}) {
     (sh.cast || []).forEach((c, i) => { const cc = cur.cast[i]; if (!cc) return; if (c[4] != null) { cc.x0 = c[4]; cc.t0 = now + (c[6] || 0); cc.dur = c[5] || 2200; } else { cc.x0 = undefined; } });
     CAM = sh.pan ? { a: sh.pan[0], b: sh.pan[1], t0: now, dur: sh.panDur || 9000 } : null;
     if (sh.shake) shake = sh.shake;
-    speaking = null; who.className = 'narr'; who.textContent = ''; $('por').style.display = 'none'; txt.className = 'cine-txt'; txt.textContent = sh.text; hint.textContent = '';
-    await new Promise((res) => { let doneA = false, tmr = 0; const fin = () => { if (doneA) return; doneA = true; clearTimeout(tmr); if (au) { try { au.pause(); } catch (e) {} au = null; } skipOne = null; res(); };
+    speaking = null; who.className = 'narr'; who.textContent = ''; $('por').style.display = 'none'; txt.className = 'cine-txt'; txt.textContent = ''; hint.textContent = '';
+    /* 긴 자막은 3줄씩 나눠 목소리(또는 시간) 진행에 맞춰 넘긴다 */
+    const cp = pagesOf(String(sh.text)); txt.textContent = cp[0]; const cEnd = []; { let a = 0; const tot = cp.reduce((n, x) => n + x.length, 0); cp.forEach((x) => { a += x.length; cEnd.push(a / tot); }); }
+    const cT0 = performance.now(), cDur = (sh.min || 3500) + sh.text.length * 60; let cI = 0;
+    const cTick = cp.length > 1 ? setInterval(() => { const f = (au && au.duration && au.currentTime > 0) ? au.currentTime / au.duration : (performance.now() - cT0) / cDur; let k = 0; while (k < cp.length - 1 && f > cEnd[k]) k++; if (k !== cI) { cI = k; txt.textContent = cp[k]; } }, 120) : 0;
+    await new Promise((res) => { let doneA = false, tmr = 0; const fin = () => { if (doneA) return; doneA = true; clearTimeout(tmr); clearInterval(cTick); if (au) { try { au.pause(); } catch (e) {} au = null; } skipOne = null; res(); };
       skipOne = fin; const minT = sh.min || 3500;
       if (sh.voice && sndOn) { au = new Audio('../voice/' + sh.voice + '.mp3'); au.volume = vol(); au.onended = () => { tmr = setTimeout(fin, 900); }; au.onerror = () => { tmr = setTimeout(fin, minT + sh.text.length * 60); }; const pr = au.play(); if (pr && pr.catch) pr.catch(() => { tmr = setTimeout(fin, minT + sh.text.length * 60); }); }
       else tmr = setTimeout(fin, minT + sh.text.length * 60);
