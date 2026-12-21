@@ -158,7 +158,7 @@ function backupUI() {
 
 /* ---------- 미니게임 모음 (?mini=1): 리듬 말고 모든 놀이를 바로 해 보기 ---------- */
 const MNAME = { sort: '말씀 잇기', dash: '점프·숙이기 달리기', carry: '판자 다리 놓기', sneak: '한 칸씩 보드판', leak: '새는 곳 막기', lamps: '좌우 계단 오르기' };
-const MINFO = { dash: { tag: ['가로 화면'], t: '약 40초' }, carry: { tag: ['가로 화면'], t: '약 1분' }, sneak: { tag: ['가로 화면'], t: '약 3분' }, lamps: { tag: ['큰 화면'], t: '약 1분' }, leak: { tag: [], t: '약 1분' }, sort: { tag: [], t: '약 1분' } };
+const MINFO = { dash: { tag: ['가로 화면'], t: '약 40초' }, carry: { tag: ['가로 화면'], t: '약 1분' }, sneak: { tag: ['가로 화면'], t: '약 3분' }, lamps: { tag: ['큰 화면', '⏱ 이번 달 순위'], t: '약 1분' }, leak: { tag: [], t: '약 1분' }, sort: { tag: [], t: '약 1분' } };
 const MTHUMB = { dash: 'city_hd' };
 function miniAlbum() {
   show('album'); if (window.PaulSFX) PaulSFX.play('page', .4); if ($('alK')) $('alK').textContent = '바로 하는 놀이';
@@ -177,7 +177,7 @@ function miniAlbum() {
       const b = el('button', 'al'); b.type = 'button'; const im = el('img'); const tb = MTHUMB[x.play] || (x.bg && /^[a-z0-9]+$/.test(x.bg) ? x.bg : (VBG[c.ep] || 'road')); im.src = `bg/${tb}.png`; im.onerror = () => { im.src = `bg/${VBG[c.ep] || 'road'}.png`; }; im.alt = ''; b.appendChild(im);
       const tx = el('span', 'tx'); const nm = x.play === 'sort' && (x.title || '') === '말씀 잇기' ? c.name : (x.title || MNAME[x.play] || '미니게임');
       tx.appendChild(el('b', '', `${n + 1}. ${nm}`)); tx.appendChild(el('small', '', `${i + 1}장 ${c.name}${x.cite ? ' · ' + x.cite : ''}`));
-      const inf = MINFO[x.play] || { tag: [] }; const gs = el('span', 'gs'); if (x.play !== 'sort') gs.appendChild(el('span', 'st', MNAME[x.play] || x.play)); for (const t of inf.tag) gs.appendChild(el('span', '', t)); if (inf.t) gs.appendChild(el('span', '', inf.t)); tx.appendChild(gs);
+      const inf = MINFO[x.play] || { tag: [] }; const gs = el('span', 'gs'); for (const t of inf.tag) gs.appendChild(el('span', '', t)); if (inf.t) gs.appendChild(el('span', '', inf.t)); tx.appendChild(gs);
       const sv = (SS[c.ep] || {})[x.play] || 0; const sr = el('span', 'stars' + (sv ? '' : ' none'), sv ? '★'.repeat(sv) + '☆'.repeat(3 - sv) : '☆☆☆'); b.appendChild(tx); b.appendChild(sr);
       b.onclick = () => { const f = $('frame'); document.querySelectorAll('.scr').forEach((s2) => s2.classList.remove('on')); cancelAnimationFrame(loop); f.style.display = 'block'; f.src = `story/index.html?id=${c.ep}&embed=1&try=${x.play}&k=${idx}`; f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} }; };
       L.appendChild(b); }); }
