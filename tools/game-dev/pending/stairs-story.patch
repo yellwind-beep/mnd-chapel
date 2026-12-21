@@ -1,6 +1,15 @@
 --- tools/game-dev/journey/story/story.js	2026-12-21 09:53:45.624889031 +0900
-+++ /home/claude/journey/story/story.js	2026-12-21 10:59:49.064535969 +0900
-@@ -1043,31 +1043,66 @@
++++ /home/claude/journey/story/story.js	2026-12-21 12:46:52.522403064 +0900
+@@ -755,7 +755,7 @@
+       });
+     }
+     /* ---- 4. 말씀 잇기: 두루마리 ---- */
+-    else if (['dash', 'carry', 'sneak', 'leak', 'lamps'].includes(p.play)) {
++    else if (['dash', 'carry', 'sneak', 'leak', 'lamps'].includes(p.play)) { window.__mgMusic = '';
+       /* 3~6장 미니게임: 군중 헤치고 달리기 / 바오로 부축하기 / 경비병 피해 걷기 */
+       const W = 192, H = 112, G = p.play; MS = 2; cv.width = W * MS; cv.height = H * MS; cv.classList.add('wide'); q.imageSmoothingEnabled = false;
+       const bgI = new Image(); bgI.src = '../bg/' + (p.bg || 'city') + '.png';
+@@ -1043,31 +1043,74 @@
          });
        }
        if (G === 'lamps') {
@@ -15,27 +24,32 @@
 -        cv.addEventListener('pointerdown', (e) => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W; let b = 0, bd = 999; LX.forEach((lx, i) => { if (Math.abs(lx - x) < bd) { bd = Math.abs(lx - x); b = i; } }); if (bd < 16) tapL(b); });
 -        document.addEventListener('keydown', function lk(e) { if (done) { document.removeEventListener('keydown', lk); return; } const n = '12345'.indexOf(e.key); if (n >= 0) tapL(n); });
 +        /* 트로아스: 무한의 계단식 '등불이 켜지는 계단' — 3층 위층 방(사도 20,8-9)까지 어둠 속 계단을 오른다. 큰 화면(전체 화면)으로 한다.
-+           오르기: 보는 방향으로 한 칸 · 방향 바꾸기: 반대로 꺾어 한 칸. 틀리면 떨어져 다시(세 번 떨어진 뒤로는 마지막 계단참부터). */
-+        const NS = 66, FL = [22, 44], STW = 12, STH = 8; const dirs = [1]; { let d = 1, run = 0; for (let i = 1; i < NS; i++) { if (FL.includes(i) || FL.includes(i - 1)) { dirs.push(d); continue; } run++; if (run >= 2 + Math.floor(Math.random() * 4)) { d = -d; run = 0; } dirs.push(d); } }
++           오르기: 보는 방향으로 한 칸 · 방향 바꾸기: 반대로 꺾어 한 칸. 3단계(아래층 40칸 · 바람 부는 계단 50칸 · 위층 방으로 60칸).
++           틀리면 떨어져 그 단계 처음부터 다시. 같은 단계에서 여러 번 떨어지면 숨 막대가 천천히 줄어 조금 쉬워진다. 배경음악 'stairs'. */
++        const FL = [40, 90], NS = 151, STW = 12, STH = 8, STG = [['1단계 · 아래층 계단', '천천히 방향을 익혀요'], ['2단계 · 바람 부는 계단', '창문 바람이 등불을 줄여요'], ['3단계 · 위층 방으로', '숨이 빨리 차요. 끝까지!']];
++        const MID = [20, 65, 120], stOf = (i) => i >= FL[1] ? 2 : i >= FL[0] ? 1 : 0, st0 = (s2) => [0, FL[0], FL[1]][s2];
++        const dirs = [1]; { let d = 1, run = 0; for (let i = 1; i < NS; i++) { if (FL.includes(i) || FL.includes(i - 1) || MID.includes(i) || MID.includes(i - 1)) { dirs.push(d); continue; } run++; const sg2 = stOf(i), lim = [3, 2, 1][sg2] + Math.floor(Math.random() * [4, 4, 3][sg2]); if (run >= lim) { d = -d; run = 0; } dirs.push(d); } }
++        window.__mgMusic = 'stairs';
 +        const SXw = [0], SYw = [0]; for (let i = 1; i < NS; i++) { SXw.push(SXw[i - 1] + dirs[i] * STW); SYw.push(SYw[i - 1] - STH); }
 +        const OIL0 = []; for (let i = 6; i < NS - 3; i += 7 + Math.floor(Math.random() * 4)) OIL0.push(i);
-+        let HH = H, full = false, state = 'ready', k = 0, face = 1, tm = 1, lit = new Set([0]), camX = 0, camY = 0, rad = 40, gust = 0, gustT = 7, combo = 0, lastT = 0, fallT = 0, fallY = 0, best = 0, falls = 0, outT = 0, oil = new Set(OIL0); const hopA = { t: 1, fx: 0, fy: 0 };
++        let HH = H, full = false, state = 'ready', stFalls = 0, clrT = 0, k = 0, face = 1, tm = 1, lit = new Set([0]), camX = 0, camY = 0, rad = 40, gust = 0, gustT = 7, combo = 0, lastT = 0, fallT = 0, fallY = 0, best = 0, falls = 0, outT = 0, oil = new Set(OIL0); const hopA = { t: 1, fx: 0, fy: 0 }, best0 = new Set();
 +        const setFull = (on) => { full = on; $('ovl').classList.toggle('stfs', on); box.classList.toggle('stfs', on); const vw = Math.max(320, innerWidth), vh = Math.max(480, innerHeight); HH = on ? Math.round(Math.min(470, Math.max(260, W * vh / vw))) : H; cv.height = HH * MS; q.imageSmoothingEnabled = false; };
-+        const restart = () => { const ck = falls >= 3 ? Math.max(0, ...FL.filter((f) => f <= best)) : 0; k = ck; face = dirs[ck + 1] || 1; tm = 1; rad = 40; gust = 0; combo = 0; hopA.t = 1; state = 'play'; for (const i of [...lit]) if (i > ck) lit.delete(i); lit.add(ck); oil = new Set(OIL0.filter((i) => i > ck)); camX = SXw[k]; camY = SYw[k];
-+          pop(ck ? `${FL.indexOf(ck) + 2}층 계단참부터 다시!` : '처음부터 다시!', 'gd', 50, 30); };
-+        const fallDown = (why) => { if (state !== 'play') return; state = 'fall'; fallT = 1.1; fallY = 0; miss++; falls++; combo = 0; shk = 1; buzz(60); sfx.no(); pop(why, 'ms', 50, 28); };
-+        const climb = (turn) => { if (over) return; if (state === 'ready') { setFull(true); state = 'play'; T = 0; return; } if (state !== 'play' || k >= NS - 1) return; if (turn) face = -face; const nd = dirs[k + 1];
++        const restart = () => { const sg2 = stOf(k), ck = stFalls >= 2 && best >= MID[sg2] ? MID[sg2] : st0(sg2); k = ck; face = dirs[ck + 1] || 1; tm = 1; rad = 40; gust = 0; combo = 0; hopA.t = 1; state = 'play'; for (const i of [...lit]) if (i > ck) lit.delete(i); lit.add(ck); oil = new Set(OIL0.filter((i) => i > ck)); camX = SXw[k]; camY = SYw[k];
++          pop(MID.includes(ck) ? '계단참부터 다시!' : `${stOf(ck) + 1}단계 처음부터 다시!`, 'gd', 50, 30); };
++        const fallDown = (why) => { if (state !== 'play') return; state = 'fall'; fallT = 1.1; fallY = 0; miss++; falls++; stFalls++; combo = 0; shk = 1; buzz(60); sfx.no(); pop(why, 'ms', 50, 28); };
++        const climb = (turn) => { if (over) return; if (state === 'ready') { setFull(true); state = 'play'; T = 0; return; } if (state === 'clear') { if (clrT <= 0) { state = 'play'; tm = 1; lastT = T; } return; } if (state !== 'play' || k >= NS - 1) return; if (turn) face = -face; const nd = dirs[k + 1];
 +          if (nd !== face) { fallDown(turn ? '반대쪽이에요! 떨어졌어요' : '헛디뎌 떨어졌어요!'); return; }
 +          hopA.fx = SXw[k]; hopA.fy = SYw[k]; hopA.t = 0; k++; best = Math.max(best, k); lit.add(k); tm = Math.min(1, tm + .045); combo = T - lastT < .45 ? combo + 1 : 1; lastT = T;
 +          tone(392 * Math.pow(2, (k % 12) / 12), .05, 'triangle', .035); if (combo > 0 && combo % 10 === 0) { pop(`열심 ×${combo}`, 'gd', 50, 30); rad = Math.min(56, rad + 6); }
 +          if (oil.has(k)) { oil.delete(k); rad = Math.min(58, rad + 14); tm = Math.min(1, tm + .15); pop('기름 한 방울', 'gd', 50, 34); tone(880, .1, 'triangle', .05); }
-+          if (FL.includes(k)) { pop(`${FL.indexOf(k) + 2}층`, 'pf', 50, 22); tone(660, .12); tone(990, .16, 'triangle', .05, .1); }
-+          if (k >= NS - 1) { state = 'top'; pop('3층 위층 방!', 'pf', 50, 22); tone(523, .1); tone(784, .14, 'triangle', .05, .1); tone(1047, .3, 'triangle', .05, .22); outT = 1.8; } };
++          if (MID.includes(k) && !best0.has(k)) { best0.add(k); pop('계단참', 'pf', 50, 22); tone(660, .1); }
++          if (FL.includes(k)) { state = 'clear'; clrT = .8; stFalls = 0; combo = 0; rad = Math.min(58, rad + 10); tone(660, .12); tone(990, .16, 'triangle', .05, .1); tone(1320, .22, 'triangle', .04, .22); }
++          if (k >= NS - 1) { state = 'top'; pop('위층 방에 닿았어요!', 'pf', 50, 22); tone(523, .1); tone(784, .14, 'triangle', .05, .1); tone(1047, .3, 'triangle', .05, .22); outT = 1.8; } };
 +        mkBtn('◀ 방향 바꾸기', () => climb(true)); mkBtn('오르기 ▶', () => climb(false));
 +        cv.addEventListener('pointerdown', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); climb((e.clientX - r.left) / r.width < .5); });
 +        document.addEventListener('keydown', function kd(e) { if (done) { document.removeEventListener('keydown', kd); return; } if (e.repeat) return; if (['ArrowLeft', 'a', 'z'].includes(e.key)) { e.preventDefault(); climb(true); } else if (['ArrowRight', 'd', 'x', ' '].includes(e.key)) { e.preventDefault(); climb(false); } });
-+        window.__lamps = () => ({ phase: state === 'top' || over ? 'done' : state === 'play' ? 'input' : state, need: dirs[k + 1] === face ? 'climb' : 'turn', k, falls }); window.__lampTap = (t) => climb(t === 'turn');
-+        const hudUp = () => { hud.innerHTML = `<span>${k >= FL[1] ? 3 : k >= FL[0] ? 2 : 1}층 · 계단 <b>${k}</b>/${NS - 1}</span><span>떨어짐 <b>${miss}</b></span>`; };
++        window.__lamps = () => ({ phase: state === 'top' || over ? 'done' : state === 'play' ? 'input' : state === 'clear' && clrT <= 0 ? 'clear' : state, need: dirs[k + 1] === face ? 'climb' : 'turn', k, falls, stage: stOf(k) + 1 }); window.__lampTap = (t) => climb(t === 'turn');
++        const hudUp = () => { hud.innerHTML = `<span>${stOf(k) + 1}단계 · 계단 <b>${k}</b>/${NS - 1}</span><span>떨어짐 <b>${miss}</b></span>`; };
 +        const rr = (x, y, w, h, r) => { q.beginPath(); q.moveTo(x + r, y); q.arcTo(x + w, y, x + w, y + h, r); q.arcTo(x + w, y + h, x, y + h, r); q.arcTo(x, y + h, x, y, r); q.arcTo(x, y, x + w, y, r); q.closePath(); };
          loop((dt, tt) => {
 -          T += dt;
@@ -43,7 +57,8 @@
 -          if (phase === 'show') { showT -= dt; if (showT <= 0) { if (show < seq.length) { const i = seq[show]; glow[i] = 1; tone(NOTES[i], .22); show++; showT = Math.max(.42, .7 - ri * .07); } else { phase = 'input'; hud.innerHTML = `<span>같은 순서로 등불을 누르세요</span><span>등불 <b>${ri}</b>/${ROUNDS.length}</span>`; } } }
 -          for (let i = 0; i < 5; i++) glow[i] = Math.max(0, glow[i] - dt * 2.2);
 +          T += dt; hopA.t = Math.min(1, hopA.t + dt * 9);
-+          if (state === 'play') { tm -= dt * (.035 + Math.min(.05, k * .0009)); if (tm <= 0) fallDown('숨이 차 떨어졌어요'); gustT -= dt; if (gustT <= 0) { gust = 2.2; gustT = 6 + Math.random() * 5; pop('창문 바람!', 'ms', 50, 18); } }
++          if (state === 'clear') clrT -= dt;
++          if (state === 'play') { const sg2 = stOf(k), ease = Math.max(.6, 1 - stFalls * .12); tm -= dt * ([.032, .04, .05][sg2] + Math.min(.02, (k - st0(sg2)) * .0004)) * ease; if (tm <= 0) fallDown('숨이 차 떨어졌어요'); if (sg2 >= 1) gustT -= dt; if (gustT <= 0) { gust = 2.2; gustT = 6 + Math.random() * 5; pop('창문 바람!', 'ms', 50, 18); } }
 +          if (state === 'fall') { fallT -= dt; fallY += dt * (40 + (1.1 - fallT) * 260); if (fallT <= 0) restart(); }
 +          gust = Math.max(0, gust - dt); const R0 = (gust > 0 ? Math.max(18, rad * .5) : rad) * (full ? 1.35 : 1); rad = Math.max(32, rad - dt * .6);
 +          const e2 = 1 - Math.pow(1 - hopA.t, 2), px = hopA.t < 1 ? hopA.fx + (SXw[k] - hopA.fx) * e2 : SXw[k], py = (hopA.t < 1 ? hopA.fy + (SYw[k] - hopA.fy) * e2 : SYw[k]) - Math.sin(hopA.t * Math.PI) * 4 + (state === 'fall' ? fallY : 0);
@@ -66,7 +81,7 @@
 +          const [plx, ply] = toS(px, py - 8), span = full ? 22 : 9;
 +          for (let i = Math.max(0, k - 30); i < Math.min(NS, k + span); i++) { const [sx, sy] = toS(SXw[i], SYw[i]), d = Math.hypot(sx - plx, sy - ply), on = lit.has(i), vis = on ? 1 : Math.max(0, 1 - d / R0);
 +            if (vis <= .02 || sy < -10 || sy > HH + 10) continue; q.globalAlpha = vis; P('#1a120c', sx - STW / 2 - 1, sy, STW + 2, 5); P(on ? '#8a6a46' : '#5a4a3a', sx - STW / 2, sy, STW, 2); P(on ? '#5a4430' : '#3a2e24', sx - STW / 2, sy + 2, STW, 3);
-+            if (FL.includes(i) || i === NS - 1) { P('#3a2a1e', sx - 22, sy, 44, 4); P('#8a6a46', sx - 22, sy, 44, 1); }
++            if (FL.includes(i) || MID.includes(i) || i === NS - 1) { P('#3a2a1e', sx - 22, sy, 44, 4); P('#8a6a46', sx - 22, sy, 44, 1); }
 +            if (oil.has(i)) { P('#2a1a10', sx - 2, sy - 6, 5, 6); P('#e2b65c', sx - 1, sy - 5, 3, 4); P('#fff0b0', sx, sy - 7 + Math.sin(tt * 5), 1, 1); }
 +            q.globalAlpha = 1;
 +            if (on) { const lx = sx + (dirs[i] > 0 ? -STW / 2 - 3 : STW / 2 + 2), ly = sy - 9; const lg = q.createRadialGradient(lx, ly, 0, lx, ly, 9); lg.addColorStop(0, `rgba(255,210,120,${.55 + .15 * Math.sin(tt * 9 + i)})`); lg.addColorStop(1, 'rgba(255,180,80,0)'); q.fillStyle = lg; q.fillRect(lx - 9, ly - 9, 18, 18); P('#7a5a3a', lx - 1, ly + 2, 3, 2); P('#ffe2a8', lx, ly - 1 + Math.round(Math.sin(tt * 11 + i)), 1, 2); } }
@@ -82,11 +97,20 @@
 +          q.restore();
 +          // 위: 시간 막대와 층 / 아래: 큰 화면에서는 두 버튼을 그림으로
 +          P('rgba(10,20,30,.75)', 8, 5, W - 16, 5); P(tm < .25 ? '#e48a6a' : '#ffd27a', 9, 6, (W - 18) * Math.max(0, tm), 3);
-+          if (full) { q.fillStyle = '#f4ecdd'; q.font = '700 8px sans-serif'; q.textAlign = 'left'; q.fillText(`${k >= FL[1] ? 3 : k >= FL[0] ? 2 : 1}층 · ${k}/${NS - 1}`, 9, 20); q.textAlign = 'right'; q.fillText(`떨어짐 ${miss}`, W - 9, 20); q.textAlign = 'left';
++          if (full) { q.fillStyle = '#f4ecdd'; q.font = '700 8px sans-serif'; q.textAlign = 'left'; q.fillText(`${stOf(k) + 1}단계 · ${k - st0(stOf(k))}/${[FL[0], FL[1] - FL[0], NS - 1 - FL[1]][stOf(k)]}`, 9, 20); q.textAlign = 'right'; q.fillText(`떨어짐 ${miss}`, W - 9, 20); q.textAlign = 'left';
 +            const by = HH - 34; for (const [x, lab, hot] of [[6, '◀ 방향 바꾸기', false], [W / 2 + 3, '오르기 ▶', true]]) { rr(x, by, W / 2 - 9, 26, 6); q.fillStyle = hot ? 'rgba(226,182,92,.28)' : 'rgba(120,160,200,.22)'; q.fill(); q.strokeStyle = hot ? 'rgba(255,226,168,.7)' : 'rgba(180,210,240,.6)'; q.lineWidth = 1; q.stroke(); q.fillStyle = '#fff4e0'; q.font = '700 9px sans-serif'; q.textAlign = 'center'; q.fillText(lab, x + (W / 2 - 9) / 2, by + 16.5); q.textAlign = 'left'; } }
-+          if (state === 'ready') { q.fillStyle = 'rgba(0,0,0,.45)'; q.fillRect(0, 0, W, HH); q.fillStyle = '#ffe2a8'; q.font = '700 9px sans-serif'; q.textAlign = 'center'; q.fillText('화면을 누르면 큰 화면으로 시작해요', W / 2, HH / 2 - 4); q.font = '700 7px sans-serif'; q.fillStyle = '#f4ecdd'; q.fillText('오른쪽: 오르기 · 왼쪽: 방향 바꾸기 · 틀리면 떨어져요', W / 2, HH / 2 + 9); q.textAlign = 'left'; }
++          if (state === 'ready') { q.fillStyle = 'rgba(0,0,0,.45)'; q.fillRect(0, 0, W, HH); q.fillStyle = '#ffe2a8'; q.font = '700 9px sans-serif'; q.textAlign = 'center'; q.fillText('화면을 누르면 큰 화면으로 시작해요', W / 2, HH / 2 - 10); q.font = '700 7px sans-serif'; q.fillStyle = '#f4ecdd'; q.fillText('3단계 · 오른쪽: 오르기 · 왼쪽: 방향 바꾸기', W / 2, HH / 2 + 3); q.fillText('틀리면 떨어져서 그 단계 처음부터 다시 올라요', W / 2, HH / 2 + 14); q.textAlign = 'left'; }
++          if (state === 'clear') { const ns = stOf(k), cy2 = HH * .36; q.fillStyle = 'rgba(0,0,0,.5)'; q.fillRect(0, 0, W, HH); rr(18, cy2 - 26, W - 36, 64, 8); q.fillStyle = 'rgba(30,22,16,.92)'; q.fill(); q.strokeStyle = 'rgba(255,214,140,.7)'; q.lineWidth = 1; q.stroke();
++            q.textAlign = 'center'; q.fillStyle = '#ffe2a8'; q.font = '700 10px sans-serif'; q.fillText(`${ns}단계 통과!`, W / 2, cy2 - 9); q.fillStyle = '#fff4e0'; q.font = '700 8px sans-serif'; q.fillText(STG[ns][0], W / 2, cy2 + 6); q.fillStyle = '#d8ccb8'; q.font = '700 7px sans-serif'; q.fillText(STG[ns][1], W / 2, cy2 + 18); if (clrT <= 0 && Math.sin(tt * 5) > -.3) { q.fillStyle = '#ffd27a'; q.fillText('화면을 누르면 이어서 올라요', W / 2, cy2 + 31); } q.textAlign = 'left'; }
 +          drawParts(dt); hudUp();
-+          if (state === 'top' && outT > 0 && !over) { outT -= dt; if (outT <= 0) { setFull(false); end(['한 번도 떨어지지 않고 위층 방에 닿았어요. 등불이 많이 켜져 있었다 (사도 20,8).', '몇 번 떨어졌지만 다시 올라 위층 방에 닿았어요. 방 안 가득 등불이 켜져요.', '여러 번 떨어졌지만 끝내 위층 방에 닿았어요. 등불이 하나둘 켜져요.']); } }
++          if (state === 'top' && outT > 0 && !over) { outT -= dt; if (outT <= 0) { setFull(false); window.__mgMusic = ''; end(['세 단계를 한 번도 떨어지지 않고 위층 방에 닿았어요. 등불이 많이 켜져 있었다 (사도 20,8).', '몇 번 떨어졌지만 다시 올라 위층 방에 닿았어요. 방 안 가득 등불이 켜져요.', '여러 번 떨어졌지만 끝내 위층 방에 닿았어요. 등불이 하나둘 켜져요.']); } }
          });
        }
      }
+@@ -1622,5 +1665,5 @@
+     const g = document.querySelector('.game'), tense = (g && (ID === 'ephesus' || ID === 'storm')) || cur.fx === 'storm' || cur.bg === 'prison' || (ID === 'ephesus' && /소동|극장|군중/.test(($('place') || {}).textContent || ''));
+     { const SF = window.PaulSFX; if (SF) { const L = []; const g2 = document.querySelector('.game'); const bg = TW ? '' : cur.bg; if (sndOn) { if (bg === 'storm' || cur.fx === 'storm' || (g2 && ID === 'storm')) L.push('storm'); if (bg === 'theatre' || (g2 && ID === 'ephesus')) L.push('crowd'); if (bg === 'harbor' || bg === 'beach') L.push('sail'); if (!TW && cur.cast.some((c) => c.id === 'magus')) L.push('fire'); } for (const n of L) SF.loop(n, n === 'sail' ? .25 : .32); SF.only(L); if (bg === 'prison' && window.__lastBg !== 'prison' && sndOn) SF.play('chains', .5); window.__lastBg = bg; } }
+     const hymn = cur.bg === 'prison' && ID === 'philippi', sea = !tense && !TW && (cur.bg === 'harbor' || cur.bg === 'beach' || (ID === 'storm' && cur.fx !== 'storm'));
+-    PM.set(TW ? 'town' : hymn ? 'hymn' : tense ? 'tense' : sea ? 'sea' : (ID === 'rome' && document.querySelector('#ovl.show') && /끝|마침|다 달려/.test(($('ovl') || {}).textContent || '')) ? 'ending' : ''); }, 500); }
++    PM.set(window.__mgMusic && document.querySelector('#ovl.show') ? window.__mgMusic : TW ? 'town' : hymn ? 'hymn' : tense ? 'tense' : sea ? 'sea' : (ID === 'rome' && document.querySelector('#ovl.show') && /끝|마침|다 달려/.test(($('ovl') || {}).textContent || '')) ? 'ending' : ''); }, 500); }
+ })();
