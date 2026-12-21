@@ -1742,14 +1742,15 @@ async function armorStep(id) {
     const row = el('div', 'arm-row'); for (const x of PaulArmor.LIST) { const i2 = el('img'); i2.src = PaulArmor.icon(x.id, PaulArmor.state(x.id, armCh), 3); i2.alt = x.name; i2.title = x.name; row.appendChild(i2); } box.appendChild(row);
     const b = el('button', 'btn', '계속'); b.onclick = () => close(); box.appendChild(b); setTimeout(() => b.focus(), 60); try { sfx.card(); tone(880, .12, 'triangle', .05); tone(1175, .18, 'triangle', .05, .12); } catch (e) {} });
 }
+const ARM_PL = { belt: '다마스쿠스', shoes: '안티오키아', shield: '필리피', breast: '카이사리아', helmet: '폭풍', sword: '로마' }, ARM_ORDER = ['belt', 'shoes', 'shield', 'breast', 'helmet', 'sword'];
 async function armorAllStep() {
   if (!window.PaulArmor) return; const sts = PaulArmor.LIST.map((x) => PaulArmor.state(x.id, armCh)), got = sts.filter(Boolean).length, shine = sts.filter((x) => x === 2).length; S.ch.arm_n = got; S.ch.arm_shine = shine; if (got === 6) S.ch.arm_all = 1; save();
   await overlay((box, close) => { box.classList.add('armor'); box.style.textAlign = 'center';
     box.appendChild(el('div', 'kick', '하느님의 무기 (에페 6,13-17 참조)'));
-    const grid = el('div', 'arm-grid'); PaulArmor.LIST.forEach((x, i) => { const c = el('div', 'arm-it' + (sts[i] === 2 ? ' on' : '')); c.style.animationDelay = (i * .2) + 's'; const im = el('img'); im.src = PaulArmor.icon(x.id, sts[i], 4); im.alt = ''; c.append(im, el('small', '', sts[i] ? x.name : '?')); grid.appendChild(c); }); box.appendChild(grid);
+    const grid = el('div', 'arm-grid'); PaulArmor.LIST.forEach((x, i) => { const c = el('div', 'arm-it' + (sts[i] === 2 ? ' on' : '')); c.style.animationDelay = (i * .2) + 's'; const im = el('img'); im.src = PaulArmor.icon(x.id, sts[i], 4); im.alt = ''; const pl = ARM_PL[x.id] || '?'; const lb = el('small', sts[i] ? '' : 'arm-pl', sts[i] ? x.name : '? ' + pl); if (!sts[i]) c.title = pl + '에서 받을 수 있어요'; c.append(im, lb); grid.appendChild(c); }); box.appendChild(grid);
     if (got === 6) { box.appendChild(el('h2', '', shine === 6 ? '빛나는 하느님의 무기를 모두 갖추었어요' : '하느님의 무기를 모두 갖추었어요'));
       box.appendChild(el('p', 'mut', '바오로를 지키던 병사들 사이에, 그가 갇힌 것이 그리스도 때문이라는 사실이 온 친위대에 알려졌다. (필리 1,13 참조) 길 위에서 만난 여섯 군인이 그 소식의 첫 증인이었어요.')); }
-    else box.appendChild(el('p', 'mut', `여섯 조각 가운데 ${got}조각을 모았어요. 다마스쿠스·안티오키아·필리피·카이사리아·폭풍·로마에서 만나는 군인들에게서 조각을 받을 수 있어요.`));
+    else { const miss = ARM_ORDER.filter((id) => !sts[PaulArmor.LIST.findIndex((x) => x.id === id)]).map((id) => ARM_PL[id]); box.appendChild(el('p', 'mut', `여섯 조각 가운데 ${got}조각을 모았어요. 남은 조각은 ${miss.join('·')}에서 만나는 군인${miss.length > 1 ? '들' : ''}에게서 받을 수 있어요.`)); }
     const b = el('button', 'btn', '계속'); b.onclick = () => close(); box.appendChild(b); setTimeout(() => b.focus(), 60); try { sfx.card(); } catch (e) {} });
 }
 async function dayStep(st) {
@@ -1821,6 +1822,8 @@ function ending() {
   if (EMBED) parent.postMessage({ paul: 'clear', ep: ID }, '*');
   overlay((box, close) => {
     box.appendChild(el('div', 'kick', `${C.title} · 다 걸었어요`)); box.appendChild(el('h2', '', C.lesson));
+    if (GOALS.days.length || GOALS.talks.length) { const ch = S.ch || {}, miss = GOALS.days.filter((d) => (+ch[d.key || 'hearts'] || 0) < d.need).map((d) => `◇ ${d.title}: ${d.goal}`), tw = GOALS.talks.filter((k) => ch[k]).length; if (GOALS.tn && tw < GOALS.tn) miss.push(`◇ 말씀 카드 대화 ${GOALS.tn}번 성공 (이번에 ${tw}번)`);
+      const eg = el('div', 'endgoal' + (miss.length ? '' : ' ok')); eg.appendChild(el('b', '', miss.length ? '🥈 은 배지를 받았어요' : '🥇 금 배지를 받았어요!')); if (miss.length) { eg.appendChild(el('small', '', '다시 걸으면 금 배지까지 —')); miss.forEach((m) => eg.appendChild(el('span', '', m))); } box.appendChild(eg); }
     box.appendChild(el('p', 'mut', '이 장에서 들은 말씀이에요. 가장 마음에 남는 하나에 별을 달아 간직하세요.'));
     const M3 = get(MK, {}); let keep = (M3.keep || {})[ID]; const cards = [];
     for (const k of Object.keys(C.words)) { const [t, full, cite] = C.words[k]; const c = el('button', 'card' + (keep === k ? ' keep' : '')); c.style.textAlign = 'left'; c.style.width = '100%'; c.appendChild(el('b', '', (keep === k ? '★ ' : '') + t)).style.cssText = "display:block;font-family:'Noto Serif KR',serif;color:#8a3a2a"; c.appendChild(el('p', '', full)).style.fontSize = '15px'; c.appendChild(el('small', '', cite)); c.onclick = () => { keep = k; const M4 = get(MK, {}); M4.keep = M4.keep || {}; M4.keep[ID] = k; put(MK, M4); heardSave(k); cards.forEach(([kk, cc]) => { cc.classList.toggle('keep', kk === k); cc.firstChild.textContent = (kk === k ? '★ ' : '') + C.words[kk][0]; }); sfx.ok(); }; cards.push([k, c]); box.appendChild(c); }
