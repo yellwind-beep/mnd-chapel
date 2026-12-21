@@ -815,32 +815,37 @@ function play(p) {
           const words = String(b.label).split(' · ')[0].split(' '), icon = /^[▲▼◀▶⏸↺💡]/.test(words[0]) ? words.shift() : null; q.fillStyle = b.on ? '#1a1208' : '#fff4e0'; q.textAlign = 'center'; q.textBaseline = 'middle'; const cy = y + h / 2;
           if (icon) { q.font = '700 12px sans-serif'; q.fillText(icon.replace('⏸', '⏳'), x + w / 2, cy - (words.length ? 5 : 0)); } q.font = '700 6.5px sans-serif'; words.forEach((wd, i) => q.fillText(wd, x + w / 2, cy + (icon ? 6 : -(words.length - 1) * 4) + i * 8)); q.textAlign = 'left'; q.textBaseline = 'alphabetic'; } };
       const rdyDraw = (tt) => { const ww = FS ? FW : W; q.fillStyle = 'rgba(0,0,0,.55)'; q.fillRect(0, 0, ww, H); q.textAlign = 'center'; q.fillStyle = '#ffe2a8';
-        if (RDY) { q.font = '700 9px sans-serif'; q.fillText(innerWidth > innerHeight ? '화면을 누르면 시작해요' : '화면을 누르면 가로 큰 화면으로 시작해요', ww / 2, H / 2 - 8); q.font = '700 7px sans-serif'; q.fillStyle = '#f4ecdd'; q.fillText(innerWidth > innerHeight ? '버튼은 화면 양옆에 있어요' : '휴대폰을 옆으로 돌려 잡고 해요', ww / 2, H / 2 + 6); }
+        if (RDY) { q.font = '700 9px sans-serif'; q.fillText(innerWidth > innerHeight ? '화면을 누르면 시작해요' : '화면을 누르면 가로 큰 화면으로 시작해요', ww / 2, H / 2 - 8); q.font = '700 8px sans-serif'; q.fillStyle = '#f4ecdd'; q.fillText(innerWidth > innerHeight ? '버튼은 화면 양옆에 있어요' : '휴대폰을 옆으로 돌려 잡고 해요', ww / 2, H / 2 + 6); }
         else { q.font = '700 9px sans-serif'; q.fillText(box.classList.contains('rot') ? '휴대폰을 옆으로 돌려 잡으세요' : '준비하세요', ww / 2, H / 2 - 12); q.font = '900 22px sans-serif'; q.fillStyle = '#fff4e0'; q.fillText(String(Math.ceil(cdT)), ww / 2, H / 2 + 16); }
         q.textAlign = 'left'; };
-      const RKG = ['lamps', 'leak'];
-      /* 타임어택 기록: 이번 달 순위(매달 1일 새로 시작). 서버는 성당 홈페이지 구글 스크립트(type:'rank'). */
+      /* 기록 겨루기: 게임마다 이번 달 순위(매달 1일 새로 시작). 시간 게임(계단·짐 던지기)은 빠를수록, 점수 게임(달리기·다리·보드판)은 점수가 높을수록 위.
+         올릴 때 '성당 · 별명'을 적는다. 서버는 성당 홈페이지 구글 스크립트(type:'rank'). */
+      const RKG = ['lamps', 'leak', 'dash', 'carry', 'sneak'], RKP = ['dash', 'carry', 'sneak'].includes(G);
       const RK_URL = 'https://script.google.com/macros/s/AKfycbx-gFHU_phfT2KEgMIQEc4lPIZOSdz-cL_owQ6GxwQPAzwPcaYzNXo9fV_eUXAQ2n99/exec', rkId = (() => { try { let v = localStorage.getItem('paul-rank-id'); if (!v) { v = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-6); localStorage.setItem('paul-rank-id', v); } return v; } catch (e) { return ''; } })();
-      const rkName = () => { try { return localStorage.getItem('paul-rank-name') || ''; } catch (e) { return ''; } };
+      const rkGet = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, rkSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
       const rkPost = (body) => fetch(RK_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ type: 'rank', game: G, id: rkId }, body)) }).then((r) => r.json()).catch(() => null);
-      let topR = null; if (RKG.includes(G)) rkPost({ view: 1 }).then((r) => { if (r && r.ok) topR = r; });
-      const rankBox = (sec, falls) => { const wrap = el('div', 'rank'); const myBest = (() => { try { return parseFloat(localStorage.getItem('paul-rank-best:' + G + ':' + new Date().toISOString().slice(0, 7))) || 0; } catch (e) { return 0; } })();
-        const isBest = !myBest || sec < myBest; if (isBest) try { localStorage.setItem('paul-rank-best:' + G + ':' + new Date().toISOString().slice(0, 7), String(sec)); } catch (e) {}
-        wrap.appendChild(el('div', 'rk-me', `⏱ 이번 기록 ${sec.toFixed(1)}초${isBest ? ' · 내 최고 기록!' : ` · 내 최고 ${myBest.toFixed(1)}초`}`));
-        const form = el('div', 'rk-form'); const inp = el('input'); inp.type = 'text'; inp.maxLength = 12; inp.placeholder = '별명 (예: 다윗)'; inp.value = rkName() || (myName() !== '동행자' ? myName() : ''); const go = el('button', 'btn', '순위에 올리기'); form.append(inp, go); wrap.appendChild(form);
+      let topR = null, playT = 0; if (RKG.includes(G)) rkPost({ view: 1 }).then((r) => { if (r && r.ok) topR = r; });
+      const rkFmt = (t) => (RKP ? `${t.p}점` : `${Number(t.s).toFixed(1)}초`);
+      const rankBox = (sec, falls, pts) => { const wrap = el('div', 'rank'), mk = 'paul-rank-best:' + G + ':' + new Date().toISOString().slice(0, 7), myBest = parseFloat(rkGet(mk)) || 0;
+        const isBest = RKP ? pts > myBest : (!myBest || sec < myBest); if (isBest) rkSet(mk, String(RKP ? pts : sec));
+        wrap.appendChild(el('div', 'rk-me', RKP ? `🏅 이번 점수 ${pts}점${isBest ? ' · 내 최고 기록!' : ` · 내 최고 ${myBest}점`}` : `⏱ 이번 기록 ${sec.toFixed(1)}초${isBest ? ' · 내 최고 기록!' : ` · 내 최고 ${myBest.toFixed(1)}초`}`));
+        const form = el('div', 'rk-form'); const inC = el('input'); inC.type = 'text'; inC.maxLength = 14; inC.placeholder = '성당 (예: 국방부 성당)'; inC.value = rkGet('paul-rank-chapel');
+        const inp = el('input'); inp.type = 'text'; inp.maxLength = 12; inp.placeholder = '별명·세례명 (예: 다윗)'; inp.value = rkGet('paul-rank-name') || (myName() !== '동행자' ? myName() : ''); const go = el('button', 'btn', '순위에 올리기'); form.append(inC, inp, go); wrap.appendChild(form);
         const list = el('div', 'rk-list', '이번 달 순위를 불러오는 중…'); wrap.appendChild(list);
-        const note = el('p', 'rk-note', '순위는 한 달 동안 모이고, 매달 1일에 새로 시작해요. 한 사람(한 휴대폰)은 가장 좋은 기록 하나만 올라가요.'); wrap.appendChild(note);
+        wrap.appendChild(el('p', 'rk-note', '순위는 누구나 볼 수 있어요. 실명 대신 별명이나 세례명을 써 주세요. 순위는 매달 1일에 새로 시작하고, 한 사람(한 휴대폰)은 가장 좋은 기록 하나만 올라가요.'));
         const draw = (r, msg) => { list.innerHTML = ''; if (!r || !r.ok) { list.textContent = msg || '지금은 순위를 불러올 수 없어요. 인터넷 연결을 확인해 주세요.'; return; }
-          const h = el('div', 'rk-h', `${r.month.replace('-', '년 ')}월 순위 · ${r.reset}에 새로 시작`); list.appendChild(h);
+          if (r.newTop) { const nt = el('div', 'rk-new', '🥇 새 1등! 이번 달 명예의 전당에 이름이 올라갔어요'); list.appendChild(nt); }
+          list.appendChild(el('div', 'rk-h', `${r.month.replace('-', '년 ')}월 순위 · ${r.reset}에 새로 시작`));
           if (!r.top.length) list.appendChild(el('div', 'rk-row', '아직 기록이 없어요. 첫 기록을 올려 보세요!'));
-          r.top.forEach((t, i) => { const row = el('div', 'rk-row' + (t.me ? ' me' : '')); row.append(el('span', 'rk-n', ['🥇', '🥈', '🥉'][i] || `${i + 1}`), el('span', 'rk-nm', t.n), el('span', 'rk-s', `${t.s.toFixed(1)}초`), el('span', 'rk-f', t.f ? `떨어짐 ${t.f}` : '한 번에!')); list.appendChild(row); });
+          r.top.forEach((t, i) => { const row = el('div', 'rk-row' + (t.me ? ' me' : '')); const nm = el('span', 'rk-nm'); nm.appendChild(el('b', '', t.n)); if (t.c) nm.appendChild(el('small', '', t.c)); row.append(el('span', 'rk-n', ['🥇', '🥈', '🥉'][i] || `${i + 1}`), nm, el('span', 'rk-s', rkFmt(t)), el('span', 'rk-f', RKP ? `${Number(t.s).toFixed(0)}초` : (t.f ? `떨어짐 ${t.f}` : '한 번에!'))); list.appendChild(row); });
           if (r.mine > 10) list.appendChild(el('div', 'rk-row me', `내 순위 ${r.mine}등`)); };
         rkPost({ view: 1 }).then((r) => draw(r));
-        go.onclick = () => { const nm = inp.value.trim().slice(0, 12) || '동행자'; try { localStorage.setItem('paul-rank-name', nm); } catch (e) {} go.disabled = true; go.textContent = '올리는 중…'; list.textContent = '올리는 중…';
-          rkPost({ name: nm, sec: Math.round(sec * 10) / 10, falls: falls == null ? miss : falls }).then((r) => { draw(r, '기록을 올리지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); if (r && r.ok) { go.textContent = r.mine ? `${r.mine}등으로 올렸어요` : '올렸어요'; } else { go.disabled = false; go.textContent = '다시 올리기'; } }); };
+        go.onclick = () => { const nm = inp.value.trim().slice(0, 12) || '동행자', ch = inC.value.trim().slice(0, 14); rkSet('paul-rank-name', nm); rkSet('paul-rank-chapel', ch); go.disabled = true; go.textContent = '올리는 중…'; list.textContent = '올리는 중…';
+          rkPost({ name: nm, chapel: ch, sec: Math.round(sec * 10) / 10, falls: falls == null ? miss : falls, pts: pts || 0 }).then((r) => { draw(r, '기록을 올리지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); if (r && r.ok) { go.textContent = r.mine ? `${r.mine}등으로 올렸어요` : '올렸어요'; if (r.newTop) { tone(784, .12); tone(1047, .2, 'triangle', .05, .12); } } else { go.disabled = false; go.textContent = '다시 올리기'; } }); };
         return wrap; };
+      const rankLater = (sec, falls, pts) => setTimeout(() => { if (ctrl.isConnected) ctrl.appendChild(rankBox(sec, falls, pts)); }, 1700);
       const loopW = (fn) => loop((dt, tt) => { if (FS) { q.setTransform(MS, 0, 0, MS, FOX * MS, 0); q.imageSmoothingEnabled = false; } const frz = RDY || cdT > 0; if (cdT > 0 && !RDY) cdT -= dt;
-        fn(frz ? 0 : dt, tt); if (FS) { q.setTransform(MS, 0, 0, MS, 0, 0); fsSide(tt); } if (frz) rdyDraw(tt); });
+        if (!frz && !over) playT += dt; fn(frz ? 0 : dt, tt); if (FS) { q.setTransform(MS, 0, 0, MS, 0, 0); fsSide(tt); } if (frz) rdyDraw(tt); });
       if (G === 'dash') {
         /* 리스트라: 쿠키런식 옆으로 달리기 — 누르면 점프(두 번 누르면 이단 점프), 꾹 누르거나 ▼ 로 숙이기.
            항아리·구경꾼은 뛰어넘고, 황소는 이단 점프, 화환 줄은 숙여서 지나간다. 숨(체력)은 줄어들고 물병으로 채운다. 빛 3개마다 성령의 바람(잠깐 질주·무적). */
@@ -910,7 +915,7 @@ function play(p) {
           if (!(inv > 0 && Math.floor(tt * 16) % 2) || wind > 0) { if (wind > 0) { q.save(); for (const [dx, al] of [[-14, .18], [-7, .32]]) { q.globalAlpha = al; q.translate(dx, 0); fig(meF, tt * 2); q.translate(-dx, 0); } q.restore(); const g6 = q.createRadialGradient(PX, meF.y - 12, 2, PX, meF.y - 12, 20); g6.addColorStop(0, 'rgba(191,230,255,.35)'); g6.addColorStop(1, 'rgba(191,230,255,0)'); q.fillStyle = g6; q.fillRect(PX - 20, meF.y - 32, 40, 40); } fig(meF, tt * 2); }
           // 끝: 성문 앞 제단
           if (dist > GOAL - 240) { const ax = W - (dist - (GOAL - 240)) * .9; P('#5a4a3a', ax - 1, GY - 15, 20, 15); P('#8a7a6a', ax, GY - 14, 18, 14); P('#b8a88e', ax - 2, GY - 16, 22, 3); P('#f7a24a', ax + 6, GY - 22, 6, 6); P('#fff1b0', ax + 8, GY - 25 + Math.sin(tt * 12), 2, 3);
-            if (!over && ax < PX + 16) { pop('제단 앞에 닿았어요!', 'pf', 50, 22); end(['한 번도 부딪히지 않고 제단 앞에 닿았어요! 칼이 들리기 직전이에요.', '몇 번 부딪혔지만 제단 앞에 닿았어요.', '여러 번 부딪혔지만 끝내 제단 앞에 닿았어요.']); } }
+            if (!over && ax < PX + 16) { pop('제단 앞에 닿았어요!', 'pf', 50, 22); { const pts = Math.max(10, 1000 + lights * 15 - miss * 80 + Math.round(breath * 200)); pop(`${pts}점`, 'gd', 50, 34); rankLater(playT, miss, pts); } end(['한 번도 부딪히지 않고 제단 앞에 닿았어요! 칼이 들리기 직전이에요.', '몇 번 부딪혔지만 제단 앞에 닿았어요.', '여러 번 부딪혔지만 끝내 제단 앞에 닿았어요.']); } }
           // 위쪽: 숨 막대 + 진행
           hudFS = () => ({ b: breath, l: wind > 0 ? '성령의 바람!' : ['1구간 · 시장 골목', '2구간 · 광장', '3구간 · 성문 앞'][sec], r: `빛 ${lights} · 부딪힘 ${miss}`, p: dist / GOAL });
           if (!FS) { P('rgba(10,20,30,.7)', 8, 5, 70, 6); P(breath < .25 ? '#e48a6a' : '#7ab8d8', 9, 6, 68 * breath, 4); q.fillStyle = '#e8f4ff'; q.font = '700 6px sans-serif'; q.fillText('숨', 80, 10.5);
@@ -958,7 +963,7 @@ function play(p) {
           if (state === 'fix') { fixT -= dt; const want = N1.x + N1.w / 2 - pr; len += (want - len) * Math.min(1, dt * 8); if (fixT <= 0) { len = want; planks.push({ x: pr, len, fixed: 1 }); if (msg++ === 0) pop('바르나바가 판자를 고쳐 놓았어요', 'gd', 50, 40); state = 'walk'; } }
           if (state === 'walk') { const tgt = N1.x + N1.w - 6; walkX = Math.min(tgt, walkX + dt * 42); if (walkX >= tgt) { crossed++; cur++; hudUp(); if (crossed === 6 || crossed === 12) { pop(crossed === 6 ? '2구간 · 별밤 길' : '3구간 · 새벽 길', 'pf', 50, 22); tone(660, .1); tone(880, .14, 'triangle', .05, .1); } if (cur + 1 < NG + 1 && pillars.length < NG + 1) addP(); state = pillars[cur + 1] ? 'scroll' : 'arrive'; len = 0; } }
           if (state === 'scroll') { const goal = pillars[cur].x + pillars[cur].w - 46; camX += (goal - camX) * Math.min(1, dt * 5); if (Math.abs(goal - camX) < .6) { camX = goal; state = 'idle'; } }
-          if (state === 'arrive' && !over) { camX += ((pillars[cur].x - 40) - camX) * Math.min(1, dt * 3); if (Math.abs((pillars[cur].x - 40) - camX) < 1) { pop('데르베에 닿았어요!', 'pf', 50, 22); end(['한 번도 휘청이지 않고 데르베에 닿았어요. 새벽빛이 두 사람을 비춰요.', '몇 번 휘청였지만 무사히 데르베에 닿았어요.', '여러 번 휘청였지만 끝내 데르베에 닿았어요.']); } }
+          if (state === 'arrive' && !over) { camX += ((pillars[cur].x - 40) - camX) * Math.min(1, dt * 3); if (Math.abs((pillars[cur].x - 40) - camX) < 1) { pop('데르베에 닿았어요!', 'pf', 50, 22); { const pts = Math.max(10, crossed * 30 + perf * 40 - miss * 50 + Math.max(0, Math.round(240 - playT * 2))); pop(`${pts}점`, 'gd', 50, 34); rankLater(playT, miss, pts); } end(['한 번도 휘청이지 않고 데르베에 닿았어요. 새벽빛이 두 사람을 비춰요.', '몇 번 휘청였지만 무사히 데르베에 닿았어요.', '여러 번 휘청였지만 끝내 데르베에 닿았어요.']); } }
           stumble = Math.max(0, stumble - dt);
           // 하늘
           const [c0, c1, c2] = skyAt(prog), sg = q.createLinearGradient(0, 0, 0, H); sg.addColorStop(0, c0); sg.addColorStop(.55, c1); sg.addColorStop(1, c2); q.fillStyle = sg; q.fillRect(0, 0, W, H);
@@ -1029,7 +1034,7 @@ function play(p) {
           { who: '어린 목동', map: ['R..H..G', '. .  . ', '.....H.', '. . . .', 'P...H..'], guards: [{ type: 'patrol', path: ['3,4', '4,4', '5,4'], range: 1, off: 0 }, { type: 'turn', at: '6,4', dirs: ['U', 'R', 'D', 'L'], range: 2 }, { type: 'turn', at: '2,1', dirs: ['U', 'R', 'D', 'L'], range: 1 }] },
         ];
         const WHO_AI = { '회당 서기': ['t_beard', '#5a6a8a'], '퇴역 백인대장': ['t_old', '#7a5a3a'], '포도밭 처녀': ['t_girl', '#8a4a6a'], '천막 장인': ['t_cloth', '#6a6a3a'], '어린 목동': ['t_boy', '#4a7a5a'] };
-        let banT = 0, lv = 0, B = null, st = null, par = 0, hints = 0, caughtLv = 0, anim = 0, from = null, phase = 'play', phaseT = 0; const stars = [];
+        let turnSum = 0, banT = 0, lv = 0, B = null, st = null, par = 0, hints = 0, caughtLv = 0, anim = 0, from = null, phase = 'play', phaseT = 0; const stars = [];
         let OX = 28, OY = 26, CS = 26, RS = 21; const SX = (k) => { const [x, y] = k.split(',').map(Number); return OX + x * CS + y * 5; }, SY = (k) => { const y = +k.split(',')[1]; return OY + y * RS; };
         const startLv = () => { B = parseLevel(LEVELS[lv]); { const m = LEVELS[lv].map, cols = Math.max(...m.map((r) => r.length)), rows = m.length; CS = cols >= 7 ? 23 : 26; RS = rows >= 5 ? 18 : 21; OX = Math.round((W - ((cols - 1) * CS + (rows - 1) * 5)) / 2); OY = Math.round((H - (rows - 1) * RS) / 2) + 6; } st = { p: B.S, f: null, picked: false, t: 0, scroll: false }; from = null; anim = 1; phase = 'play'; banT = 1.8; caughtLv = 0; hints = 0; par = (solve(B, st, false) || []).length + 2; hudUp(); };
         const hudUp = () => { hud.innerHTML = `<span>${lv + 1}/${LEVELS.length}판 · ${LEVELS[lv].who}</span><span>차례 <b>${st ? st.t : 0}</b>/${par} · 들킴 <b>${miss}</b></span>`; };
@@ -1038,21 +1043,24 @@ function play(p) {
           if (!from.picked && st.picked) { pop(`${LEVELS[lv].who}와 만났어요! 이제 집으로`, 'gd', 50, 22); tone(660, .1, 'triangle', .05); }
           if (st.scroll && !from.sc && to === B.R) { pop('두루마리를 주웠어요', 'gd', 50, 30); }
           if (r.caught) { phase = 'caught'; phaseT = 1.1; miss++; caughtLv++; shk = 1; buzz(50); sfx.no(); pop('들켰어요! 이 판을 다시 해요', 'ms', 50, 28); }
-          else if (st.picked && st.p === B.S) { phase = 'clear'; phaseT = 1.6; const s3 = [caughtLv === 0, st.t <= par && hints === 0, st.scroll]; stars[lv] = s3; const n = s3.filter(Boolean).length;
+          else if (st.picked && st.p === B.S) { phase = 'clear'; phaseT = 1.6; turnSum += st.t; const s3 = [caughtLv === 0, st.t <= par && hints === 0, st.scroll]; stars[lv] = s3; const n = s3.filter(Boolean).length;
             pop(`${LEVELS[lv].who}를 데려왔어요 ${'★'.repeat(n)}${'☆'.repeat(3 - n)}`, 'pf', 50, 24); tone(660, .1); tone(880, .12, 'triangle', .05, .1); tone(1175, .2, 'triangle', .05, .2); }
           hudUp(); };
         const hint = () => { if (phase !== 'play' || anim < 1) return; const sol = solve(B, st, !st.scroll && false); if (sol && sol.length) { hints++; hintK = sol[0]; hintT = 1.6; pop('반짝이는 칸으로 가 보세요', 'gd', 50, 30); } else pop('이 판을 다시 해 보세요', 'ms', 50, 30); };
         let hintK = null, hintT = 0;
         btnRow.style.gridTemplateColumns = '1.3fr 1fr 1fr'; mkBtn('⏸ 기다리기', () => move(st.p)); mkBtn('💡 도움', hint); mkBtn('↺ 다시', () => { if (phase === 'play') startLv(); });
-        cv.addEventListener('pointerdown', (e) => { const pt = lp(e), mx = pt.x, my = pt.y + 4; let best = null, bd = 13; for (const k in B.nodes) { const d = Math.hypot(SX(k) - mx, SY(k) - my); if (d < bd) { bd = d; best = k; } } if (best) move(best); });
+        cv.addEventListener('pointerdown', (e) => { const pt = lp(e), mx = pt.x, my = pt.y + 4; let best = null, bd = 13; for (const k in B.nodes) { const d = Math.hypot(SX(k) - mx, SY(k) - my); if (d < bd) { bd = d; best = k; } }
+          // 칸 사이를 눌렀거나 못 가는 칸 가장자리를 눌렀으면 가까운 '갈 수 있는 칸'(파랗게 빛나는 칸)으로 — 손가락이 조금 빗나가도 움직이게
+          if (best !== st.p && phase === 'play') { const ok = B.nb(st.p).filter((k) => !B.guards.some((g) => guardAt(g, st.t).k === k)); if (!best || !ok.includes(best)) { let nb2 = null, nd = 21; for (const k of ok) { const d = Math.hypot(SX(k) - mx, SY(k) - my); if (d < nd) { nd = d; nb2 = k; } } if (nb2 && (!best || nd < bd + 6)) best = nb2; } }
+          if (best) move(best); });
         document.addEventListener('keydown', function kd(e) { if (done) { document.removeEventListener('keydown', kd); return; } const d = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D' }[e.key]; if (d) { e.preventDefault(); const [x, y] = st.p.split(',').map(Number), [dx, dy] = DIRS[d]; move((x + dx) + ',' + (y + dy)); } else if (e.key === ' ') { e.preventDefault(); move(st.p); } });
-        window.__sneak = () => 'board'; window.__board = () => ({ lv, phase, anim, st, hint: (solve(B, st, false) || [])[0] }); window.__boardMove = (k) => move(k);
+        window.__sneak = () => 'board'; window.__board = () => ({ lv, phase, anim, st, hint: (solve(B, st, false) || [])[0] }); window.__boardMove = (k) => move(k); window.__boardPt = (k, dx, dy) => { const r = cv.getBoundingClientRect(); return [r.left + (FOX + SX(k) + (dx || 0)) / FW * r.width, r.top + (SY(k) + (dy || 0) - 4) / H * r.height]; };
         startLv();
         const pawn = (x, y, body, rim, h) => { h = h || 1; q.fillStyle = 'rgba(0,0,0,.35)'; q.beginPath(); q.ellipse(x, y + 1, 5, 2, 0, 0, 7); q.fill(); q.fillStyle = rim; q.beginPath(); q.ellipse(x, y, 4.5, 1.8, 0, 0, 7); q.fill(); q.fillStyle = body; q.beginPath(); q.moveTo(x - 3.5, y); q.lineTo(x - 1.6, y - 8 * h); q.lineTo(x + 1.6, y - 8 * h); q.lineTo(x + 3.5, y); q.fill(); q.beginPath(); q.arc(x, y - 9.5 * h, 2.6, 0, 7); q.fill(); q.fillStyle = 'rgba(255,255,255,.25)'; q.fillRect(x - 1.5, y - 7 * h, 1, 6 * h); };
         loopW((dt, tt) => {
           T += dt; anim = Math.min(1, anim + dt * 5.5); hintT = Math.max(0, hintT - dt);
           if (phase === 'caught') { phaseT -= dt; if (phaseT <= 0) { const keep = miss, cl = caughtLv; startLv(); caughtLv = cl; hudUp(); } }
-          if (phase === 'clear') { phaseT -= dt; if (phaseT <= 0) { if (lv < LEVELS.length - 1) { lv++; startLv(); } else if (!over) { phase = 'done'; const tot = stars.flat().filter(Boolean).length; pop(`다섯 사람이 모두 모였어요 ★${tot}/${LEVELS.length * 3}`, 'pf', 50, 22); end(['한 번도 들키지 않고 다섯 사람을 모두 데려왔어요. 율리아의 집 창에 불이 켜져요.', '몇 번 들켰지만 다섯 사람을 모두 데려왔어요.', '여러 번 들켰지만 끝내 다섯 사람을 모두 데려왔어요.']); } } }
+          if (phase === 'clear') { phaseT -= dt; if (phaseT <= 0) { if (lv < LEVELS.length - 1) { lv++; startLv(); } else if (!over) { phase = 'done'; const tot = stars.flat().filter(Boolean).length; pop(`다섯 사람이 모두 모였어요 ★${tot}/${LEVELS.length * 3}`, 'pf', 50, 22); { const pts = Math.max(10, tot * 60 - miss * 40 + Math.max(0, 400 - turnSum * 4)); pop(`${pts}점`, 'gd', 50, 34); rankLater(playT, miss, pts); } end(['한 번도 들키지 않고 다섯 사람을 모두 데려왔어요. 율리아의 집 창에 불이 켜져요.', '몇 번 들켰지만 다섯 사람을 모두 데려왔어요.', '여러 번 들켰지만 끝내 다섯 사람을 모두 데려왔어요.']); } } }
           // 밤하늘 · 달 · 먼 지붕 (디오라마 뒤쪽)
           const sk = q.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#060a1c'); sk.addColorStop(.55, '#121836'); sk.addColorStop(1, '#1c1828'); q.fillStyle = sk; q.fillRect(-60, 0, W + 120, H);
           for (let i = 0; i < 46; i++) { const sx = (i * 47.3) % (W + 100) - 50, sy = (i * 19.7) % 58; P(`rgba(255,250,230,${.2 + .4 * Math.abs(Math.sin(tt * 1.3 + i * 1.7))})`, sx, sy, 1, 1); }

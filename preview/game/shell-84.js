@@ -158,7 +158,7 @@ function backupUI() {
 
 /* ---------- 미니게임 모음 (?mini=1): 리듬 말고 모든 놀이를 바로 해 보기 ---------- */
 const MNAME = { sort: '말씀 잇기', dash: '점프·숙이기 달리기', carry: '판자 다리 놓기', sneak: '한 칸씩 보드판', leak: '짐 내던지기', lamps: '좌우 계단 오르기' };
-const MINFO = { dash: { tag: ['가로 화면'], t: '약 40초' }, carry: { tag: ['가로 화면'], t: '약 1분' }, sneak: { tag: ['가로 화면'], t: '약 3분' }, lamps: { tag: ['큰 화면', '⏱ 이번 달 순위'], t: '약 1분' }, leak: { tag: ['가로 화면', '⏱ 이번 달 순위'], t: '약 1분 반' }, sort: { tag: [], t: '약 1분' } };
+const MINFO = { dash: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 40초' }, carry: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 1분' }, sneak: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 3분' }, lamps: { tag: ['큰 화면', '⏱ 이번 달 순위'], t: '약 1분' }, leak: { tag: ['가로 화면', '⏱ 이번 달 순위'], t: '약 1분 반' }, sort: { tag: [], t: '약 1분' } };
 const MTHUMB = { dash: 'city_hd', leak: 'storm_hd' };
 function miniAlbum() {
   show('album'); if (window.PaulSFX) PaulSFX.play('page', .4); if ($('alK')) $('alK').textContent = '바로 하는 놀이';
@@ -170,6 +170,16 @@ function miniAlbum() {
   const all = [];
   CH.forEach((c, i) => { const seq = (STORY[c.ep] && STORY[c.ep].seq) || []; const cnt = {};
     seq.forEach((x) => { if (!x || !x.play || x.play === 'rhythm') return; const idx = cnt[x.play] = (cnt[x.play] === undefined ? 0 : cnt[x.play] + 1); all.push({ c, i, x, idx }); }); });
+  // 명예의 전당: 게임별 이번 달 1등(매달 1일 새로)
+  const FG = [['dash', '군중 달리기'], ['carry', '바오로 부축하기'], ['sneak', '경비병 몰래'], ['lamps', '등불 계단'], ['leak', '폭풍 속 짐 던지기']];
+  const fame = el('div', 'fame'); fame.appendChild(el('b', 'fh', '🏆 이번 달 명예의 전당')); const fl = el('div', 'fl', '불러오는 중…'); fame.appendChild(fl); L.appendChild(fame);
+  fetch('https://script.google.com/macros/s/AKfycbx-gFHU_phfT2KEgMIQEc4lPIZOSdz-cL_owQ6GxwQPAzwPcaYzNXo9fV_eUXAQ2n99/exec', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'rank', fame: 1 }) }).then((r) => r.json()).then((r) => {
+    fl.innerHTML = ''; if (!r || !r.ok) { fl.textContent = '지금은 불러올 수 없어요.'; return; }
+    FG.forEach(([g, nm]) => { const t = r.fame && r.fame[g], row = el('div', 'fr'); row.appendChild(el('span', 'fg', nm));
+      if (t) { const w = el('span', 'fw'); w.appendChild(el('b', '', `🥇 ${t.n}`)); if (t.c) w.appendChild(el('small', '', t.c)); row.appendChild(w); row.appendChild(el('span', 'fs', t.p != null ? `${t.p}점` : `${Number(t.s).toFixed(1)}초`)); }
+      else row.appendChild(el('span', 'fw none', '아직 1등이 없어요 · 첫 주인공이 되어 보세요'));
+      fl.appendChild(row); });
+    fame.appendChild(el('small', 'fn', `${r.reset}에 새로 시작해요`)); }).catch(() => { fl.textContent = '지금은 불러올 수 없어요.'; });
   const groups = [['몸으로 하는 놀이', '달리고, 다리를 놓고, 몰래 걷고, 계단을 올라요.', all.filter((g) => g.x.play !== 'sort')], ['말씀 잇기', '장마다 그날 들은 말씀을 이어 맞춰요.', all.filter((g) => g.x.play === 'sort')]];
   for (const [ht, hs, list] of groups) { if (!list.length) continue;
     const h = el('div', 'alh'); h.appendChild(el('b', '', ht)); h.appendChild(el('small', '', hs)); L.appendChild(h);
