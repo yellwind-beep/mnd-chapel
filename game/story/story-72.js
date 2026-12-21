@@ -781,7 +781,7 @@ function play(p) {
         const jump = () => { if (over) return; if (!air) { vy = -205; air = 1; jumps = 1; tone(520, .07, 'square', .03); buzz(5); for (let i = 0; i < 5; i++) dust.push({ x: PX - 4 + i * 2, y: GY, vx: -20 - Math.random() * 30, vy: -10 - Math.random() * 20, l: .35 }); }
           else if (jumps < 2) { vy = -185; jumps = 2; tone(700, .07, 'square', .03); burst(PX, py - 10, '#f4ecdd', 6); } };
         up = (d) => { if (d < 0) jump(); else { slide = .55; if (air) vy = Math.max(vy, 160); } };
-        const jb = mkBtn('▲ 점프 (두 번: 이단)', jump); const sb = mkBtn('▼ 숙이기 (누르고 있기)', () => { holdSlide = true; slide = .3; if (air) vy = Math.max(vy, 160); }, () => { holdSlide = false; });
+        const jb = mkBtn('▲ 점프 · 두 번', jump); const sb = mkBtn('▼ 숙이기 · 꾹', () => { holdSlide = true; slide = .3; if (air) vy = Math.max(vy, 160); }, () => { holdSlide = false; });
         let pDown = null; cv.addEventListener('pointerdown', (e) => { pDown = { y: e.clientY, t: performance.now() }; }); cv.addEventListener('pointerup', (e) => { if (!pDown) return; const d = e.clientY - pDown.y; if (d > 18) up(1); else jump(); pDown = null; });
         hud.innerHTML = '<span>누르면 점프 · ▼ 숙이기</span><span>빛 <b>0</b> · 부딪힘 <b>0</b></span>';
         const hudUp = () => { hud.innerHTML = `<span>${wind > 0 ? '<b style="color:#bfe6ff">성령의 바람!</b>' : '누르면 점프 · ▼ 숙이기'}</span><span>빛 <b>${lights}</b> · 부딪힘 <b>${miss}</b></span>`; };
@@ -864,7 +864,7 @@ function play(p) {
         const ME_ID = specOf('me').ai || 'me_m';
         const press = () => { if (over || state !== 'idle') return; state = 'grow'; holding = true; len = 0; };
         const release = () => { holding = false; if (state !== 'grow') return; state = 'fall'; ang = -Math.PI / 2; tone(330, .08, 'triangle', .04); };
-        mkBtn('누르고 있으면 판자가 자라요 · 떼면 넘어가요', press, release);
+        mkBtn('꾹 누르고 있다가 떼기', press, release).classList.add('wide1');
         cv.addEventListener('pointerdown', (e) => { e.preventDefault(); press(); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(ev, release);
         document.addEventListener('keydown', function kd(e) { if (done) { document.removeEventListener('keydown', kd); return; } if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat) press(); } });
         document.addEventListener('keyup', function ku(e) { if (done) { document.removeEventListener('keyup', ku); return; } if (e.key === ' ' || e.key === 'ArrowUp') release(); });
@@ -966,7 +966,7 @@ function play(p) {
           hudUp(); };
         const hint = () => { if (phase !== 'play' || anim < 1) return; const sol = solve(B, st, !st.scroll && false); if (sol && sol.length) { hints++; hintK = sol[0]; hintT = 1.6; pop('반짝이는 칸으로 가 보세요', 'gd', 50, 30); } else pop('이 판을 다시 해 보세요', 'ms', 50, 30); };
         let hintK = null, hintT = 0;
-        mkBtn('⏸ 기다리기', () => move(st.p)); mkBtn('💡 도움', hint); mkBtn('↺ 다시', () => { if (phase === 'play') startLv(); });
+        btnRow.style.gridTemplateColumns = '1.3fr 1fr 1fr'; mkBtn('⏸ 기다리기', () => move(st.p)); mkBtn('💡도움', hint); mkBtn('↺ 다시', () => { if (phase === 'play') startLv(); });
         cv.addEventListener('pointerdown', (e) => { const r = cv.getBoundingClientRect(), mx = (e.clientX - r.left) / r.width * W, my = (e.clientY - r.top) / r.height * H; let best = null, bd = 13; for (const k in B.nodes) { const d = Math.hypot(SX(k) - mx, SY(k) - my); if (d < bd) { bd = d; best = k; } } if (best) move(best); });
         document.addEventListener('keydown', function kd(e) { if (done) { document.removeEventListener('keydown', kd); return; } const d = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D' }[e.key]; if (d) { e.preventDefault(); const [x, y] = st.p.split(',').map(Number), [dx, dy] = DIRS[d]; move((x + dx) + ',' + (y + dy)); } else if (e.key === ' ') { e.preventDefault(); move(st.p); } });
         window.__sneak = () => 'board'; window.__board = () => ({ lv, phase, anim, st, hint: (solve(B, st, false) || [])[0] }); window.__boardMove = (k) => move(k);
