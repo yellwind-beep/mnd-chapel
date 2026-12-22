@@ -624,7 +624,7 @@ function play(p) {
         setRow.append(cal, spd, hs);
         ctrl.append(wrap, setRow);
         if (Q.get('album')) { const bk = el('button', 'btn ghost', '← 찬미가 앨범으로'); bk.onclick = () => { try { parent.postMessage({ paul: 'album' }, '*'); } catch (e) {} }; ctrl.appendChild(bk); }
-        scene(0, 0); hud.innerHTML = '<span><i class="nw">줄을 직접 누르세요 ·</i><i class="nw">긴 막대는 끝까지</i><b class="nw" style="color:#9fd6ff">▲ 파란 막대는 눌러서 위로 쓸기</b></span><span style="text-align:right"><i class="nw">30콤보 =</i> <i class="nw">찬양 모드</i></span>'; box.classList.add('rmenu');
+        scene(0, 0); hud.innerHTML = '<span style="flex:1;text-align:center;line-height:1.45"><i class="nw">줄을 직접 누르세요 · 긴 막대는 끝까지</i><br><b class="nw" style="color:#9fd6ff">▲ 파란 막대는 눌러서 위로 쓸기</b><br><i class="nw">30콤보 = 찬양 모드</i></span>'; box.classList.add('rmenu');
       };
       /* ---- 박자 맞추기: 똑똑 소리에 맞춰 8번 누르면 이어폰 지연을 잰다 ---- */
       const calibrate = () => {
@@ -818,7 +818,7 @@ function play(p) {
           const words = String(b.label).split(' · ')[0].split(' '), icon = /^[▲▼◀▶⏸↺💡]/.test(words[0]) ? words.shift() : null; q.fillStyle = b.on ? '#1a1208' : '#fff4e0'; q.textAlign = 'center'; q.textBaseline = 'middle'; const cy = y + h / 2;
           if (icon) { q.font = '700 12px sans-serif'; q.fillText(icon.replace('⏸', '⏳'), x + w / 2, cy - (words.length ? 5 : 0)); } q.font = '700 6.5px sans-serif'; words.forEach((wd, i) => q.fillText(wd, x + w / 2, cy + (icon ? 6 : -(words.length - 1) * 4) + i * 8)); q.textAlign = 'left'; q.textBaseline = 'alphabetic'; } };
       const rdyDraw = (tt) => { const ww = FS ? FW : W; q.fillStyle = 'rgba(0,0,0,.55)'; q.fillRect(0, 0, ww, H); q.textAlign = 'center'; q.fillStyle = '#ffe2a8';
-        if (RDY) { q.font = '700 9px sans-serif'; q.fillText(innerWidth > innerHeight ? '화면을 누르면 시작해요' : '화면을 누르면 가로 큰 화면으로 시작해요', ww / 2, H / 2 - 8); q.font = '700 8px sans-serif'; q.fillStyle = '#f4ecdd'; q.fillText(innerWidth > innerHeight ? '버튼은 화면 양옆에 있어요' : '휴대폰을 옆으로 돌려 잡고 해요', ww / 2, H / 2 + 6); }
+        if (RDY) { { const t1 = innerWidth > innerHeight ? '화면을 누르면 시작해요' : '화면을 누르면 가로 큰 화면으로 시작해요'; q.font = '700 9px sans-serif'; const w1 = q.measureText(t1).width; q.font = '700 8px sans-serif'; const w2 = q.measureText(innerWidth > innerHeight ? '버튼은 화면 양옆에 있어요' : '휴대폰을 옆으로 돌려 잡고 해요').width; const pw = Math.min(ww - 12, Math.max(w1, w2) + 24), px = ww / 2 - pw / 2, py = H / 2 - 21, pa = .75 + .25 * Math.sin((tt || 0) * 3); rrW(px, py, pw, 33, 6); q.fillStyle = 'rgba(16,12,22,.86)'; q.fill(); q.strokeStyle = `rgba(226,182,92,${pa.toFixed(2)})`; q.lineWidth = 1; q.stroke(); q.fillStyle = '#ffe2a8'; } q.font = '700 9px sans-serif'; q.fillText(innerWidth > innerHeight ? '화면을 누르면 시작해요' : '화면을 누르면 가로 큰 화면으로 시작해요', ww / 2, H / 2 - 8); q.font = '700 8px sans-serif'; q.fillStyle = '#f4ecdd'; q.fillText(innerWidth > innerHeight ? '버튼은 화면 양옆에 있어요' : '휴대폰을 옆으로 돌려 잡고 해요', ww / 2, H / 2 + 6); }
         else { q.font = '700 9px sans-serif'; q.fillText(box.classList.contains('rot') ? '휴대폰을 옆으로 돌려 잡으세요' : '준비하세요', ww / 2, H / 2 - 12); q.font = '900 22px sans-serif'; q.fillStyle = '#fff4e0'; q.fillText(String(Math.ceil(cdT)), ww / 2, H / 2 + 16); }
         q.textAlign = 'left'; };
       /* 기록 겨루기: 게임마다 이번 달 순위(매달 1일 새로 시작). 시간 게임(계단·짐 던지기)은 빠를수록, 점수 게임(달리기·다리·보드판)은 점수가 높을수록 위.
