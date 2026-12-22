@@ -486,7 +486,10 @@ function play(p) {
     const st = el('p', 'mut', ''); st.style.textAlign = 'center'; st.style.minHeight = '20px'; box.appendChild(st);
     let done = false, raf = 0, t0 = performance.now(), stars = 0;
     const P = (c, x, y, w = 1, h = 1) => { q.fillStyle = c; q.fillRect(Math.round(x), Math.round(y), w, h); };
-    const pop = (text, cls, x = 50, y = 30) => { if (window.__popX) x = window.__popX(x); const d = el('div', 'pop ' + (cls || ''), text); const mg = Math.min(30, String(text).length * 2.4 + 3); d.style.left = Math.max(mg, Math.min(100 - mg, x)) + '%'; d.style.top = y + '%'; pops.appendChild(d); setTimeout(() => d.remove(), 700); };
+    const pop = (text, cls, x = 50, y = 30) => { if (window.__popX) x = window.__popX(x); const d = el('div', 'pop ' + (cls || ''), text); const mg = Math.min(30, String(text).length * 2.4 + 3); d.style.left = Math.max(mg, Math.min(100 - mg, x)) + '%'; d.style.top = y + '%'; pops.appendChild(d);
+      /* 실제 글자 폭으로 한 번 더: 긴 글자가 그림 가장자리에 붙거나 잘리지 않게 */
+      try { const pw = pops.clientWidth, hw = d.offsetWidth * 1.15 / 2 + 6; if (pw > 0 && hw * 2 < pw) { const lx = Math.max(hw, Math.min(pw - hw, x / 100 * pw)); d.style.left = (lx / pw * 100) + '%'; } } catch (e) {}
+      setTimeout(() => d.remove(), / end/.test(' ' + (cls || '')) ? 2000 : 700); };
     const buzz = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
     const parts = []; const burst = (x, y, col, n = 8) => { for (let i = 0; i < n; i++) parts.push({ x, y, vx: (Math.random() - .5) * 60, vy: -Math.random() * 60, life: .6, col }); };
     const drawParts = (dt) => { for (const s of parts) { s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 120 * dt; if (s.life > 0) P(s.col, s.x, s.y, 2, 2); } for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life <= 0) parts.splice(i, 1); };
@@ -1330,12 +1333,12 @@ function play(p) {
         else if (KIND === 'bridge') pop('출렁…', 'ms', 50, 55);
         else S.p.jump = 0; };
       const ending = () => { fin = true; finT = 0;
-        if (KIND === 'gather') { pop('“그리스도인!”', 'pf', 50, 20); S.p.pose = 'arms'; for (const d of S.d) d.pose = 'arms'; }
-        if (KIND === 'bridge') { S.p.tx = 84; S.m.tx = 104; S.b.tx = 124; setTimeout(() => pop('용서', 'pf', 50, 28), 900); }
-        if (KIND === 'crowd') { S.l[0].tx = 44; S.l[2].tx = 60; pop('몇몇 사람이 믿게 되었어요', 'pf', 62, 18); }
-        if (KIND === 'farewell') { for (const e of S.e) e.pose = 'arms'; setTimeout(() => { S.p.tx = W + 24; pop('배에 오르는 바오로', 'pf', 70, 22); }, 700); }
-        if (KIND === 'door') { S.g.forEach((gg, i) => setTimeout(() => { gg.tx = 96; gg.dir = -1; }, 300 + i * 260)); pop('믿음의 문', 'pf', 50, 18); }
-        if (KIND === 'race') { S.p.tx = S.fx + 4; setTimeout(() => { S.p.crown = 1; S.p.pose = 'arms'; pop('의로움의 화관', 'pf', 92, 22); }, 700); } };
+        if (KIND === 'gather') { pop('“그리스도인!”', 'pf end', 50, 20); S.p.pose = 'arms'; for (const d of S.d) d.pose = 'arms'; }
+        if (KIND === 'bridge') { S.p.tx = 84; S.m.tx = 104; S.b.tx = 124; setTimeout(() => pop('용서', 'pf end', 50, 28), 900); }
+        if (KIND === 'crowd') { S.l[0].tx = 44; S.l[2].tx = 60; pop('몇몇 사람이 믿게 되었어요', 'pf end', 62, 18); }
+        if (KIND === 'farewell') { for (const e of S.e) e.pose = 'arms'; setTimeout(() => { S.p.tx = W + 24; pop('배에 오르는 바오로', 'pf end', 70, 22); }, 700); }
+        if (KIND === 'door') { S.g.forEach((gg, i) => setTimeout(() => { gg.tx = 96; gg.dir = -1; }, 300 + i * 260)); pop('믿음의 문', 'pf end', 50, 18); }
+        if (KIND === 'race') { S.p.tx = S.fx + 4; setTimeout(() => { S.p.crown = 1; S.p.pose = 'arms'; pop('의로움의 화관', 'pf end', 92, 22); }, 700); } };
       loop((dt, tt) => {
         if (bgI.complete && bgI.naturalWidth) q.drawImage(bgI, 0, 0, W, H); else P('#2a3a4a', 0, 0, W, H);
         P('rgba(8,14,22,.18)', 0, 0, W, H);

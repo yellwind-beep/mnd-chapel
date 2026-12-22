@@ -53,7 +53,8 @@ canvas.play{width:100%;aspect-ratio:16/10;image-rendering:pixelated;border-radiu
 .stage canvas.play{display:block;width:100%;aspect-ratio:160/112;border-radius:0}
 .pops{position:absolute;inset:0;pointer-events:none}
 .pop{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:15px;text-shadow:0 2px 0 #0b1b27,0 0 6px rgba(0,0,0,.6);animation:popup .7s ease-out forwards;white-space:nowrap}
-.pop.pf{color:#ffe2a8;font-size:17px}.pop.gd{color:#f4ecdd}.pop.ms{color:#e48a6a}.pop.cb{color:#9fd48a;font-size:18px}
+.pop.pf{color:#ffe2a8;font-size:17px}.pop.end{font-size:19px;animation:popend 2s ease-out forwards}.pop.gd{color:#f4ecdd}.pop.ms{color:#e48a6a}.pop.cb{color:#9fd48a;font-size:18px}
+@keyframes popend{0%{opacity:0;transform:translate(-50%,-20%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}22%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1;transform:translate(-50%,-60%) scale(1)}100%{opacity:0;transform:translate(-50%,-110%) scale(1)}}
 @keyframes popup{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-140%) scale(1)}}
 .hud{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);background:#0d1e2a;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
 .hud b{color:#ffe2a8;font-size:15px}
@@ -217,11 +218,11 @@ h2{text-shadow:0 2px 0 rgba(0,0,0,.35)}
   </div>
 </div>
 <div id="ovl" role="dialog" aria-modal="true"><div id="box"></div></div>
-<script src="../music.js?v=87"></script>
-<script src="../faces.js?v=87"></script>
-<script src="../sfx.js?v=87"></script>
-<script src="../voice.js?v=87"></script>
-<script src="../armor.js"></script><script src="chapters-87.js"></script>
-<script src="story-87.js"></script>
+<script src="../music.js?v=88"></script>
+<script src="../faces.js?v=88"></script>
+<script src="../sfx.js?v=88"></script>
+<script src="../voice.js?v=88"></script>
+<script src="../armor.js"></script><script src="chapters-88.js"></script>
+<script src="story-88.js"></script>
 </body>
 </html>
