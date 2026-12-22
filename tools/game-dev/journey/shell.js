@@ -116,6 +116,12 @@ function tierOf(ep) {
   for (const x of STORY[ep].seq) { if (!x || typeof x !== 'object') continue; if (x.day) { if ((+ch[x.day.key || 'hearts'] || 0) < x.day.need) ok = false; } if (x.talk && x.talk.key && !/^arm_/.test(x.talk.key)) { tk++; if (ch[x.talk.key]) tw++; } }
   return ok && (tk === 0 || tw >= Math.ceil(tk / 2)) ? 2 : 1;
 }
+// 은 배지 장에서 금까지 남은 것(하루 일과 목표·말씀 카드 대화)
+function goldMiss(ep) {
+  if (typeof STORY === 'undefined' || !STORY[ep]) return []; const ch = (get('paul-story-' + ep, {}) || {}).ch || {}; const out = []; let tk = 0, tw = 0;
+  for (const x of STORY[ep].seq) { if (!x || typeof x !== 'object') continue; if (x.day && (+ch[x.day.key || 'hearts'] || 0) < x.day.need) out.push(`${x.day.title || '하루 일과'}: ${x.day.goal || '목표 채우기'}`); if (x.talk && x.talk.key && !/^arm_/.test(x.talk.key)) { tk++; if (ch[x.talk.key]) tw++; } }
+  const tn = Math.ceil(tk / 2); if (tk && tw < tn) out.push(`말씀 카드 대화 ${tn}번 성공 (지난번 ${tw}번)`); return out;
+}
 function badgeEl(ep, tier, cls) { const b = el('div', 'badge ' + (tier === 2 ? 'g' : tier === 1 ? 's' : 'off') + (cls ? ' ' + cls : '')); const im = el('img'); im.src = iconOf(ep); im.alt = ''; b.appendChild(im); return b; }
 function badges() {
   show('badges'); if (window.PaulSFX) PaulSFX.play('page', .4);
@@ -134,12 +140,13 @@ function badges() {
       ap.appendChild(el('p', 'arm-note', got === 6 ? '여섯 군인에게서 하느님의 무기를 모두 받았어요. (에페 6,13-17)' : '바오로가 만난 군인 여섯 명의 고민에 말씀으로 답하면, 조각을 하나씩 받아요. (에페 6,13-17)')); } }
   const vg = $('vGrid'); vg.innerHTML = ''; const next = CH.findIndex((c) => !P.done[c.ep]);
   CH.forEach((c, i) => { const b = el('button', 'vt' + (tiers[i] ? ' on' : '') + (i === next ? ' now' : '')); b.type = 'button'; const im = el('img', 'v'); im.src = `bg/${VBG[c.ep] || 'road'}.png`; im.alt = ''; b.appendChild(im);
-    if (tiers[i]) b.appendChild(badgeEl(c.ep, tiers[i])); else b.appendChild(el('span', 'vq', i === next ? '다음 마을' : '빈 마을'));
-    b.appendChild(el('span', 'vn', `${i + 1}. ${c.name}`)); b.setAttribute('aria-label', `${i + 1}장 ${c.name}${tiers[i] ? ', ' + (tiers[i] === 2 ? '금' : '은') + ' 배지' : ', 아직 빈 마을'}`); b.onclick = () => begin(i, !!P.done[c.ep]); vg.appendChild(b); });
+    const gm = tiers[i] === 1 ? goldMiss(c.ep) : []; if (tiers[i]) b.appendChild(badgeEl(c.ep, tiers[i])); else b.appendChild(el('span', 'vq', i === next ? '다음 마을' : '빈 마을'));
+    if (gm.length) { const t = el('span', 'vgo', `금까지 ${gm.length}`); b.appendChild(t); b.title = '금 배지까지 — ' + gm.join(' / '); }
+    b.appendChild(el('span', 'vn', `${i + 1}. ${c.name}`)); b.setAttribute('aria-label', `${i + 1}장 ${c.name}${tiers[i] ? ', ' + (tiers[i] === 2 ? '금' : '은') + ' 배지' : ', 아직 빈 마을'}${gm.length ? ', 금 배지까지 남은 것: ' + gm.join(', ') : ''}`); b.onclick = () => begin(i, !!P.done[c.ep]); vg.appendChild(b); });
   $('bgBack').onclick = home;
 }
 function badgePop(ep) { return new Promise((res) => { const t = tierOf(ep); if (!t) return res(); const box = $('bPop'), bb = $('bpBadge'); bb.innerHTML = ''; bb.appendChild(badgeEl(ep, t)); $('bpN').textContent = BNAME[ep] || '배지';
-  const i = CH.findIndex((c) => c.ep === ep); $('bpT').textContent = `${i + 1}장 ${CH[i].name} 마을에 색이 돌아왔어요. ` + (t === 2 ? '목표만큼 마음을 열어 금 배지를 받았어요!' : '은 배지예요. 다시 걸으며 더 많은 마음을 열면 금 배지가 돼요.');
+  const i = CH.findIndex((c) => c.ep === ep); $('bpT').textContent = `${i + 1}장 ${CH[i].name} 마을에 색이 돌아왔어요. ` + (t === 2 ? '목표만큼 마음을 열어 금 배지를 받았어요!' : '은 배지예요. 다시 걸으면 금 배지까지 — ' + (goldMiss(ep).join(' · ') || '더 많은 마음 열기'));
   box.hidden = false; if (window.PaulSFX) try { PaulSFX.play('stamp', .6); } catch (e) {} $('bpClose').onclick = () => { box.hidden = true; res(); }; setTimeout(() => $('bpClose').focus(), 60); }); }
 
 /* ---------- 기록 옮기기: 진행·배지를 코드로 내보내고 가져오기 ---------- */
