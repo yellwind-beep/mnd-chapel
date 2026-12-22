@@ -490,7 +490,7 @@ function play(p) {
       /* 실제 글자 폭으로 한 번 더: 긴 글자가 그림 가장자리에 붙거나 잘리지 않게 */
       try { const pw = pops.clientWidth, hw = d.offsetWidth * 1.15 / 2 + 6; if (pw > 0 && hw * 2 < pw) { const lx = Math.max(hw, Math.min(pw - hw, x / 100 * pw)); d.style.left = (lx / pw * 100) + '%'; } } catch (e) {}
       setTimeout(() => d.remove(), / end/.test(' ' + (cls || '')) ? 2000 : 700); };
-    const buzz = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+    const buzz = (ms) => { try { if (localStorage.getItem('paul-vib') === '0') return; if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
     const parts = []; const burst = (x, y, col, n = 8) => { for (let i = 0; i < n; i++) parts.push({ x, y, vx: (Math.random() - .5) * 60, vy: -Math.random() * 60, life: .6, col }); };
     const drawParts = (dt) => { for (const s of parts) { s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 120 * dt; if (s.life > 0) P(s.col, s.x, s.y, 2, 2); } for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life <= 0) parts.splice(i, 1); };
     /* 작은 사람 그리기 */
@@ -1796,7 +1796,7 @@ async function talkStep(st) {
     const round = () => { const R = T.rounds[r]; bub.textContent = fill(R.say); fb.textContent = r === 0 ? '어떤 말씀을 건넬까요? 지금까지 모은 말씀 카드 가운데 고르세요.' : ''; fb.className = 'tk-fb'; hand.innerHTML = '';
       for (const [ref, pts, reply] of sh(R.cards)) { const c = cardOf(ref); const b = el('button', 'tk-card'); b.type = 'button'; b.dataset.p = pts; b.append(el('b', '', '“' + c.t + '”'), el('span', 'tk-cx', c.cx), el('small', '', c.cite + (CH_NAME[c.ep] ? ' · ' + CH_NAME[c.ep] + '에서 들은 말씀' : '')));
         b.onclick = () => { if (hand.dataset.lock) return; hand.dataset.lock = 1; g += pts; upd(); b.classList.add('pick', 'p' + pts); [...hand.children].forEach((x) => { if (x !== b) x.classList.add('dim'); });
-          if (pts >= 2) { tone(660, .1); tone(880, .14, 'triangle', .05, .1); try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) {} } else if (pts === 1) tone(660, .1); else sfx.no();
+          if (pts >= 2) { tone(660, .1); tone(880, .14, 'triangle', .05, .1); try { if (localStorage.getItem('paul-vib') !== '0' && navigator.vibrate) navigator.vibrate(10); } catch (e) {} } else if (pts === 1) tone(660, .1); else sfx.no();
           bub.textContent = fill(reply); fb.textContent = pts >= 2 ? '마음이 크게 움직였어요 +2' : pts === 1 ? '조금 와닿았어요 +1' : '아직 마음에 닿지 않았어요'; fb.className = 'tk-fb f' + pts;
           const nx = el('button', 'btn', r + 1 < T.rounds.length ? '다음' : '마무리'); nx.onclick = () => { delete hand.dataset.lock; r++; if (r < T.rounds.length) round(); else close(g >= need); }; hand.appendChild(nx); setTimeout(() => nx.focus(), 50); };
         hand.appendChild(b); } };

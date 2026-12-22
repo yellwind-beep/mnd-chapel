@@ -193,7 +193,7 @@ const SET = Object.assign({ music: true, sfx: true, speed: 1, big: false, vib: t
 let AC = null, soundOn = SET.sfx;
 function saveSet() { soundOn = SET.sfx; try { localStorage.setItem(SAVE + '-set', JSON.stringify(SET)); } catch (e) {} wrap.classList.toggle('big', !!SET.big); }
 wrap.classList.toggle('big', !!SET.big);
-const buzz = (p) => { if (!SET.vib) return; try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+const buzz = (p) => { if (!SET.vib) return; try { if (localStorage.getItem('paul-vib') === '0') return; } catch (e) {} try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 document.addEventListener('visibilitychange', () => { if (!AC) return; try { document.hidden ? AC.suspend() : (SET.sfx || SET.music) && AC.resume(); } catch (e) {} });
 function audioWake() { if (!SET.sfx && !SET.music) return; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; } }
 function tone(f, d = .05, type = 'square', v = .035, when = 0) {
@@ -1014,7 +1014,7 @@ const MINI = {
   loop(fn) { let raf = 0, last = performance.now(); const t = (now) => { const dt = Math.min(.05, (now - last) / 1000); last = now; if (fn(dt) !== false) raf = requestAnimationFrame(t); }; raf = requestAnimationFrame(t); return () => cancelAnimationFrame(raf); },
   endPanel(box, F, lines, btnText, done) {
     F.cleanup(); const sv = this.lastGood === undefined ? null : this.lastGood; this.lastGood = undefined;
-    if (sv !== null) { try { const EP = ({ ch1: 'lystra', ch2: 'derbe', ch3: 'antioch', ch4: 'return' })[(location.pathname.match(/\/(ch\d)\//) || [])[1]] || 'rpg'; const SK = 'paul-stars', S = JSON.parse(localStorage.getItem(SK) || '{}'); const e = S[EP] = S[EP] || {}; const key = ((box.querySelector('h2') || {}).textContent || 'g').slice(0, 12); const n = sv ? 3 : 2; if (!(e[key] >= n)) { e[key] = n; localStorage.setItem(SK, JSON.stringify(S)); } } catch (e2) {} const s = el('div', 'mstars', sv ? '★★★' : '★★☆'); box.appendChild(s); try { if (navigator.vibrate) navigator.vibrate(sv ? [20, 40, 20] : 40); } catch (e) {} }
+    if (sv !== null) { try { const EP = ({ ch1: 'lystra', ch2: 'derbe', ch3: 'antioch', ch4: 'return' })[(location.pathname.match(/\/(ch\d)\//) || [])[1]] || 'rpg'; const SK = 'paul-stars', S = JSON.parse(localStorage.getItem(SK) || '{}'); const e = S[EP] = S[EP] || {}; const key = ((box.querySelector('h2') || {}).textContent || 'g').slice(0, 12); const n = sv ? 3 : 2; if (!(e[key] >= n)) { e[key] = n; localStorage.setItem(SK, JSON.stringify(S)); } } catch (e2) {} const s = el('div', 'mstars', sv ? '★★★' : '★★☆'); box.appendChild(s); try { if (localStorage.getItem('paul-vib') !== '0' && navigator.vibrate) navigator.vibrate(sv ? [20, 40, 20] : 40); } catch (e) {} }
     const p = el('div', 'note'); lines.forEach((l, i) => p.appendChild(el(i ? 'p' : 'b', '', l)).style.cssText = i ? 'margin:4px 0 0;font-size:14px' : 'color:var(--gold)'); box.appendChild(p);
     const b = el('button', 'btn', btnText); b.onclick = done; box.appendChild(b); b.focus();
   },

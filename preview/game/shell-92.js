@@ -604,7 +604,12 @@ $('chat').addEventListener('click', () => { FAST = true; });
   tg.onclick = () => { M.toggle(!M.isOn()); label(); tgL(); };
   const slider = (name, get0, setv) => { const w = el('label', 'vsl'); w.append(el('span', '', name)); const r = el('input'); r.type = 'range'; r.min = 0; r.max = 100; r.step = 5; r.value = Math.round(get0() * 100); r.setAttribute('aria-label', name + ' 크기'); r.oninput = () => setv(r.value / 100); r.onchange = () => { if (window.PaulSFX && name !== '배경음악') PaulSFX.play('chime', .5); }; w.append(r); return w; };
   pan.append(el('b', '', '소리'), tg, slider('배경음악', () => M.level, (v) => M.master(v)), slider('효과음·말씀 낭독', () => (window.PaulSFX ? PaulSFX.level() : 1), (v) => { try { localStorage.setItem('paul-vol-s', String(v)); } catch (e) {} if (window.PaulSFX) PaulSFX.setLevel(v); }));
-  btn.onclick = (e) => { e.stopPropagation(); pan.hidden = !pan.hidden; tgL(); };
+  /* 진동 끄기: 'paul-vib' = '0' 이면 이야기·미니게임 모두 진동하지 않음 */
+  const vb = el('button', 'btn ghost'); vb.type = 'button'; const vibOn = () => { try { return localStorage.getItem('paul-vib') !== '0'; } catch (e) { return true; } };
+  const vbL = () => { const on = vibOn(); vb.textContent = on ? '진동 끄기' : '진동 켜기'; vb.setAttribute('aria-pressed', on ? 'true' : 'false'); };
+  vb.onclick = () => { const on = !vibOn(); try { localStorage.setItem('paul-vib', on ? '1' : '0'); } catch (e) {} if (on) try { navigator.vibrate && navigator.vibrate(30); } catch (e) {} vbL(); };
+  pan.append(vb); vbL();
+  btn.onclick = (e) => { e.stopPropagation(); pan.hidden = !pan.hidden; tgL(); vbL(); };
   pan.addEventListener('click', (e) => e.stopPropagation()); pan.addEventListener('pointerdown', (e) => e.stopPropagation());
   document.addEventListener('click', () => { pan.hidden = true; });
   const pick = () => {
