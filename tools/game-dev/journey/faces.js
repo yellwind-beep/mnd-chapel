@@ -4,7 +4,7 @@ window.PFACE = (() => {
   const base = src.replace(/[^/]*$/, '') + 'faces/';
   const IDS = ['shepboy', 'roadguard', 'cityguard', 'aqworker', 'ananias', 'julius', 'aquila', 'baker', 'barn', 'bee', 'boy', 'caravan', 'centurion', 'crip', 'crispus', 'damaris', 'demet', 'dion', 'disc', 'disc2', 'elder', 'elder2', 'elder3', 'eunice', 'eutych', 'farmer', 'fisher', 'fishwife', 'gaius', 'girl', 'guard', 'herbal', 'jailer', 'jewlead', 'julia', 'kid', 'kid2', 'kid3', 'kid4', 'lois', 'lucius', 'luke', 'lydia', 'magus', 'maltese', 'maltese2', 'man', 'man1', 'man2', 'manaen', 'mark', 'merch', 'mother', 'old', 'paul', 'peter', 'phil', 'phil2', 'philip', 'porter', 'potter', 'priest', 'prisc', 'prisoner', 'romebro', 'romebro2', 'roper', 'sailor', 'saul', 'scribe', 'shep', 'silas', 'simeon', 'smith', 'smith1', 'smith2', 'soldier', 'spice', 'tim', 'toll', 'trader', 'tribune', 'vine', 'weaver', 'widow', 'wom', 'woman1', 'worker'];
   const C = {}, HAS = new Set(IDS); const load = (id) => { if (!C[id] && HAS.has(id)) { const im = new Image(); im.src = base + id + '.png'; C[id] = im; } return C[id]; };
-  IDS.forEach(load);
+  const all = () => IDS.forEach(load); if (document.readyState === 'loading') addEventListener('DOMContentLoaded', all); else all(); /* 이야기 코드를 먼저 받게: 얼굴 88장은 그 뒤에 */
   return (id, cv) => {
     const im = load(id); if (!im || !im.complete || !im.naturalWidth) return false;
     if (cv.width !== 64) { cv.width = 64; cv.height = 64; }
