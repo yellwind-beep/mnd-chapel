@@ -20,7 +20,7 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 $('ttl').textContent = C.title;
 function fitCite() { const c = $('cite'); if (!c) return; const f = C.cite || '', a = f.split(';')[0].trim(), m = a.match(/^(.*?)(\d+)[,:][\d.]+[-–](\d+)[,:]/) || a.match(/^(.*?)(\d+)[,:]/); const opts = [f, a, m ? m[1] + m[2] + (m[3] ? '-' + m[3] : '') + '장' : a, '']; c.title = f; for (const o of opts) { c.textContent = o ? ' · ' + o : ''; if (c.scrollWidth <= c.clientWidth + 1) break; } }
-fitCite(); addEventListener('resize', fitCite); if (document.fonts) document.fonts.ready.then(fitCite);
+fitCite(); addEventListener('resize', fitCite); if (document.fonts) { document.fonts.ready.then(fitCite); document.fonts.addEventListener('loadingdone', fitCite); }
 const WQ = (Q.get('w') || '').split('|'); const WORRY = WQ.length === 2 ? { who: WQ[0], sum: WQ[1] } : null;
 if (WORRY) { const w = $('worry'); w.hidden = false; w.textContent = `${WORRY.who}의 고민 · ${WORRY.sum}`; }
 if (EMBED) { const x = $('exit'); x.hidden = false; fitCite(); x.onclick = () => parent.postMessage({ paul: 'home', ep: ID }, '*'); }
