@@ -40,3 +40,9 @@
 - 말씀 잇기 → 손가락으로 잇는 바퀴(Word Connect식) + 장별 이번 달 순위(w+장 ID), 명예의 전당에 말씀 잇기 줄.
 - 이야기 배경 12장 512×296 촘촘한 그림으로 교체 (bgImg 는 192×112 칸에 맞춰 그림).
 - 점검: gd4(damascus·jerusalem·athens·rome·return·split), allpages 19(크로뮴·웹킷), wordbot·leakbot·run·admintest 통과.
+
+## 2026-12-23 v97 (신부님 요청: 인물 도트를 배경 수준으로)
+- 인물 31명 128×128 촘촘한 그림(spr/<이름>_hd.png, Retro Diffusion·기존 64px 그림을 참고로). 두 팔 든 그림 7명(spr/<이름>_arms_hd.png: crip·paul·peter·demet·t_young·t_beard·t_cloth).
+- 이야기 장면은 실내·실외 모두 크게(PSC 2) 그리고, 촘촘한 그림은 늘리지 않고 1:1. 걸을 때는 촘촘한 서 있는 그림 + 위아래 흔들기.
+- 두 팔 든 그림이 없는 인물은 예전처럼 팔 선을 덧그림. 미니게임 속 인물은 그대로(64px).
+- 점검: gd4 6장, allpages 19(크로뮴·웹킷) 통과.

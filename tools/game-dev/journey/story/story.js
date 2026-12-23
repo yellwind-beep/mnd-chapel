@@ -70,11 +70,14 @@ function emote(x, y) { if (!EMO || RM) return; const k = (performance.now() - EM
 const PCACHE = new Map();
 /* AI 도트 인물 (Retro Diffusion). 장면 3배 해상도에서 1:1로 그림.
    고유 인물은 그대로, 체형 틀(t_*, me_*)은 초록 옷을 인물의 옷 색으로 다시 칠한다. */
+/* 촘촘한 인물(128×128, 2026-12-23): 장면에서 크게 그릴 때(PSC 2) 2배로 늘리지 않고 그대로 그린다 */
+const AIHD = new Set(['ananias', 'aquila', 'barn', 'crip', 'demet', 'eutych', 'gaius', 'jailer', 'julius', 'luke', 'lydia', 'mark', 'me_f', 'me_m', 'paul', 'peter', 'priest', 'prisc', 'saul', 'silas', 'simeon', 't_beard', 't_boy', 't_cape', 't_cloth', 't_girl', 't_old', 't_soldier', 't_woman', 't_young', 'tim']);
+const AIARMS = new Set(['crip', 'paul', 'peter', 'demet', 't_young', 't_beard', 't_cloth']); /* 두 팔을 든 그림이 따로 있는 인물 */
 const AISPR = {}; const AIWALK = new Set(['ananias', 'aquila', 'barn', 'crip', 'demet', 'eutych', 'gaius', 'jailer', 'julius', 'luke', 'lydia', 'mark', 'me_f', 'me_m', 'paul', 'peter', 'priest', 'prisc', 'saul', 'silas', 'simeon', 't_beard', 't_boy', 't_cape', 't_cloth', 't_girl', 't_old', 't_soldier', 't_woman', 't_young', 'tim']);
-function aiLoad(k) { if (AISPR[k]) return AISPR[k]; const w = new Image(), i = new Image(); const A = AISPR[k] = { w, i, ok: 0, tint: {} }; let n = 0; const done = () => { if (++n < 2) return; if (A.bad) return; A.ok = 1; A.ai = aiAnchor(i, 0, 0, i.naturalWidth, i.naturalHeight); A.aw = A.noWalk ? A.ai : aiAnchor(w, 0, 0, 64, 96); }; w.onload = done; i.onload = done; w.onerror = () => { A.noWalk = 1; done(); }; i.onerror = () => { A.bad = 1; }; if (AIWALK.has(k)) w.src = '../spr/' + k + '_walk.png'; else { A.noWalk = 1; n++; } i.src = '../spr/' + k + '_idle.png'; return A; }
+function aiLoad(k) { if (AISPR[k]) return AISPR[k]; const w = new Image(), i = new Image(); const A = AISPR[k] = { w, i, ok: 0, tint: {} }; let n = 0; const done = () => { if (++n < 2) return; if (A.bad) return; A.ok = 1; A.ai = aiAnchor(i, 0, 0, i.naturalWidth, i.naturalHeight); A.aw = A.noWalk ? A.ai : aiAnchor(w, 0, 0, 64, 96); }; w.onload = done; i.onload = done; w.onerror = () => { A.noWalk = 1; done(); }; i.onerror = () => { A.bad = 1; }; if (AIWALK.has(k)) w.src = '../spr/' + k + '_walk.png'; else { A.noWalk = 1; n++; } i.src = '../spr/' + k + '_idle.png'; if (AIHD.has(k)) { const h = new Image(); h.onload = () => { A.ah = aiAnchor(h, 0, 0, h.naturalWidth, h.naturalHeight); A.h = h; }; h.src = '../spr/' + k + '_hd.png'; } if (AIARMS.has(k)) { const h2 = new Image(); h2.onload = () => { A.am = aiAnchor(h2, 0, 0, h2.naturalWidth, h2.naturalHeight); A.harm = h2; }; h2.src = '../spr/' + k + '_arms_hd.png'; } return A; }
 function aiAnchor(im, sx, sy, sw, sh) { try { const c = document.createElement('canvas'); c.width = sw; c.height = sh; const q = c.getContext('2d'); q.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh); const d = q.getImageData(0, 0, sw, sh).data; let x0 = sw, x1 = 0, y0 = sh, y1 = 0; for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) if (d[(y * sw + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return { cx: Math.round((x0 + x1) / 2), fy: y1, top: y0 }; } catch (e) { return { cx: 32, fy: sh - 2, top: 0 }; } }
 function aiTint(A, im, hex) { /* 초록 계열 픽셀만 밝기를 유지한 채 hex 색으로 */
-  const key = (im === A.w ? 'w' : 'i') + hex; if (A.tint[key]) return A.tint[key];
+  const key = (im === A.w ? 'w' : im === A.h ? 'h' : im === A.harm ? 'a' : 'i') + hex; if (A.tint[key]) return A.tint[key];
   const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const q = c.getContext('2d'); q.drawImage(im, 0, 0);
   try { const id = q.getImageData(0, 0, c.width, c.height), d = id.data; const t = parseInt(hex.slice(1), 16), tr = t >> 16, tg = (t >> 8) & 255, tb = t & 255; const tl = (tr * .3 + tg * .59 + tb * .11) || 1;
     for (let k = 0; k < d.length; k += 4) { if (d[k + 3] < 20) continue; const r = d[k], gg = d[k + 1], b = d[k + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); if (mx - mn < 22 || gg < r + 8 || gg < b) continue; let h = 0; const dd = mx - mn; if (mx === gg) h = 60 * ((b - r) / dd + 2); else if (mx === r) h = 60 * (((gg - b) / dd) % 6); else h = 60 * ((r - gg) / dd + 4); if (h < 0) h += 360; if (h < 65 || h > 175) continue;
@@ -84,18 +87,19 @@ function aiTint(A, im, hex) { /* 초록 계열 픽셀만 밝기를 유지한 채
 let PSC = 1; const INDOOR = new Set(['room', 'upper', 'jail2', 'prison', 'workshop']);
 function aiPerson(x, y, sp, pose, dir, step) {
   const A = aiLoad(sp.ai); if (!A.ok) return false;
-  let walking = step >= 0 && (pose === 'stand' || !pose || pose === 'back'); const bobW = walking && A.noWalk ? (step % 2) : 0; if (A.noWalk) walking = false;
-  let im = walking ? A.w : A.i; if (sp.ai.startsWith('t_') || sp.ai.startsWith('me_')) im = aiTint(A, im, sp.robe || '#7a6a5a');
-  const an = walking ? A.aw : A.ai, f = dir < 0 ? -1 : 1, iw = A.i.naturalWidth, ih = A.i.naturalHeight;
+  const HD = PSC >= 2 && A.h ? 2 : 1;
+  let walking = step >= 0 && (pose === 'stand' || !pose || pose === 'back'); const bobW = walking && (A.noWalk || HD > 1) ? (step % 2) * HD : 0; if (A.noWalk || HD > 1) walking = false;
+  const ARM = HD > 1 && pose === 'arms' && A.harm; let im = walking ? A.w : ARM ? A.harm : HD > 1 ? A.h : A.i; if (sp.ai.startsWith('t_') || sp.ai.startsWith('me_')) im = aiTint(A, im, sp.robe || '#7a6a5a');
+  const an = walking ? A.aw : ARM ? A.am : HD > 1 ? A.ah : A.ai, f = dir < 0 ? -1 : 1, iw = HD > 1 ? A.h.naturalWidth : A.i.naturalWidth, ih = HD > 1 ? A.h.naturalHeight : A.i.naturalHeight;
   g.fillStyle = 'rgba(0,0,0,.28)'; if (pose !== 'lie') { g.fillRect(x - 5 * PSC, y, 11 * PSC, 1); g.fillRect(x - 4 * PSC, y + 1, 9 * PSC, 1); }
-  g.save(); g.translate(x, y + 1 - bobW); g.scale(f * PSC / RES, PSC / RES); g.imageSmoothingEnabled = false;
+  g.save(); g.translate(x, y + 1 - bobW / HD); g.scale(f * PSC / RES / HD, PSC / RES / HD); g.imageSmoothingEnabled = false;
   const H = an.fy - an.top, rc = sp.robe || '#7a6a5a', skin = sp.skin || '#c98f63';
   if (walking) { const fr = Math.floor(performance.now() / 115) % 8; g.drawImage(im, (fr % 4) * 64, Math.floor(fr / 4) * 96, 64, 96, -an.cx, -an.fy, 64, 96); }
-  else if (pose === 'lie') { g.rotate(-Math.PI / 2); g.drawImage(im, 0, 0, iw, ih, -(an.cx - 13), -Math.round((an.top + an.fy) / 2), iw, ih); g.restore(); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x - 11 * PSC, y, 22 * PSC, 1); return true; }
+  else if (pose === 'lie') { g.rotate(-Math.PI / 2); g.drawImage(im, 0, 0, iw, ih, -(an.cx - 13 * HD), -Math.round((an.top + an.fy) / 2), iw, ih); g.restore(); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x - 11 * PSC, y, 22 * PSC, 1); return true; }
   else if (pose === 'sit' || pose === 'kneel') { const cut = an.top + Math.round(H * .58), low = an.fy - cut, sq = Math.round(low * .38); g.drawImage(im, 0, 0, iw, cut, -an.cx, -(cut - an.top) - sq - an.top, iw, cut); g.drawImage(im, 0, cut, iw, low + 1, -an.cx, -sq - 1, iw, sq + 1); }
-  else { g.drawImage(im, 0, 0, iw, ih, -an.cx, -an.fy, iw, ih);
-    const sh = -H * .68, top = -H; const arm = (x0, y0, x1, y1) => { g.strokeStyle = '#1a120c'; g.lineWidth = 6; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = rc; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.fillStyle = '#1a120c'; g.fillRect(x1 - 3, y1 - 3, 6, 6); g.fillStyle = skin; g.fillRect(x1 - 2, y1 - 2, 4, 4); };
-    if (pose === 'arms') { arm(-6, sh, -10, top - 2); arm(6, sh, 11, top - 3); }
+  else { g.drawImage(im, 0, 0, iw, ih, -an.cx, -an.fy, iw, ih); if (HD > 1) g.scale(HD, HD);
+    const sh = -H / HD * .68, top = -H / HD; const arm = (x0, y0, x1, y1) => { g.strokeStyle = '#1a120c'; g.lineWidth = 6; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = rc; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.fillStyle = '#1a120c'; g.fillRect(x1 - 3, y1 - 3, 6, 6); g.fillStyle = skin; g.fillRect(x1 - 2, y1 - 2, 4, 4); };
+    if (pose === 'arms' && !ARM) { arm(-6, sh, -10, top - 2); arm(6, sh, 11, top - 3); }
     else if (pose === 'point') arm(4, sh + 2, 20, sh + 4);
     else if (pose === 'bound') { g.fillStyle = '#1a120c'; g.fillRect(-11, sh + 6, 22, 5); g.fillStyle = '#a8a8a0'; g.fillRect(-10, sh + 7, 20, 3); } }
   g.restore(); return true;
@@ -373,7 +377,7 @@ function drawFrame() {
   if (WK) { for (let k = 0; k * W < WK.w + 32; k++) { g.save(); g.translate(k * W, 0); (BG[cur.bg] || BG.road).call({}, cur.t, tt); g.restore(); } walkDraw(tt); }
   else if (!bgImg(cur.t, tt)) (BG[cur.bg] || BG.road).call({}, cur.t, tt);
   if (cur.props && !WK) drawProps(tt);
-  const order = WK ? [] : cur.cast.slice().sort((a, b) => (a.y || 0) - (b.y || 0)); PSC = !WK && INDOOR.has(cur.bg) ? 2 : 1;
+  const order = WK ? [] : cur.cast.slice().sort((a, b) => (a.y || 0) - (b.y || 0)); PSC = !WK ? 2 : 1; /* 촘촘한 인물이 생겨 바깥 장면도 크게 */
   const now = performance.now();
   for (const c of order) { let x = c.x, walk = 0, step = -1, wdir = c.dir; if (c.x0 !== undefined && !RM) { const k = Math.min(1, Math.max(0, (now - c.t0) / (c.dur || 500))); x = c.x0 + (c.tx - c.x0) * (c.dur > 1500 ? k : 1 - Math.pow(1 - k, 2)); if (k < 1 && Math.abs(c.tx - c.x0) > 2) { step = Math.floor(now / 130) % 4; wdir = c.tx > c.x0 ? 1 : -1; } else if (k >= 1) c.x0 = undefined; }
     const bob = speaking === c.id && !RM && step < 0 ? (Math.floor(tt * 4) % 2) : 0; if (speaking === c.id) { const gy = (c.y || 96) + 1, gl = g.createRadialGradient(x, gy, 1, x, gy, 12); gl.addColorStop(0, 'rgba(255,226,168,.45)'); gl.addColorStop(1, 'rgba(255,226,168,0)'); g.fillStyle = gl; g.fillRect(x - 12, gy - 6, 24, 10); } person(x, c.y || 96, specOf(c.id), c.pose, step >= 0 ? wdir : c.dir, bob, (c.pose || 'stand') === 'stand' ? step : -1); if (EMO && EMO.id === c.id) emote(x, (c.y || 96) - (PSC - 1) * 19 + (c.pose === 'sit' || c.pose === 'kneel' ? 6 * PSC : c.pose === 'lie' ? 16 : 0)); }
