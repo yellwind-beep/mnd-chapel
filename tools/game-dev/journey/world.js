@@ -1,6 +1,7 @@
 /* 바오로의 길 — 지중해 도트 지도. 해안선·강·호수·산맥은 Natural Earth(공개 자료)에서 가져와 도트풍으로 칠함 */
 const PaulWorld = (() => {
-  const G = typeof WORLD_GEO !== 'undefined' ? WORLD_GEO : { land: [], lakes: [], rivers: [], mts: [] };
+  /* 지형(world-geo.js)은 첫 화면이 뜬 뒤에 받음 — 오기 전엔 바다만 그리고, 오면 setGeo()로 다시 그림 */
+  let G = typeof WORLD_GEO !== 'undefined' ? WORLD_GEO : { land: [], lakes: [], rivers: [], mts: [] };
   const C = {
     jerusalem: ['예루살렘', 35.23, 31.78], damascus: ['다마스쿠스', 36.3, 33.51], tarsus: ['타르수스', 34.9, 36.92], antioch: ['안티오키아', 36.16, 36.2], seleucia: ['셀레우키아', 35.93, 36.12],
     salamis: ['살라미스', 33.9, 35.18], paphos: ['파포스', 32.41, 34.76], perge: ['페르게', 30.85, 36.96], attalia: ['아탈리아', 30.7, 36.88], pisidia: ['피시디아 안티오키아', 31.19, 38.3],
@@ -36,7 +37,8 @@ const PaulWorld = (() => {
   }
   const mixCam = (a, b, t) => ({ x0: lerp(a.x0, b.x0, t), x1: lerp(a.x1, b.x1, t), y0: lerp(a.y0, b.y0, t), y1: lerp(a.y1, b.y1, t) });
   /* 땅 판정 (경도·위도) */
-  const LB = G.land.map((p) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, y] of p) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return { p, a, b, c, d }; });
+  const mkLB = () => G.land.map((p) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, y] of p) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return { p, a, b, c, d }; });
+  let LB = mkLB();
   function onLand(lon, lat) { let ins = false; for (const q of LB) { if (lon < q.a || lon > q.b || lat < q.c || lat > q.d) continue; const p = q.p; let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) c = !c; } if (c) ins = !ins; } return ins; }
   /* 경로: 도시 id, '~도시'(바닷길로 닿는 도시), '@경도,위도'(경유점) → 부드러운 곡선 */
   const RC = new Map();
@@ -187,5 +189,7 @@ const PaulWorld = (() => {
     if (o.tint) { out.fillStyle = `rgba(255,170,90,${o.tint * .16})`; out.fillRect(0, 0, W, H); }
     return head ? { city: head.reached && R.marks[head.reached - 1] ? C[R.marks[head.reached - 1].id][0] : '', sea: head.sea } : null;
   }
-  return { draw, C, camFor, routeLen: (ids) => buildRoute(ids).len, onLand, buildRoute };
+  function setGeo() { if (typeof WORLD_GEO === 'undefined' || G === WORLD_GEO) return; G = WORLD_GEO; LB = mkLB(); RC.clear(); SC = null; }
+  const hasGeo = () => G.land.length > 0;
+  return { draw, C, camFor, routeLen: (ids) => buildRoute(ids).len, onLand, buildRoute, setGeo, hasGeo };
 })();
