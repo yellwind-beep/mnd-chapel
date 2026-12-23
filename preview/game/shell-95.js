@@ -1,6 +1,9 @@
 /* 바오로의 길 — 여정 껍데기: 오늘의 친구 → 길 → 장 → 다시 오늘 */
 (() => {
 const $ = (id) => document.getElementById(id);
+/* 몰래 세는 통계(이름 없이): 신부님 관리 화면(game/admin)에서 봄 */
+function stat(ev, k, once) { try { if (once) { const fk = 'paul-st-' + ev + '-' + k + '-' + new Date().toISOString().slice(0, 7); if (localStorage.getItem(fk)) return; localStorage.setItem(fk, '1'); } fetch('https://script.google.com/macros/s/AKfycbx-gFHU_phfT2KEgMIQEc4lPIZOSdz-cL_owQ6GxwQPAzwPcaYzNXo9fV_eUXAQ2n99/exec', { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'stat', ev, k }) }).catch(() => {}); } catch (e) {} }
+stat('p', 'game', true);
 const PK = 'paul-journey-v2', MK = 'paul-lystra-rpg-v1-meta';
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -155,7 +158,7 @@ function backupUI() {
   const code = 'PAUL1:' + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
   const wrap = el('div', 'bpop'); const c = el('div', 'bpc'); c.appendChild(el('div', 'kick', '기록 옮기기'));
   c.appendChild(el('small', '', '① 이 휴대폰: "코드 복사"를 눌러 카톡 나와의 채팅 등에 붙여 두세요. ② 새 휴대폰: 같은 화면에서 코드를 붙여 넣고 "가져오기"를 누르세요.'));
-  const ta = el('textarea'); ta.value = code; ta.setAttribute('aria-label', '기록 옮기기 코드'); ta.spellcheck = false; ta.style.cssText = 'width:100%;height:90px;font-size:16px;line-height:1.35;word-break:break-all;border-radius:8px;background:#0b1b27;color:#cfe;border:1px solid #2e5470;padding:6px'; c.appendChild(ta);
+  const ta = el('textarea'); ta.value = code; ta.style.cssText = 'width:100%;height:90px;font-size:11px;border-radius:8px;background:#0b1b27;color:#cfe;border:1px solid #2e5470;padding:6px'; c.appendChild(ta);
   const row = el('div', ''); row.style.cssText = 'display:flex;gap:8px;width:100%';
   const cp = el('button', 'btn', '코드 복사'); cp.onclick = async () => { try { await navigator.clipboard.writeText(code); cp.textContent = '복사했어요!'; } catch (e) { ta.select(); document.execCommand('copy'); cp.textContent = '복사했어요!'; } };
   const im = el('button', 'btn ghost', '가져오기'); im.onclick = () => { const v = ta.value.trim(); if (v === code) { im.textContent = '새 코드를 붙여 넣으세요'; return; } try { if (!v.startsWith('PAUL1:')) throw 0; const d = JSON.parse(decodeURIComponent(escape(atob(v.slice(6))))); let n = 0; for (const [k, val] of Object.entries(d)) if (/^paul-/.test(k) && typeof val === 'string') { localStorage.setItem(k, val); n++; } im.textContent = `${n}개 기록을 가져왔어요`; setTimeout(() => { wrap.remove(); home(); }, 900); } catch (e) { im.textContent = '코드가 올바르지 않아요'; } };
@@ -165,10 +168,10 @@ function backupUI() {
 
 /* ---------- 미니게임 모음 (?mini=1): 리듬 말고 모든 놀이를 바로 해 보기 ---------- */
 const MNAME = { sort: '말씀 잇기', dash: '점프·숙이기 달리기', carry: '판자 다리 놓기', sneak: '한 칸씩 보드판', leak: '짐 내던지기', lamps: '좌우 계단 오르기' };
-const MINFO = { dash: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 40초' }, carry: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 1분' }, sneak: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 3분' }, lamps: { tag: ['큰 화면', '⏱ 이번 달 순위'], t: '약 1분' }, leak: { tag: ['가로 화면', '⏱ 이번 달 순위'], t: '약 1분 반' }, sort: { tag: [], t: '약 1분' } };
+const MINFO = { dash: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 40초' }, carry: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 1분' }, sneak: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 3분' }, lamps: { tag: ['큰 화면', '⏱ 이번 달 순위'], t: '약 1분' }, leak: { tag: ['가로 화면', '⏱ 이번 달 순위'], t: '약 1분 반' }, sort: { tag: ['손가락으로 잇기', '⏱ 이번 달 순위'], t: '약 1분' } };
 const MTHUMB = { dash: 'city_hd', leak: 'storm_hd' };
 function miniAlbum() {
-  show('album'); if (window.PaulSFX) PaulSFX.play('page', .4); if ($('alK')) $('alK').textContent = '바로 하는 놀이';
+  show('album'); stat('mini', 'list'); if (window.PaulSFX) PaulSFX.play('page', .4); if ($('alK')) $('alK').textContent = '바로 하는 놀이';
   $('alT').textContent = '바오로의 길 · 미니게임 모음'; $('alSub').textContent = '이야기 속 놀이를 바로 해 볼 수 있어요. 별은 지금까지 받은 가장 좋은 점수예요. 찬미가 리듬 게임은 따로 있어요.';
   $('alBack').textContent = '바오로의 길 이야기로 들어가기'; $('alBack').onclick = () => { location.href = location.pathname; };
   const L = $('alList'); L.innerHTML = '';
@@ -182,9 +185,10 @@ function miniAlbum() {
   const fame = el('div', 'fame'); fame.appendChild(el('b', 'fh', '🏆 이번 달 명예의 전당')); const fl = el('div', 'fl', '불러오는 중…'); fame.appendChild(fl); L.appendChild(fame);
   fetch('https://script.google.com/macros/s/AKfycbx-gFHU_phfT2KEgMIQEc4lPIZOSdz-cL_owQ6GxwQPAzwPcaYzNXo9fV_eUXAQ2n99/exec', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'rank', fame: 1 }) }).then((r) => r.json()).then((r) => {
     fl.innerHTML = ''; if (!r || !r.ok) { fl.textContent = '지금은 불러올 수 없어요.'; return; }
-    const anyTop = FG.some(([g]) => r.fame && r.fame[g]);
+    const FW = [['wjerusalem', '말씀 잇기 · 바르나바'], ['wsplit', '말씀 잇기 · 두 사람'], ['wathens', '말씀 잇기 · 아테네'], ['wmiletus', '말씀 잇기 · 작별'], ['wrome', '말씀 잇기 · 달릴 길'], ['wreturn', '말씀 잇기 · 안티오키아']].filter(([g]) => r.fame && r.fame[g]);
+    const anyTop = FG.some(([g]) => r.fame && r.fame[g]) || FW.length;
     if (!anyTop) fl.appendChild(el('div', 'fe', '아직 이번 달 1등이 없어요. 아래 놀이로 첫 주인공이 되어 보세요!'));
-    else FG.forEach(([g, nm]) => { const t = r.fame && r.fame[g], row = el('div', 'fr'); row.appendChild(el('span', 'fg', nm));
+    else FG.concat(FW).forEach(([g, nm]) => { const t = r.fame && r.fame[g], row = el('div', 'fr'); row.appendChild(el('span', 'fg', nm));
       if (t) { const w = el('span', 'fw'); w.appendChild(el('b', '', `🥇 ${t.n}`)); if (t.c) w.appendChild(el('small', '', t.c)); row.appendChild(w); row.appendChild(el('span', 'fs', t.p != null ? `${t.p}점` : `${Number(t.s).toFixed(1)}초`)); }
       else row.appendChild(el('span', 'fw none', '아직 없음 · 첫 1등 도전!'));
       fl.appendChild(row); });

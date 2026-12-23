@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>바오로의 길 · 신부님 관리</title>
+<style>
+:root{--bg:#0e1a24;--card:#152634;--line:#2a4458;--ink:#f4ecdd;--mute:#9fb4c4;--gold:#ffd27a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px 14px 60px}
+h1{font-size:20px;margin:6px 0 4px;color:#ffe2a8}p.sub{margin:0 0 14px;color:var(--mute);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:#08141c;color:var(--ink);min-height:44px}
+button{font:inherit;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #6a5428;background:#3a2c12;color:#ffe2a8;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;border-color:var(--line);color:var(--mute)}button.del{background:#3a1a16;border-color:#7a3a30;color:#ffb0a0;min-height:36px;padding:0 10px;font-size:13px}
+.tabs{display:flex;gap:6px;margin:10px 0}.tabs button{flex:1;background:transparent;border-color:var(--line);color:var(--mute)}.tabs button.on{background:#3a2c12;border-color:#6a5428;color:#ffe2a8}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 6px;border-top:1px solid rgba(255,255,255,.07);text-align:left;vertical-align:middle}th{color:var(--mute);font-weight:600;font-size:12.5px}
+td.n{text-align:right;font-variant-numeric:tabular-nums}.bar{height:8px;border-radius:4px;background:#24394a;overflow:hidden;min-width:60px}.bar i{display:block;height:100%;background:var(--gold)}
+h2{font-size:16px;margin:0 0 8px;color:#ffe2a8}.note{color:var(--mute);font-size:12.5px;margin:8px 0 0}.big{font-size:26px;font-weight:800;color:var(--gold)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.kpi{background:#0f1f2b;border-radius:10px;padding:10px}.kpi small{color:var(--mute);display:block}
+#card canvas{width:100%;max-width:420px;border-radius:12px;display:block;margin:10px auto}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>바오로의 길 · 신부님 관리</h1>
+  <p class="sub">이 주소와 관리 열쇠는 신부님만 쓰세요. 통계에는 이름이 없고, 순위 기록만 지울 수 있어요.</p>
+
+  <div class="card" id="login">
+    <div class="row"><input id="key" type="password" placeholder="관리 열쇠" autocomplete="off" style="flex:1"><button id="go">들어가기</button></div>
+    <p class="note" id="lmsg"></p>
+  </div>
+
+  <div id="app" class="hide">
+    <div class="row"><select id="month"></select><button class="ghost" id="reload">새로 고침</button><button class="ghost" id="out">나가기</button></div>
+    <div class="tabs"><button data-t="stats" class="on">통계</button><button data-t="rank">순위 관리</button><button data-t="card">명예의 전당 카드</button></div>
+
+    <section id="t-stats"></section>
+    <section id="t-rank" class="hide"></section>
+    <section id="t-card" class="hide"><div class="card" id="card">
+      <h2>이달의 명예의 전당 카드</h2>
+      <p class="note">고른 달의 게임별 1등을 카드 한 장으로 만들어요. 주일 공지나 미사 슬라이드에 넣을 수 있어요. 보통은 매달 1일에 '지난달'을 골라 만드세요.</p>
+      <div class="row" style="margin-top:8px"><button id="mk">카드 만들기</button><a id="dl" class="hide" download="명예의전당.png"><button>그림 내려받기</button></a></div>
+      <canvas id="cv" width="1080" height="1350" class="hide"></canvas>
+    </div></section>
+  </div>
+</main>
+<script>
+const URL_ = 'https://script.google.com/macros/s/AKfycbx-gFHU_phfT2KEgMIQEc4lPIZOSdz-cL_owQ6GxwQPAzwPcaYzNXo9fV_eUXAQ2n99/exec';
+const CH = [["damascus","다마스쿠스 가는 길"],["jerusalem","바르나바가 내민 손"],["lystra","리스트라"],["derbe","데르베"],["antioch","피시디아 안티오키아"],["return","시리아 안티오키아"],["split","갈라선 두 사람"],["philippi","한밤의 찬미가"],["athens","알지 못하는 신에게"],["corinth","천막 공방의 밤"],["ephesus","에페소의 소동"],["miletus","눈물의 작별"],["caesarea","사슬과 기다림"],["storm","폭풍 속의 빵"],["rome","달릴 길을 다 달려"]];
+const CHN = Object.fromEntries(CH);
+const GAMES = [['dash','군중 달리기','점수'],['carry','바오로 부축하기','점수'],['sneak','경비병 몰래','점수'],['lamps','등불 계단','시간'],['leak','폭풍 속 짐 던지기','시간'],['wjerusalem','말씀 잇기 · 바르나바가 내민 손','시간'],['wsplit','말씀 잇기 · 갈라선 두 사람','시간'],['wathens','말씀 잇기 · 알지 못하는 신에게','시간'],['wmiletus','말씀 잇기 · 눈물의 작별','시간'],['wrome','말씀 잇기 · 달릴 길을 다 달려','시간'],['wreturn','말씀 잇기 · 시리아 안티오키아','시간']];
+const GN = Object.fromEntries(GAMES.map((g) => [g[0], g[1]]));
+const PLAYN = { dash: '군중 달리기', carry: '바오로 부축하기', sneak: '경비병 몰래', lamps: '등불 계단', leak: '폭풍 속 짐 던지기', wsort: '말씀 잇기' };
+const $ = (id) => document.getElementById(id);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+let KEY = localStorage.getItem('paul-admin-key') || '';
+const post = (b) => fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ type: 'rank', admin: KEY }, b)) }).then((r) => r.json()).catch(() => ({ ok: false, error: '연결할 수 없어요. 인터넷을 확인해 주세요.' }));
+const months = () => { const o = []; const d = new Date(); for (let i = 0; i < 6; i++) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); o.push(`${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`); } return o; };
+months().forEach((m, i) => { const op = el('option', '', i === 0 ? `${m} (이번 달)` : i === 1 ? `${m} (지난달)` : m); op.value = m; $('month').appendChild(op); });
+const M = () => $('month').value;
+async function login() { KEY = $('key').value.trim() || KEY; const r = await post({ act: 'stats', month: M() }); if (!r.ok) { $('lmsg').textContent = r.error || '들어갈 수 없어요.'; return; } localStorage.setItem('paul-admin-key', KEY); $('login').classList.add('hide'); $('app').classList.remove('hide'); renderStats(r); loadRank(); }
+$('go').onclick = login; $('key').onkeydown = (e) => { if (e.key === 'Enter') login(); };
+$('out').onclick = () => { localStorage.removeItem('paul-admin-key'); location.reload(); };
+$('reload').onclick = async () => { renderStats(await post({ act: 'stats', month: M() })); loadRank(); };
+$('month').onchange = $('reload').onclick;
+document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => { document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b)); ['stats', 'rank', 'card'].forEach((t) => $('t-' + t).classList.toggle('hide', t !== b.dataset.t)); });
+function renderStats(r) { const S = (r && r.stats) || {}, box = $('t-stats'); box.innerHTML = '';
+  const sum = (o) => Object.entries(o || {}).filter(([k]) => k !== 'test').reduce((a, [, v]) => a + v, 0);
+  const k1 = el('div', 'card'); k1.appendChild(el('h2', '', `${r.month || M()} 한눈에`)); const kp = el('div', 'kpis');
+  [['처음 들어온 사람', sum(S.p), '이번 달 처음 게임을 연 휴대폰 수'], ['장 시작', sum(S.cs), '장을 시작한 사람 수(장마다 한 번)'], ['장 끝까지', sum(S.cd), '장을 끝낸 사람 수'], ['미니게임 판', sum(S.gt), '미니게임을 시작한 횟수'], ['미니게임 모음 열기', sum(S.mini), '미니게임 모음 화면을 연 횟수']].forEach(([a, b, c]) => { const d = el('div', 'kpi'); d.appendChild(el('small', '', a)); d.appendChild(el('div', 'big', String(b))); d.title = c; kp.appendChild(d); });
+  k1.appendChild(kp); k1.appendChild(el('p', 'note', '숫자는 이름 없이 셉니다. 한 휴대폰이 같은 달에 같은 장을 여러 번 시작해도 한 번으로 셉니다.')); box.appendChild(k1);
+  const c2 = el('div', 'card'); c2.appendChild(el('h2', '', '장별 — 어디서 그만두는지')); const t = el('table'); t.innerHTML = '<tr><th>장</th><th class="n">시작</th><th class="n">끝</th><th>끝까지 간 비율</th></tr>';
+  CH.forEach(([ep, nm], i) => { const a = (S.cs || {})[ep] || 0, b = (S.cd || {})[ep] || 0, pc = a ? Math.round(b / a * 100) : 0; const tr = el('tr'); tr.appendChild(el('td', '', `${i + 1}. ${nm}`)); tr.appendChild(el('td', 'n', String(a))); tr.appendChild(el('td', 'n', String(b))); const td = el('td'); if (a) { const bar = el('div', 'bar'); const ii = el('i'); ii.style.width = pc + '%'; bar.appendChild(ii); td.appendChild(bar); td.appendChild(el('small', '', ` ${pc}%`)); } else td.textContent = '—'; tr.appendChild(td); t.appendChild(tr); });
+  c2.appendChild(t); c2.appendChild(el('p', 'note', '비율이 낮은 장은 너무 길거나 어려운 곳일 수 있어요.')); box.appendChild(c2);
+  const c3 = el('div', 'card'); c3.appendChild(el('h2', '', '미니게임 — 몇 번 하고 몇 번 끝냈는지')); const t3 = el('table'); t3.innerHTML = '<tr><th>놀이</th><th class="n">시작</th><th class="n">끝</th><th class="n">다시 한 정도</th></tr>';
+  const keys = new Set([...Object.keys(S.gt || {}), ...Object.keys(S.gd || {})]); const rows = [...keys].map((k) => { const [pl, ep] = k.split('_'); return { k, nm: `${PLAYN[pl] || pl} · ${CHN[ep] || ep || ''}`, a: (S.gt || {})[k] || 0, b: (S.gd || {})[k] || 0 }; }).sort((x, y) => y.a - x.a);
+  if (!rows.length) t3.appendChild(Object.assign(el('tr'), { innerHTML: '<td colspan="4" style="color:#9fb4c4">아직 기록이 없어요.</td>' }));
+  rows.forEach((o) => { const tr = el('tr'); tr.appendChild(el('td', '', o.nm)); tr.appendChild(el('td', 'n', String(o.a))); tr.appendChild(el('td', 'n', String(o.b))); tr.appendChild(el('td', 'n', o.b ? (o.a / o.b).toFixed(1) + '번에 한 번 끝' : '—')); t3.appendChild(tr); });
+  c3.appendChild(t3); c3.appendChild(el('p', 'note', "'몇 번에 한 번 끝'이 크면 그 놀이가 어렵다는 뜻이에요.")); box.appendChild(c3); }
+async function loadRank() { const box = $('t-rank'); box.innerHTML = '<div class="card">불러오는 중…</div>'; const r = await post({ act: 'list', month: M() }); box.innerHTML = '';
+  if (!r.ok) { box.appendChild(el('div', 'card', r.error || '불러오지 못했어요.')); return; }
+  const info = el('div', 'card'); info.appendChild(el('h2', '', `${r.month} 순위 관리`)); info.appendChild(el('p', 'note', '이상한 별명이나 믿기 어려운 기록은 [지우기]로 없앨 수 있어요. 지우면 되돌릴 수 없어요. 욕설이 들어간 별명은 처음부터 올라오지 않게 막아 두었어요.')); box.appendChild(info);
+  let any = false; GAMES.forEach(([g, nm, kind]) => { const l = (r.all || {})[g]; if (!l || !l.length) return; any = true; const c = el('div', 'card'); c.appendChild(el('h2', '', `${nm} (${kind})`)); const t = el('table'); t.innerHTML = '<tr><th>등</th><th>별명 · 성당</th><th class="n">기록</th><th>날짜</th><th></th></tr>';
+    l.forEach((x, i) => { const tr = el('tr'); tr.appendChild(el('td', '', String(i + 1))); tr.appendChild(el('td', '', `${x.n}${x.c ? ' · ' + x.c : ''}`)); tr.appendChild(el('td', 'n', x.p != null ? `${x.p}점` : `${Number(x.s).toFixed(1)}초`)); tr.appendChild(el('td', '', x.t || '')); const td = el('td'); const b = el('button', 'del', '지우기'); b.onclick = async () => { if (!confirm(`'${x.n}' 기록을 지울까요? 되돌릴 수 없어요.`)) return; b.disabled = true; const rr = await post({ act: 'del', game: g, id: x.id, month: M() }); if (rr.ok) tr.remove(); else { alert(rr.error || '지우지 못했어요.'); b.disabled = false; } }; td.appendChild(b); tr.appendChild(td); t.appendChild(tr); });
+    c.appendChild(t); box.appendChild(c); });
+  if (!any) box.appendChild(el('div', 'card', '이 달에는 아직 기록이 없어요.')); }
+$('mk').onclick = async () => { const r = await post({ act: 'list', month: M() }); if (!r.ok) { alert(r.error || '불러오지 못했어요.'); return; }
+  const cv = $('cv'), q = cv.getContext('2d'), W = 1080, H = 1350; cv.classList.remove('hide');
+  const g = q.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2a1e0c'); g.addColorStop(.5, '#16120c'); g.addColorStop(1, '#0c0a08'); q.fillStyle = g; q.fillRect(0, 0, W, H);
+  q.strokeStyle = '#c9a14e'; q.lineWidth = 6; q.strokeRect(36, 36, W - 72, H - 72); q.lineWidth = 2; q.strokeRect(52, 52, W - 104, H - 104);
+  for (let i = 0; i < 60; i++) { q.fillStyle = `rgba(255,226,168,${Math.random() * .25})`; q.fillRect(Math.random() * W, Math.random() * 300, 3, 3); }
+  const [yy, mm] = r.month.split('-'); q.textAlign = 'center'; q.fillStyle = '#ffe2a8'; q.font = '700 44px "Apple SD Gothic Neo","Noto Sans KR",sans-serif'; q.fillText('바오로의 길', W / 2, 150);
+  q.font = '800 84px "Apple SD Gothic Neo","Noto Sans KR",sans-serif'; q.fillStyle = '#fff4e0'; q.fillText(`${Number(mm)}월 명예의 전당`, W / 2, 255); q.font = '400 34px sans-serif'; q.fillStyle = '#c9b48a'; q.fillText(`${yy}년 ${Number(mm)}월 · 게임별 1등`, W / 2, 310);
+  const list = GAMES.filter(([gk]) => (r.all || {})[gk] && r.all[gk][0]); let y = 390; const rowH = Math.min(150, (H - 470) / Math.max(1, list.length));
+  if (!list.length) { q.font = '500 40px sans-serif'; q.fillStyle = '#c9b48a'; q.fillText('이 달에는 아직 1등 기록이 없어요', W / 2, 640); }
+  list.forEach(([gk, nm]) => { const x = r.all[gk][0]; q.fillStyle = 'rgba(255,226,168,.08)'; q.fillRect(90, y, W - 180, rowH - 16); q.textAlign = 'left'; q.font = `600 ${Math.round(rowH * .2)}px sans-serif`; q.fillStyle = '#c9b48a'; q.fillText(nm, 120, y + rowH * .32);
+    q.font = `800 ${Math.round(rowH * .3)}px sans-serif`; q.fillStyle = '#fff4e0'; q.fillText(`🥇 ${x.n}`, 120, y + rowH * .7); q.textAlign = 'right'; q.font = `700 ${Math.round(rowH * .26)}px sans-serif`; q.fillStyle = '#ffd27a'; q.fillText(x.p != null ? `${x.p}점` : `${Number(x.s).toFixed(1)}초`, W - 120, y + rowH * .45); if (x.c) { q.font = `500 ${Math.round(rowH * .18)}px sans-serif`; q.fillStyle = '#c9b48a'; q.fillText(x.c, W - 120, y + rowH * .72); } y += rowH; });
+  q.textAlign = 'center'; q.font = '500 30px sans-serif'; q.fillStyle = '#c9b48a'; q.fillText('"나는 훌륭히 싸웠고 달릴 길을 다 달렸으며 믿음을 지켰습니다." (2티모 4,7)', W / 2, H - 110); q.fillStyle = '#9a8a6a'; q.font = '400 28px sans-serif'; q.fillText('mndchapel.kr/mini', W / 2, H - 66);
+  const a = $('dl'); a.href = cv.toDataURL('image/png'); a.download = `바오로의길 명예의전당 ${r.month}.png`; a.classList.remove('hide'); };
+if (KEY) { $('key').value = KEY; login(); }
+</script>
+</body>
+</html>
