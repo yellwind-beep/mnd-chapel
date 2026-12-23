@@ -1751,7 +1751,7 @@ function drawProps(tt) {
   } }
 async function cine(shots, opts = {}) {
   const sw = $('sw'); sw.classList.add('cine'); let skipAll = false, skipOne = null, au = null;
-  chs.innerHTML = ''; const sk = document.createElement('button'); sk.className = 'ch cine-skip'; sk.textContent = '영상 건너뛰기 ›'; sk.onclick = (e) => { e.stopPropagation(); skipAll = true; if (skipOne) skipOne(); }; chs.appendChild(sk);
+  chs.innerHTML = ''; const sk = document.createElement('button'); sk.className = 'ch cine-skip'; sk.textContent = '영상 건너뛰기'; sk.onclick = (e) => { e.stopPropagation(); skipAll = true; if (skipOne) skipOne(); }; chs.appendChild(sk);
   const vol = () => { try { const v = parseFloat(localStorage.getItem('paul-vol-s')); return isNaN(v) ? 1 : Math.max(0, Math.min(1, v)); } catch (e) { return 1; } };
   if (window.PaulMusic) try { PaulMusic.volume(.08); } catch (e) {}
   for (const sh of shots) { if (skipAll) break;

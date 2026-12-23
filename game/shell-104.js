@@ -238,7 +238,12 @@ function makeMe() {
     const O = $('tdOpt'); O.innerHTML = '';
     const st = { g: 'm', o: 'sol' };
     const nm = el('input'); nm.type = 'text'; nm.maxLength = 8; nm.placeholder = '이름 (예: 가이오스)'; nm.setAttribute('aria-label', '이름'); nm.style.cssText = 'min-height:48px;border-radius:12px;border:1px solid var(--line);background:#0d1e2a;color:var(--sand);font:inherit;padding:0 12px';
-    const row = (opts, key) => { const r = el('div', 'row'); opts.forEach(([v, t]) => { const b = el('button', 'btn ghost', t); b.style.minHeight = '46px'; const upd = () => [...r.children].forEach((x, i) => { x.style.background = opts[i][0] === st[key] ? 'var(--gold)' : 'transparent'; x.style.color = opts[i][0] === st[key] ? '#1f2a30' : 'var(--sand)'; }); b.onclick = () => { st[key] = v; upd(); }; r.appendChild(b); setTimeout(upd); }); return r; };
+    const row = (opts, key) => { const r = el('div', 'row'); opts.forEach(([v, t]) => { const b = el('button', 'btn ghost', t); b.style.minHeight = '46px'; if (opts.length > 2) { b.style.padding = '0 4px'; b.style.whiteSpace = 'nowrap'; b.style.fontSize = '15.5px'; } const upd = () => [...r.children].forEach((x, i) => { x.style.background = opts[i][0] === st[key] ? 'var(--gold)' : 'transparent'; x.style.color = opts[i][0] === st[key] ? '#1f2a30' : 'var(--sand)'; x.setAttribute('aria-pressed', String(opts[i][0] === st[key])); }); b.onclick = () => { st[key] = v; upd(); if (key === 'o') oDesc(); }; b.setAttribute('aria-pressed', 'false'); r.appendChild(b); setTimeout(upd); }); return r; };
+    /* 처음 하는 사람: 고르는 길마다 무엇이 다른지 빈 상자에 보여 줌 */
+    const OD = { sol: ['퇴역 군인', '칼을 내려놓은 옛 병사. 필리피 감옥과 폭풍 속 배에서 군인만 할 수 있는 선택을 해요.'], mer: ['떠돌이 상인', '길과 셈을 잘 아는 장사꾼. 자색 옷감 장수 리디아와 에페소 은장이 소동에서 상인의 눈으로 봐요.'], med: ['길 위의 의원', '아픈 이를 먼저 살피는 손. 창문에서 떨어진 에우티코스와 몰타의 독사 앞에서 의원만 할 수 있는 일을 해요.'] };
+    const od = el('div', 'bub sys'); od.setAttribute('aria-live', 'polite'); od.style.cssText = 'margin-top:10px;color:var(--sand);line-height:1.6;word-break:keep-all';
+    const oDesc = () => { const [t, d] = OD[st.o]; od.innerHTML = ''; const bt = el('b', '', t); bt.style.color = 'var(--gold)'; od.append(bt, el('div', '', d), el('div', 'mut', '고른 길에 따라 이야기 속 몇 장면이 달라져요.')); };
+    oDesc(); C.appendChild(od);
     O.append(nm, row([['m', '남자'], ['f', '여자']], 'g'), row([['sol', '퇴역 군인'], ['mer', '떠돌이 상인'], ['med', '길 위의 의원']], 'o'));
     const go = el('button', 'btn', '길을 나서기'); go.onclick = () => {
       const NAMES = { m: ['가이오스', '아리스타르코스', '세쿤두스', '루포스'], f: ['유니아', '리디아', '다마리스', '페르시스'] };
