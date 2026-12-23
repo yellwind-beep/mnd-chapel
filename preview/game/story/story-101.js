@@ -352,6 +352,19 @@ let fadeT = 0;
 function meet(id) { if (!id || id === 'me' || id === 'n' || typeof CAST === 'undefined' || !CAST[id]) return; try { const M = get(MK, {}); M.met = M.met || {}; if (!M.met[id]) { M.met[id] = 1; put(MK, M); } } catch (e) {} }
 function setScene(s) { (s.cast || []).forEach((c) => meet(c[0])); fadeT = performance.now(); cur = { bg: s.bg || cur.bg, t: s.t || cur.t, fx: s.fx === undefined ? null : s.fx, cast: (s.cast || []).map((c, i) => ({ id: c[0], x: c[1], tx: c[1], x0: c[1] + (c[1] < 96 ? -14 - i * 3 : 14 + i * 3), t0: performance.now() + i * 60, pose: c[2] || 'stand', dir: c[3] || 1 })), place: s.place || cur.place }; $('place').textContent = cur.place; $('place').style.display = cur.place ? 'block' : 'none'; if (AC || sndOn) ambFor(cur.bg); if (s.quake) { shake = 1.4; tone(70, .6, 'sawtooth', .06); } }
 /* AI 도트 배경 (Retro Diffusion으로 제작, 2026-12-23 512×296 촘촘한 그림으로 교체 — 192×112 칸에 맞춰 그림) — 없으면 기존 그림으로 */
+/* 인물 그림 이름 고르기(옷·머리 모양으로 비슷한 그림) — 장면 그리기와 미리 받기가 함께 씀 */
+function aiGuessSp(a) { if (!a || a.ring || a.crown || a.noai) return null; if (a.ai) return a.ai; if (a.helm) return 't_soldier'; if (a.fem) return 't_woman'; const lum = (h) => { const n = parseInt((h || '#000').slice(1), 16); return ((n >> 16) + ((n >> 8) & 255) + (n & 255)) / 3; }; if (a.beard && (a.hair === '#7a7a7a' || a.hair === '#6a6a6a')) return 'barn'; if (a.beard) return lum(a.hair) > 150 ? 't_old' : 't_beard'; return 't_young'; }
+/* 부대 와이파이가 장 도중 끊겨도 인물·놀이 배경이 그대로 나오게: 첫 장면이 뜬 뒤 이 장에 나오는 인물 그림과 놀이 배경을 조용히 미리 받아 둔다(이미 받은 것은 브라우저가 다시 쓰고, 데이터 절약 모드면 안 함) */
+const PRE = [];
+addEventListener('load', () => setTimeout(() => { try {
+  if (navigator.onLine === false || (navigator.connection && navigator.connection.saveData)) return;
+  const ids = new Set(['me', 'paul']), bgs = new Set(), seen = new WeakSet();
+  const walk = (v) => { if (typeof v === 'string') { if (CAST[v]) ids.add(v); return; } if (!v || typeof v !== 'object' || seen.has(v)) return; seen.add(v); if (v.play === 'dash') bgs.add('city_hd'); if (v.play === 'leak') bgs.add('storm_hd'); for (const kk in v) walk(v[kk]); };
+  walk(C); /* 보통 배경 12장은 처음에 이미 받음(BGI) — 큰 놀이 배경만 더 */
+  const keys = new Set(['t_young']); for (const id of ids) { const k = id === 'me' ? specOf('me').ai : aiGuessSp(specOf(id)); if (k && AIWALK.has(k)) keys.add(k); }
+  const go = [...keys].map((k) => () => aiLoad(k)).concat([...bgs].map((b) => () => { const im = new Image(); im.src = '../bg/' + b + '.png'; PRE.push(im); }));
+  const step = () => { const f = go.shift(); if (!f) return; f(); (window.requestIdleCallback || setTimeout)(step, { timeout: 400 }); }; step();
+} catch (e) {} }, 4500));
 const BGI = {}; for (const k of ['upper', 'rome', 'beach', 'storm', 'harbor', 'theatre', 'workshop', 'agora', 'prison', 'city', 'road', 'room']) { const im = new Image(); im.src = '../bg/' + k + '.png'; BGI[k] = im; }
 function bgImg(t, tt) {
   const im = BGI[cur.bg]; if (!im || !im.complete || !im.naturalWidth) return false;
@@ -533,7 +546,7 @@ function play(p) {
     const parts = []; const burst = (x, y, col, n = 8) => { for (let i = 0; i < n; i++) parts.push({ x, y, vx: (Math.random() - .5) * 60, vy: -Math.random() * 60, life: .6, col }); };
     const drawParts = (dt) => { for (const s of parts) { s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 120 * dt; if (s.life > 0) P(s.col, s.x, s.y, 2, 2); } for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life <= 0) parts.splice(i, 1); };
     /* 작은 사람 그리기 */
-    const aiGuess = (a) => { if (a.ring || a.crown || a.noai) return null; if (a.ai) return a.ai; if (a === window.__meF) return specOf('me').ai; if (a.helm) return 't_soldier'; if (a.fem) return 't_woman'; const lum = (h) => { const n = parseInt((h || '#000').slice(1), 16); return ((n >> 16) + ((n >> 8) & 255) + (n & 255)) / 3; }; if (a.beard && (a.hair === '#7a7a7a' || a.hair === '#6a6a6a')) return 'barn'; if (a.beard) return lum(a.hair) > 150 ? 't_old' : 't_beard'; return 't_young'; };
+    const aiGuess = (a) => (a === window.__meF && !(a.ring || a.crown || a.noai || a.ai) ? specOf('me').ai : aiGuessSp(a));
     const aiFig = (a, tt) => { if (MS < 2) return false; if (a.ai === undefined) a.ai = aiGuess(a); if (!a.ai) return false; const A = aiLoad(a.ai); if (!A.ok) return false;
       const mv = Math.abs(a.tx - a.x) > .6 || a.walk, walking = mv && !A.noWalk && a.pose !== 'kneel', tpl = a.ai.startsWith('t_') || a.ai.startsWith('me_');
       let im = walking ? A.w : A.i; if (tpl) im = aiTint(A, im, a.c || '#7a6a5a'); const an = walking ? A.aw : A.ai, k = (a.sc || 2) / 2 / (SPR || MS), f = a.dir < 0 ? -1 : 1, iw = A.i.naturalWidth, ih = A.i.naturalHeight, Hh = an.fy - an.top;
