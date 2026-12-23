@@ -316,14 +316,18 @@ details.more{border-radius:12px;background:rgba(16,38,56,.6);box-shadow:inset 0 
   </div>
 </section>
 
-<script src="world-101.js"></script>
-<script src="story/chapters-101.js"></script>
-<script src="frames-101.js"></script>
-<script src="dex-101.js"></script>
-<script src="music.js?v=101"></script>
-<script src="sfx.js?v=101"></script>
-<script src="voice.js?v=101"></script>
-<script src="armor.js"></script><script src="shell-101.js"></script>
-<script>addEventListener('DOMContentLoaded',function(){var s=document.createElement('script');s.src="world-geo-101.js";s.onload=function(){PaulWorld.setGeo()};document.body.appendChild(s)});</script>
+<script src="world-102.js"></script>
+<script src="story/chapters-102.js"></script>
+<script src="frames-102.js"></script>
+<script src="dex-102.js"></script>
+<script src="music.js?v=102"></script>
+<script src="sfx.js?v=102"></script>
+<script src="voice.js?v=102"></script>
+<script src="armor.js"></script><script src="shell-102.js"></script>
+<script>addEventListener('DOMContentLoaded',function(){var s=document.createElement('script');s.src="world-geo-102.js";s.onload=function(){PaulWorld.setGeo()};document.body.appendChild(s)});</script>
+<script>
+/* 인터넷이 끊겨도 한 번 열었던 게임을 다시 열 수 있게: 성당 앱의 오프라인 저장(sw.js)을 게임에서도 켠다. 게임 도중 화면을 새로 고치지는 않음 */
+if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => { navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {}); });
+</script>
 </body>
 </html>

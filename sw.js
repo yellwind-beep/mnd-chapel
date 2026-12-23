@@ -4,7 +4,7 @@
  * - 글꼴: 한 번 받으면 저장본 사용
  * - 공지·미사 시간(구글 스크립트)은 건드리지 않음 (홈페이지가 따로 저장해 둠)
  */
-const CACHE = 'chapel-v214';
+const CACHE = 'chapel-v215';
 const CORE = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/favicon.svg', '/sub.css', '/sub.js'];
 const STATIC = /\.(png|jpe?g|webp|gif|svg|ico|css|js|webmanifest|woff2?)$/i;
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
@@ -35,7 +35,9 @@ self.addEventListener('fetch', (e) => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
       return res;
     });
-    e.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => {
+    // 게임(/game/)은 ?v=버전 이 붙은 파일이 있어 버전까지 같은 저장본만 씀(새 버전 배포 직후 옛 코드가 섞이지 않게)
+    const exact = /^\/(game|preview)\//.test(url.pathname);
+    e.respondWith(caches.match(req, { ignoreSearch: !exact }).then((hit) => {
       if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
       return net;
     }));
