@@ -832,8 +832,8 @@ function play(p) {
       const rankBox = (sec, falls, pts) => { const wrap = el('div', 'rank'), mk = 'paul-rank-best:' + G + ':' + new Date().toISOString().slice(0, 7), myBest = parseFloat(rkGet(mk)) || 0;
         const isBest = RKP ? pts > myBest : (!myBest || sec < myBest); if (isBest) rkSet(mk, String(RKP ? pts : sec));
         wrap.appendChild(el('div', 'rk-me', RKP ? `🏅 이번 점수 ${pts}점${isBest ? ' · 내 최고 기록!' : ` · 내 최고 ${myBest}점`}` : `⏱ 이번 기록 ${sec.toFixed(1)}초${isBest ? ' · 내 최고 기록!' : ` · 내 최고 ${myBest.toFixed(1)}초`}`));
-        const form = el('div', 'rk-form'); const inC = el('input'); inC.type = 'text'; inC.maxLength = 14; inC.placeholder = '성당 (예: 국방부 성당)'; inC.value = rkGet('paul-rank-chapel');
-        const inp = el('input'); inp.type = 'text'; inp.maxLength = 12; inp.placeholder = '별명·세례명 (예: 다윗)'; inp.value = rkGet('paul-rank-name') || (myName() !== '동행자' ? myName() : ''); const go = el('button', 'btn', '순위에 올리기'); form.append(inC, inp, go); wrap.appendChild(form);
+        const form = el('div', 'rk-form'); const inC = el('input'); inC.type = 'text'; inC.maxLength = 14; inC.placeholder = '성당 (예: 국방부 성당)'; inC.setAttribute('aria-label', '성당 이름'); inC.autocomplete = 'off'; inC.value = rkGet('paul-rank-chapel');
+        const inp = el('input'); inp.type = 'text'; inp.maxLength = 12; inp.placeholder = '별명·세례명 (예: 다윗)'; inp.setAttribute('aria-label', '별명 또는 세례명'); inp.autocomplete = 'off'; inp.value = rkGet('paul-rank-name') || (myName() !== '동행자' ? myName() : ''); const go = el('button', 'btn', '순위에 올리기'); form.append(inC, inp, go); wrap.appendChild(form);
         const list = el('div', 'rk-list', '이번 달 순위를 불러오는 중…'); wrap.appendChild(list);
         wrap.appendChild(el('p', 'rk-note', '순위는 누구나 볼 수 있어요. 실명 대신 별명이나 세례명을 써 주세요. 순위는 매달 1일에 새로 시작하고, 한 사람(한 휴대폰)은 가장 좋은 기록 하나만 올라가요.'));
         const draw = (r, msg) => { list.innerHTML = ''; if (!r || !r.ok) { list.textContent = msg || '지금은 순위를 불러올 수 없어요. 인터넷 연결을 확인해 주세요.'; return; }

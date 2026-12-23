@@ -155,7 +155,7 @@ function backupUI() {
   const code = 'PAUL1:' + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
   const wrap = el('div', 'bpop'); const c = el('div', 'bpc'); c.appendChild(el('div', 'kick', '기록 옮기기'));
   c.appendChild(el('small', '', '① 이 휴대폰: "코드 복사"를 눌러 카톡 나와의 채팅 등에 붙여 두세요. ② 새 휴대폰: 같은 화면에서 코드를 붙여 넣고 "가져오기"를 누르세요.'));
-  const ta = el('textarea'); ta.value = code; ta.style.cssText = 'width:100%;height:90px;font-size:11px;border-radius:8px;background:#0b1b27;color:#cfe;border:1px solid #2e5470;padding:6px'; c.appendChild(ta);
+  const ta = el('textarea'); ta.value = code; ta.setAttribute('aria-label', '기록 옮기기 코드'); ta.spellcheck = false; ta.style.cssText = 'width:100%;height:90px;font-size:16px;line-height:1.35;word-break:break-all;border-radius:8px;background:#0b1b27;color:#cfe;border:1px solid #2e5470;padding:6px'; c.appendChild(ta);
   const row = el('div', ''); row.style.cssText = 'display:flex;gap:8px;width:100%';
   const cp = el('button', 'btn', '코드 복사'); cp.onclick = async () => { try { await navigator.clipboard.writeText(code); cp.textContent = '복사했어요!'; } catch (e) { ta.select(); document.execCommand('copy'); cp.textContent = '복사했어요!'; } };
   const im = el('button', 'btn ghost', '가져오기'); im.onclick = () => { const v = ta.value.trim(); if (v === code) { im.textContent = '새 코드를 붙여 넣으세요'; return; } try { if (!v.startsWith('PAUL1:')) throw 0; const d = JSON.parse(decodeURIComponent(escape(atob(v.slice(6))))); let n = 0; for (const [k, val] of Object.entries(d)) if (/^paul-/.test(k) && typeof val === 'string') { localStorage.setItem(k, val); n++; } im.textContent = `${n}개 기록을 가져왔어요`; setTimeout(() => { wrap.remove(); home(); }, 900); } catch (e) { im.textContent = '코드가 올바르지 않아요'; } };
