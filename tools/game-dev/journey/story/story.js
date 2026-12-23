@@ -1394,6 +1394,7 @@ function play(p) {
       pad.appendChild(el('div', 'whub', '잇기'));
       /* 작은 휴대폰에서도 한 화면에: 장면 그림 높이를 줄여 맞추고, 바퀴 조각끼리 겹치면 글씨를 줄이고 서로 밀어낸다 */
       box.classList.add('wsort');
+      { const d0 = box.querySelector('p.mut'); if (d0 && innerHeight <= 700) { const f = (d0.textContent.match(/^.*?[.!?](?=\s|$)/) || [d0.textContent])[0]; if (f !== d0.textContent) { d0.title = d0.textContent; d0.textContent = f; } } }
       const fitSort = () => { if (!pad.isConnected || fin) return; cv.style.height = ''; pad.style.height = '';
         const over = () => box.scrollHeight - box.clientHeight; let o = over();
         if (o > 0) { const ch = cv.getBoundingClientRect().height, nh = Math.max(72, ch - o); cv.style.height = nh + 'px'; o = over(); }
@@ -1401,7 +1402,7 @@ function play(p) {
         const T = btns.filter((x) => x.isConnected); let fs = 14.5; T.forEach((x) => { x.style.fontSize = ''; x.style.left = x._l0 || x.style.left; x.style.top = x._t0 || x.style.top; x._l0 = x.style.left; x._t0 = x.style.top; });
         const R = () => T.map((x) => x.getBoundingClientRect()); const hit = (r1, r2) => r1.left < r2.right + 1 && r2.left < r1.right + 1 && r1.top < r2.bottom + 1 && r2.top < r1.bottom + 1;
         const cnt = () => { const r = R(); let n = 0; for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) if (hit(r[i], r[j])) n++; return n; };
-        while (cnt() && fs > 12) { fs -= .5; T.forEach((x) => { x.style.fontSize = fs + 'px'; }); }
+        while (cnt() && fs > 13) { fs -= .5; T.forEach((x) => { x.style.fontSize = fs + 'px'; }); }
         const pr = pad.getBoundingClientRect(); for (let it = 0; it < 90 && cnt(); it++) { const r = R(); const P = T.map((x, i) => [r[i].left + r[i].width / 2 - pr.left, r[i].top + r[i].height / 2 - pr.top]);
           for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) if (hit(r[i], r[j])) { const dx = P[j][0] - P[i][0] || 1, dy = P[j][1] - P[i][1] || 1, d = Math.hypot(dx, dy); P[i][0] -= dx / d * 4; P[i][1] -= dy / d * 4; P[j][0] += dx / d * 4; P[j][1] += dy / d * 4; }
           T.forEach((x, i) => { const hw = r[i].width / 2 + 2, hh = r[i].height / 2 + 2; x.style.left = Math.min(pr.width - hw, Math.max(hw, P[i][0])) + 'px'; x.style.top = Math.min(pr.height - hh, Math.max(hh, P[i][1])) + 'px'; }); } };
