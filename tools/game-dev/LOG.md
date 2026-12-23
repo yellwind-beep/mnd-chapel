@@ -52,3 +52,10 @@
 - 앉은 그림 9명(spr/<이름>_sit_hd.png: paul·saul·silas·t_cloth·t_young·t_beard·aquila·me_m·me_f), 무릎 꿇은 그림 7명(_kneel_hd: paul·me_m·me_f·t_soldier·t_beard·t_cloth·julius).
 - AI 그림은 틀을 꽉 채워 나오므로 얼굴 크기가 서 있는 그림과 같도록 줄여 넣음(비율 0.62~0.95, /tmp/fitpose.py 방식: 2배 nearest→box 축소→알파 자르기).
 - eutych·julius·crip 앉은 그림은 서 있게 나와 버림 → 예전 방식 유지.
+
+## 2026-12-23 v99 (신부님: "버튼·화면·설명이 충돌하는 곳")
+- 원인 1(전체): 팝업 상자 #box 가 flex 세로 배치 + 스크롤인데 자식이 줄어들어(flex-shrink) 화면보다 긴 팝업에서 글이 서로 겹침(예: 마음 나누기에서 말풍선 글이 아래 안내 글 위로). → #box>* {flex-shrink:0}, 길면 스크롤.
+- 원인 2: 말씀 잇기 바퀴가 작은 폰(360×640)에서 화면 아래로 잘리고 긴 조각끼리 겹침. → 그림 높이를 줄여 한 화면에 맞추고(fitSort), 조각이 겹치면 글씨를 줄이고 서로 밀어냄. 키 작은 화면에선 설명 1~2줄로 줄임.
+- 등불 계단: 가로 화면에서 그림이 옆으로 늘어나던 것 → object-fit:contain.
+- 폭풍 속 짐 던지기: "용기를 내시오! (27,22)" 말풍선이 글보다 좁아 잘리던 것 → 글 길이에 맞춤.
+- 점검 도구: tests/overlap.js(가려짐·잘림·화면 밖 찾기), tests/overlap_run.py — 360×640, 412×892 전체 장 통과.

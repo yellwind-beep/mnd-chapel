@@ -1223,7 +1223,7 @@ function play(p) {
             q.strokeStyle = `rgba(255,220,140,${.6 + .4 * Math.sin(tt * 8)})`; q.lineWidth = .7; q.beginPath(); q.arc(lx, ly - 3, 6.5, 0, 7); q.stroke(); q.fillStyle = '#ffe2a8'; q.font = '700 5px sans-serif'; q.textAlign = 'center'; q.fillText('톡!', lx, ly + 8); q.textAlign = 'left'; }
           // 바오로(갑판)
           fig({ x: 66, y: 77 + bob, tx: 66, dir: 1, ai: 'paul', sc: 1.3, pose: bubT < 0 ? 'arms' : null }, tt);
-          if (bubT < 0 && bubT > -2.6) { const bx = 72, by = 50 + bob; rrW(bx, by, 52, 10, 3); q.fillStyle = 'rgba(255,248,230,.95)'; q.fill(); q.strokeStyle = '#3a2814'; q.lineWidth = .4; q.stroke(); q.fillStyle = '#2a1a0c'; q.font = '700 5px sans-serif'; q.textAlign = 'center'; q.fillText('용기를 내시오! (27,22)', bx + 26, by + 6.6); q.textAlign = 'left'; }
+          if (bubT < 0 && bubT > -2.6) { q.font = '700 5px sans-serif'; const bt = '용기를 내시오! (27,22)', bw = Math.ceil(q.measureText(bt).width) + 8, bx = 72, by = 50 + bob; rrW(bx, by, bw, 10, 3); q.fillStyle = 'rgba(255,248,230,.95)'; q.fill(); q.strokeStyle = '#3a2814'; q.lineWidth = .4; q.stroke(); q.fillStyle = '#2a1a0c'; q.textAlign = 'center'; q.fillText(bt, bx + bw / 2, by + 6.6); q.textAlign = 'left'; }
           // 조각·짐
           for (const b of bits) { q.save(); q.translate(b.x, b.y); q.rotate(b.r); q.scale(1.3, 1.3); q.globalAlpha = Math.min(1, b.life * 2); q.fillStyle = '#e8f0ff'; q.fillRect(b.half < 0 ? -6.6 : -.6, -5.6, 7.2, 11.2); q.fillStyle = b.col; q.fillRect(b.half < 0 ? -6 : 0, -5, 6, 10); q.fillStyle = 'rgba(0,0,0,.25)'; q.fillRect(b.half < 0 ? -.8 : 0, -5, .8, 10); q.restore(); }
           for (const it of items) if (!it.dead) drawItem(it);
@@ -1392,6 +1392,20 @@ function play(p) {
         const a = -Math.PI / 2 + n * 2 * Math.PI / nT; b.style.left = (50 + Math.cos(a) * 38) + '%'; b.style.top = (50 + Math.sin(a) * 38) + '%';
         b.dataset.i = pc.i; btns.push(b); pad.appendChild(b); });
       pad.appendChild(el('div', 'whub', '잇기'));
+      /* 작은 휴대폰에서도 한 화면에: 장면 그림 높이를 줄여 맞추고, 바퀴 조각끼리 겹치면 글씨를 줄이고 서로 밀어낸다 */
+      box.classList.add('wsort');
+      const fitSort = () => { if (!pad.isConnected || fin) return; cv.style.height = ''; pad.style.height = '';
+        const over = () => box.scrollHeight - box.clientHeight; let o = over();
+        if (o > 0) { const ch = cv.getBoundingClientRect().height, nh = Math.max(72, ch - o); cv.style.height = nh + 'px'; o = over(); }
+        if (o > 0) { const ph = pad.getBoundingClientRect().height; pad.style.height = Math.max(176, ph - o) + 'px'; }
+        const T = btns.filter((x) => x.isConnected); let fs = 14.5; T.forEach((x) => { x.style.fontSize = ''; x.style.left = x._l0 || x.style.left; x.style.top = x._t0 || x.style.top; x._l0 = x.style.left; x._t0 = x.style.top; });
+        const R = () => T.map((x) => x.getBoundingClientRect()); const hit = (r1, r2) => r1.left < r2.right + 1 && r2.left < r1.right + 1 && r1.top < r2.bottom + 1 && r2.top < r1.bottom + 1;
+        const cnt = () => { const r = R(); let n = 0; for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) if (hit(r[i], r[j])) n++; return n; };
+        while (cnt() && fs > 12) { fs -= .5; T.forEach((x) => { x.style.fontSize = fs + 'px'; }); }
+        const pr = pad.getBoundingClientRect(); for (let it = 0; it < 90 && cnt(); it++) { const r = R(); const P = T.map((x, i) => [r[i].left + r[i].width / 2 - pr.left, r[i].top + r[i].height / 2 - pr.top]);
+          for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) if (hit(r[i], r[j])) { const dx = P[j][0] - P[i][0] || 1, dy = P[j][1] - P[i][1] || 1, d = Math.hypot(dx, dy); P[i][0] -= dx / d * 4; P[i][1] -= dy / d * 4; P[j][0] += dx / d * 4; P[j][1] += dy / d * 4; }
+          T.forEach((x, i) => { const hw = r[i].width / 2 + 2, hh = r[i].height / 2 + 2; x.style.left = Math.min(pr.width - hw, Math.max(hw, P[i][0])) + 'px'; x.style.top = Math.min(pr.height - hh, Math.max(hh, P[i][1])) + 'px'; }); } };
+      requestAnimationFrame(() => requestAnimationFrame(fitSort)); setTimeout(fitSort, 400); addEventListener('resize', () => setTimeout(fitSort, 60));
       let path = [], drag = null; const ctr = (b) => { const r = b.getBoundingClientRect(), pr = pad.getBoundingClientRect(); return [r.left + r.width / 2 - pr.left, r.top + r.height / 2 - pr.top]; };
       const drawLine = (fx, fy) => { const pts = path.map(ctr); if (fx != null) pts.push([fx, fy]); svg.innerHTML = pts.length > 1 ? `<polyline points="${pts.map((q2) => q2.join(',')).join(' ')}" />` : ''; };
       const tileAt = (x, y, strict) => { const e2 = document.elementFromPoint(x, y), b = e2 && e2.closest && e2.closest('.wheel .tile'); if (!b || !strict) return b; const r = b.getBoundingClientRect(); return Math.abs(x - (r.left + r.width / 2)) < r.width * .36 && Math.abs(y - (r.top + r.height / 2)) < r.height * .4 ? b : null; };
