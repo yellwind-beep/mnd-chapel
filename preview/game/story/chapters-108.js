@@ -670,7 +670,7 @@ const STORY = {
           50
          ],
          [
-          "well",
+          "old",
           110,
           "stand",
           -1
@@ -6652,13 +6652,8 @@ const STORY = {
         "cast": [
          [
           "me",
-          50
-         ],
-         [
-          "wood1",
-          110,
-          "stand",
-          -1
+          96,
+          "kneel"
          ]
         ]
        },
@@ -6685,13 +6680,8 @@ const STORY = {
         "cast": [
          [
           "me",
-          50
-         ],
-         [
-          "wood2",
-          110,
-          "stand",
-          -1
+          96,
+          "kneel"
          ]
         ]
        },
@@ -6837,26 +6827,26 @@ const STORY = {
     "cast": [
      [
       "julius",
-      50
+      40
      ],
      [
       "paul",
-      76,
+      62,
       "bound"
      ],
      [
       "me",
-      100
+      84
      ],
      [
       "romebro",
-      144,
+      108,
       "stand",
       -1
      ],
      [
       "romebro2",
-      166,
+      128,
       "stand",
       -1
      ]
@@ -6878,11 +6868,13 @@ const STORY = {
     "add": [
      [
       "aquila",
-      150
+      150,
+      "stand",
+      -1
      ],
      [
       "prisc",
-      168,
+      170,
       "stand",
       -1
      ]
@@ -7714,13 +7706,13 @@ Object.assign(STORY, {
     "add": [
      [
       "man",
-      140,
+      150,
       "stand",
       -1
      ],
      [
       "wom",
-      156,
+      168,
       "stand",
       -1
      ]
@@ -10107,31 +10099,31 @@ Object.assign(STORY, {
     "cast": [
      [
       "me",
-      28
+      22
      ],
      [
       "paul",
-      54
+      44
      ],
      [
       "barn",
-      76
+      64
      ],
      [
       "simeon",
-      108,
+      88,
       "stand",
       -1
      ],
      [
       "manaen",
-      128,
+      108,
       "stand",
       -1
      ],
      [
       "lucius",
-      148,
+      128,
       "stand",
       -1
      ]
@@ -10145,13 +10137,13 @@ Object.assign(STORY, {
     "add": [
      [
       "kid3",
-      120,
+      150,
       "stand",
       -1
      ],
      [
       "kid4",
-      160,
+      170,
       "stand",
       -1
      ]
