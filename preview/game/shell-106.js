@@ -325,8 +325,8 @@ function travel(i, replay) {
   $('trMap').setAttribute('aria-label', t + ' 경로 지도');
   const P = prog(); const past = CH.filter((x, j) => j < i && P.done[x.ep]).map((x) => x.route);
   $('trGo').dataset.ready = '0'; $('trGo').textContent = '길을 걷는 중…'; $('trGo').disabled = true; $('trGo').classList.add('ghost');
-  window.__trSea = false; const me = get(MK, {}).me || {}; const dur = Math.max(3.5, Math.min(11, PaulWorld.routeLen(c.route) * .7)); let lastNow = '';
-  mapLoop((tt) => { const z = Math.min(1, tt / 1.2), p = Math.max(0, Math.min(1, (tt - 1.3) / dur)), follow = Math.min(1, Math.max(0, (tt - 1) / .8)) * (p < 1 ? 1 : Math.max(0, 1 - (tt - 1.3 - dur) / 1.2));
+  window.__trSea = false; const me = get(MK, {}).me || {}; const dur = Math.max(8, Math.min(22, PaulWorld.routeLen(c.route) * 1.5)); /* 2026-12-24: 너무 급해 보여 천천히(예전 ×0.7, 3.5~11초) */ let lastNow = '';
+  mapLoop((tt) => { const ez = (x) => x * x * (3 - 2 * x), z = ez(Math.min(1, tt / 2)), p0 = Math.max(0, Math.min(1, (tt - 2.3) / dur)), p = p0 < 1 ? p0 * p0 * (3 - 2 * p0) * .5 + p0 * .5 : 1, follow = ez(Math.min(1, Math.max(0, (tt - 1.6) / 1.4))) * (p < 1 ? 1 : Math.max(0, 1 - (tt - 2.3 - dur) / 2));
     const r = PaulWorld.draw($('trMap'), { t: tt, z, p, follow, route: c.route, past, me, now: p >= 1 ? lastCity(c) : null, tint: p * .8 });
     const now = r ? (p >= 1 ? `도착 · ${r.city}` : (r.sea ? '바닷길 · ' : '걷는 중 · ') + r.city + (r.sea ? '에서 출항' : '')) : '';
     if (now !== lastNow) { $('trNow').textContent = now; lastNow = now; } if (r && r.sea) window.__trSea = true; if (window.PaulSFX) { if (r && r.sea && p < 1) PaulSFX.loop('sail', .22); else PaulSFX.stop('sail'); }
