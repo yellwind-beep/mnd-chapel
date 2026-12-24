@@ -87,12 +87,13 @@ function home() {
   const more = el('div', 'morebtns');
   { const b = el('button', 'btn ghost', '프롤로그 · 회심 전의 사울 (1분 영상)'); b.onclick = () => { const f = $('frame'); document.querySelectorAll('.scr').forEach((x) => x.classList.remove('on')); cancelAnimationFrame(loop); f.style.display = 'block'; f.src = 'story/index.html?id=damascus&embed=1&prologue=1'; f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} }; }; if (doneN || P.started) more.appendChild(b); }
   const nb = notebookData(); if (nb.length) { const b = el('button', 'btn ghost', `말씀 수첩 · ${nb.length}장의 기록`); b.onclick = notebook; more.appendChild(b); }
+  { const b = el('button', 'btn ghost', '🏆 미니게임 모음 · 이번 달 순위 겨루기'); b.onclick = () => { cancelAnimationFrame(loop); miniAlbum(); }; more.appendChild(b); }
   { const b = el('button', 'btn ghost', '모임용 나눔지 · 장마다 함께 나눌 질문'); b.onclick = nanumSheet; more.appendChild(b); }
   if (typeof DEX !== 'undefined') { const st = dexState(); const nw = DEX.filter((d) => st.has(d.k) && !(st.seen || {})[d.k]).length; const b = el('button', 'btn ghost', `사도행전 인물 도감 · ${st.n}/${DEX.length}${nw ? ` · 새 카드 ${nw}` : ''}`); b.onclick = dex; more.appendChild(b); }
   { const op = ALBUM.filter((a) => P.done[a[0]]).length; if (op) { const b = el('button', 'btn ghost', `찬미가 앨범 · ${op}/${ALBUM.length}곡 · 리듬 게임 다시 부르기`); b.onclick = album; more.appendChild(b); } }
   if (doneN || P.started) { const b = el('button', 'btn ghost', '처음부터 새 여정'); b.onclick = () => show('confirm'); more.appendChild(b); }
   { const b = el('button', 'btn ghost', '기록 옮기기 · 다른 휴대폰으로 배지와 진행 가져가기'); b.onclick = backupUI; more.appendChild(b); }
-  if (more.children.length) { const dt = el('details', 'more'); const sm = el('summary', '', `더 보기 · 수첩 · 도감 · 앨범 · 나눔지`); dt.append(sm, more); mb.appendChild(dt); }
+  if (more.children.length) { const dt = el('details', 'more'); const sm = el('summary', '', `더 보기 · 미니게임 · 수첩 · 도감 · 앨범`); dt.append(sm, more); mb.appendChild(dt); }
   const L = $('chList'); L.innerHTML = '';
   let part = -1;
   CH.forEach((c, i) => {
