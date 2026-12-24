@@ -5,7 +5,7 @@
   python3 tools/weekly_mass.py 2026-12-27 2027-01-03 [--force]
 그다음: git add files && git commit && git push
 """
-import datetime, json, os, subprocess, sys, urllib.request, zipfile, shutil, glob
+import datetime, json, os, re, subprocess, sys, urllib.request, zipfile, shutil, glob
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = '/home/claude/work'
@@ -46,12 +46,20 @@ def build(day):
     need = ['전례일', '시기 색', '입당송', '본기도', '제1독서 본문', '화답송 후렴', '화답송 본문', '복음 환호송', '복음 본문', '보편 지향 기도', '예물 기도', '영성체송', '영성체 후 기도']
     miss = [k for k in need if not str(m.get(k, '')).strip() or '……' in str(m.get(k, ''))]
     if miss: return f'{iso}: 시트에 아직 없는 항목({", ".join(miss)})이 있어 기다립니다 — 다음 주 월요일에 다시 만듭니다'
+    if not str(m.get('입당송 출처', '')).strip():   # 굿뉴스가 입당송 두 가지를 출처 없이 붙여 준 날: 첫째 것만 쓰고 출처 칸은 비움
+        t = str(m.get('입당송', '')); hit = re.search(r'\s([가-힣]{1,4} \d[\d,.;ㄱ-ㅎ가-힣 ]*?참조)\s', t)
+        if hit: m['입당송'] = t[:hit.start()].strip()
+        m['입당송 출처'] = '-'   # 화면에는 안 나옴
     rows = [['항목', '내용']] + [[k, v] for k, v in m.items() if k not in ('date', 'nav')]
     sheet = f'{W}/sheet/{mmdd}.json'; json.dump(rows, open(sheet, 'w'), ensure_ascii=False)
     title = m['전례일'].strip()
     out = f'{W}/out/{mmdd} {title}'; shutil.rmtree(out, ignore_errors=True)
     run = lambda *a: subprocess.run(list(a), cwd=W, check=True, stdout=subprocess.DEVNULL)
     run('python3', 'run_week.py', sheet, out)
+    if re.search(r'주님 성탄 대축일|주님 탄생 예고 대축일', title):   # 신경 '성령으로 인하여…'에서 무릎을 꿇는 날
+        for f in glob.glob(f'{W}/art/x{mmdd}[ah]/project/slides/*.html'):
+            t = open(f, encoding='utf-8').read()
+            if '밑줄에서 고개를 숙이며' in t: open(f, 'w', encoding='utf-8').write(t.replace('밑줄에서 고개를 숙이며', '밑줄에서 무릎을 꿇으며'))
     for ver, nm in (('a', '반주없음'), ('h', '반주')):
         run('python3', 'add4.py', f'art/x{mmdd}{ver}', sheet)        # 보편지향기도 2·4 넣기
         base = f'{out}/{mmdd} {title} {nm}'
