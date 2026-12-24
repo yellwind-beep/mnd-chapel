@@ -207,6 +207,15 @@ h2{text-shadow:0 2px 0 rgba(0,0,0,.35)}
 .rank{margin-top:12px;padding:12px;border-radius:12px;background:#0d1e2a;border:1px solid var(--line,#2a4458);text-align:left}.rk-me{font-weight:700;color:#ffe2a8;font-size:15px;margin-bottom:8px}.rk-form{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.rk-form input{flex:1 1 40%}.rk-new{margin:2px 0 8px;padding:8px 10px;border-radius:10px;background:linear-gradient(90deg,#5a4214,#2a2010);color:#ffe2a8;font-weight:800;font-size:15px;text-align:center}.rk-nm{display:flex;flex-direction:column;min-width:0}.rk-nm b{font-weight:700;overflow-wrap:anywhere}.rk-nm small{font-size:13px;color:#9fb4c4;overflow-wrap:anywhere;line-height:1.3}.rk-form input{flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid #2a4458;background:#08141c;color:#f4ecdd;font:inherit;font-size:15px}.rk-form .btn{flex:1 1 100%;width:auto;min-height:44px;padding:0 14px;margin:0}.rk-form input{width:auto;flex:1 1 100%;font-size:16px}.rk-h{font-size:13px;color:#9fb4c4;margin-bottom:6px}.rk-row{display:grid;grid-template-columns:30px 1fr auto auto;gap:8px;align-items:center;padding:6px 4px;border-top:1px solid rgba(255,255,255,.06);font-size:14px}.rk-row.me{background:rgba(255,210,122,.12);border-radius:8px}.rk-n{text-align:center}.rk-s{font-weight:700;color:#ffe2a8}.rk-f{font-size:13px;color:#9fb4c4}.rk-note{font-size:13px;color:#9fb4c4;margin:8px 0 0}
 #ovl.lsfs{padding:0;background:#000}#box.lsfs{max-width:none;width:100vw;height:100vh;height:100dvh;max-height:none;border-radius:0;padding:0;box-shadow:none;animation:none;overflow:hidden}#box.lsfs>*:not(.stage){display:none}#box.lsfs .stage{position:fixed;left:50%;top:50%;width:100vw;height:100vh;height:100dvh;margin:0;transform:translate(-50%,-50%);border-radius:0;box-shadow:none;background:#000}#box.lsfs.rot .stage{width:100vh;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg)}#box.lsfs .stage canvas.play{image-rendering:auto;width:100%;height:100%;max-height:none;aspect-ratio:auto;border-radius:0;touch-action:none;-webkit-user-select:none;user-select:none}
 #ovl.stfs{padding:0;background:#000}#box.stfs{max-width:none;width:100vw;height:100vh;height:100dvh;max-height:none;border-radius:0;padding:0;box-shadow:none;animation:none;overflow:hidden}#box.stfs>*:not(.stage){display:none}#box.stfs .stage{position:fixed;inset:0;border-radius:0;box-shadow:none;background:#000}#box.stfs .stage canvas{width:100vw;height:100vh;height:100dvh;max-height:none;aspect-ratio:auto;object-fit:contain;touch-action:none;-webkit-user-select:none;user-select:none}
+/* 가로 휴대폰(키 낮은 화면): 하루 일과판·말씀 카드 대화를 두 칸으로 — 왼쪽 설명, 오른쪽 고를 것 */
+@media (orientation:landscape) and (max-height:520px) and (min-width:600px){
+#box.day:has(>.day-list),#box.talk:has(>.tk-hand){max-width:min(900px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:repeat(7,min-content) 1fr;column-gap:16px;row-gap:7px;align-items:start;padding:12px 14px}
+#box.day:has(>.day-list)>*,#box.talk:has(>.tk-hand)>*{grid-column:1;margin-top:0;margin-bottom:0}
+#box.day>.day-list,#box.talk>.tk-hand{grid-column:2;grid-row:1/-1;align-self:center}
+#box.day:has(>.day-list) h2{font-size:1.05rem}
+#box.talk .tk-face{width:52px;height:52px}#box.talk .tk-say{font-size:15px;padding:10px 12px;line-height:1.5}#box.talk .tk-gl{margin-bottom:0}
+#box.talk .tk-card{padding:7px 12px;min-height:0}.tk-hand{gap:7px}#box.talk .tk-card.dim .tk-cx,#box.talk .tk-card.dim small{display:none}
+}
 </style>
 </head>
 <body>
@@ -222,12 +231,12 @@ h2{text-shadow:0 2px 0 rgba(0,0,0,.35)}
   </div>
 </div>
 <div id="ovl" role="dialog" aria-modal="true"><div id="box"></div></div>
-<script src="../music.js?v=112"></script>
-<script src="../faces.js?v=112"></script>
-<script src="../sfx.js?v=112"></script>
-<script src="../voice.js?v=112"></script>
-<script src="../armor.js"></script><script src="chapters-112.js"></script>
-<script src="story-112.js"></script>
+<script src="../music.js?v=113"></script>
+<script src="../faces.js?v=113"></script>
+<script src="../sfx.js?v=113"></script>
+<script src="../voice.js?v=113"></script>
+<script src="../armor.js"></script><script src="chapters-113.js"></script>
+<script src="story-113.js"></script>
 <script>
 /* 인터넷이 끊겨도 한 번 열었던 게임을 다시 열 수 있게: 성당 앱의 오프라인 저장(sw.js)을 게임에서도 켠다. 게임 도중 화면을 새로 고치지는 않음 */
 if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => { navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {}); });
