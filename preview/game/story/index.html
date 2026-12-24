@@ -193,7 +193,7 @@ h2{text-shadow:0 2px 0 rgba(0,0,0,.35)}
 .recall .rc-list{display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow:auto;margin:10px 0}.rc-it{display:flex;gap:10px;align-items:center;text-align:left;background:rgba(244,236,221,.08);border:1px solid rgba(226,182,92,.35);border-radius:10px;padding:6px 8px;animation:rcin .5s both}.rc-it small{display:block;opacity:.85;line-height:1.4}.rc-miss{opacity:.6;border-style:dashed}.rc-q{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:8px;background:rgba(0,0,0,.3);font-weight:700;color:#e2b65c}@keyframes rcin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (max-height:700px){.day-sp{min-height:52px;padding:5px 9px}.day-face{width:38px;height:38px}#box.day{padding:14px 12px;gap:7px}#box.day h2{font-size:1.05rem}#box.day .mut{margin:0;font-size:.85rem}.recall .rc-list{max-height:46vh}}
 #goal{font:inherit;font-size:11px;flex:none;border:1px solid #8a6a2e;background:rgba(40,30,10,.6);color:#ffe2a8;border-radius:999px;padding:2px 8px;margin-right:6px;white-space:nowrap;cursor:pointer}#goal.ok{background:linear-gradient(#ffe9a8,#c9912e);color:#3a2410;border-color:#fff0c8}#goal .gx{letter-spacing:1px}
-.goaltip{position:fixed;left:50%;top:52px;transform:translateX(-50%);z-index:60;max-width:88vw;background:#14304a;color:#f4ecdd;border:1px solid #c9a14e;border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.5;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.goaltip .gfirst{display:block;color:#ffe2a8;font-size:13px;margin-bottom:4px;padding-bottom:4px;border-bottom:1px solid rgba(201,161,78,.4)}.goaltip{cursor:pointer;position:fixed;left:50%;top:52px;transform:translateX(-50%);z-index:60;width:max-content;max-width:min(88vw,360px);box-sizing:border-box;background:#14304a;color:#f4ecdd;border:1px solid #c9a14e;border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.5;box-shadow:0 6px 18px rgba(0,0,0,.5)}
 #ttl{white-space:nowrap;flex:none}#cite{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}#top .sp{flex:0 0 4px}
 /* 가독성·터치 보강: 작은 글자 13px 이상, 머리줄 버튼 누르는 범위 넓힘 */
 #place{font-size:13px}.day-tag{font-size:13px}#goal{font-size:12.5px}
@@ -221,12 +221,12 @@ h2{text-shadow:0 2px 0 rgba(0,0,0,.35)}
   </div>
 </div>
 <div id="ovl" role="dialog" aria-modal="true"><div id="box"></div></div>
-<script src="../music.js?v=108"></script>
-<script src="../faces.js?v=108"></script>
-<script src="../sfx.js?v=108"></script>
-<script src="../voice.js?v=108"></script>
-<script src="../armor.js"></script><script src="chapters-108.js"></script>
-<script src="story-108.js"></script>
+<script src="../music.js?v=109"></script>
+<script src="../faces.js?v=109"></script>
+<script src="../sfx.js?v=109"></script>
+<script src="../voice.js?v=109"></script>
+<script src="../armor.js"></script><script src="chapters-109.js"></script>
+<script src="story-109.js"></script>
 <script>
 /* 인터넷이 끊겨도 한 번 열었던 게임을 다시 열 수 있게: 성당 앱의 오프라인 저장(sw.js)을 게임에서도 켠다. 게임 도중 화면을 새로 고치지는 않음 */
 if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => { navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {}); });

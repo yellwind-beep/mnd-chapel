@@ -14,8 +14,11 @@ let S = get(SK, null); if (!S || S.v !== C.v) S = { v: C.v, i: 0, sc: 0, ch: {} 
 const GOALS = (() => { const days = [], talks = []; for (const x of (C.seq || [])) { if (!x || typeof x !== 'object') continue; if (x.day) days.push(x.day); if (x.talk && x.talk.key && !/^arm_/.test(x.talk.key)) talks.push(x.talk.key); } return { days, talks, tn: Math.ceil(talks.length / 2) }; })();
 const goalUp = () => { const b = document.getElementById('goal'); if (!b || (!GOALS.days.length && !GOALS.talks.length) || Q.get('try')) return; const ch = S.ch || {}; const dOk = GOALS.days.filter((d) => (+ch[d.key || 'hearts'] || 0) >= d.need).length, tw = Math.min(GOALS.tn, GOALS.talks.filter((k) => ch[k]).length);
   const tot = GOALS.days.length + GOALS.tn, got = dOk + tw; b.hidden = false; b.classList.toggle('ok', got >= tot); b.innerHTML = `금 <span class="gx">${'◆'.repeat(got)}${'◇'.repeat(Math.max(0, tot - got))}</span>`; if (typeof fitCite === 'function') fitCite();
-  b.onclick = () => { const old = document.querySelector('.goaltip'); if (old) { old.remove(); return; } const tip = document.createElement('div'); tip.className = 'goaltip'; tip.innerHTML = (got >= tot ? '<b>금 배지 조건을 모두 채웠어요!</b><br>' : '<b>이 장에서 금 배지를 받으려면</b><br>') + GOALS.days.map((d) => `${(+ch[d.key || 'hearts'] || 0) >= d.need ? '◆' : '◇'} ${d.title}: ${d.goal}`).join('<br>') + (GOALS.tn ? `<br>${tw >= GOALS.tn ? '◆' : '◇'} 말씀 카드 대화 ${GOALS.tn}번 성공 (지금 ${tw}번)` : ''); document.body.appendChild(tip); setTimeout(() => tip.remove(), 5000); }; };
-const save = () => { put(SK, S); goalUp(); };
+  b.setAttribute('aria-label', got >= tot ? '금 배지 조건을 모두 채웠어요. 눌러서 보기' : `금 배지 조건 ${tot}개 중 ${got}개 채움. 눌러서 보기`);
+  const showTip = (first) => { const old = document.querySelector('.goaltip'); if (old) { old.remove(); return; } const tip = document.createElement('div'); tip.className = 'goaltip'; tip.setAttribute('role', 'status'); tip.onclick = () => tip.remove(); tip.innerHTML = (first ? '<span class="gfirst">위의 <b>금</b> 단추를 누르면 언제든 다시 볼 수 있어요</span>' : '') + (got >= tot ? '<b>금 배지 조건을 모두 채웠어요!</b><br>' : '<b>이 장에서 금 배지를 받으려면</b><br>') + GOALS.days.map((d) => `${(+ch[d.key || 'hearts'] || 0) >= d.need ? '◆' : '◇'} ${d.title}: ${d.goal}`).join('<br>') + (GOALS.tn ? `<br>${tw >= GOALS.tn ? '◆' : '◇'} 말씀 카드 대화 ${GOALS.tn}번 성공 (지금 ${tw}번)` : ''); document.body.appendChild(tip); setTimeout(() => tip.remove(), first ? 8000 : 5000); };
+  b.onclick = () => showTip(false);
+  try { if (!localStorage.getItem('paul-goal-hint') && nSave >= 2 && got < tot) { localStorage.setItem('paul-goal-hint', '1'); let n = 0; const iv = setInterval(() => { if (++n > 90) return clearInterval(iv); if (n > 1 && !document.querySelector('#ovl.show') && !document.querySelector('.goaltip')) { clearInterval(iv); showTip(true); } }, 500); } } catch (e) {} };
+let nSave = 0; const save = () => { put(SK, S); nSave++; goalUp(); };
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 $('ttl').textContent = C.title;
@@ -385,9 +388,9 @@ function bgImg(t, tt) {
   g.fillStyle = 'rgba(0,0,0,.28)'; for (const c of cur.cast) g.fillRect(Math.round(c.x) - 5, (c.y || 96) + 1, 10, 2);
   return true;
 }
-const T0 = performance.now();
+const T0 = performance.now(), OVL = $('ovl');
 function draw() {
-  try { g.setTransform(RES, 0, 0, RES, 0, 0); g.imageSmoothingEnabled = false; drawFrame(); } catch (e) { try { console.error(e); } catch (e2) {} }
+  try { if (!OVL.classList.contains('rhyfs')) { g.setTransform(RES, 0, 0, RES, 0, 0); g.imageSmoothingEnabled = false; drawFrame(); } } catch (e) { try { console.error(e); } catch (e2) {} }
   requestAnimationFrame(draw);
 }
 function drawFrame() {
