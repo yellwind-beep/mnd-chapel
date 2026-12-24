@@ -1831,6 +1831,9 @@ async function dayStep(st) {
       const st2 = el('div', 'day-st'); const sun = el('div', 'day-sun'); for (let i = 0; i < D.acts; i++) sun.appendChild(el('i', i < left ? 'on' : '')); st2.append(el('span', '', '남은 시간'), sun);
       const hs = el('div', 'day-h'); const ic = D.icon || '♥', ic0 = ic === '♥' ? '♡' : '✧'; for (let i = 0; i < D.need; i++) hs.appendChild(el('i', i < S.ch[key] ? 'on' : '', i < S.ch[key] ? ic : ic0)); st2.append(el('span', '', D.label || '마음을 연 사람'), hs); box.appendChild(st2);
       if (left === D.acts && D.intro) box.appendChild(el('p', 'mut', D.intro));
+      /* 처음 한 번만: 꼬리표(대화·돕기·알아보기) 뜻 한 줄 */
+      let dh = 0; try { dh = left === D.acts && !localStorage.getItem('paul-day-hint'); } catch (e) {}
+      if (dh) { const TG = { talk: '대화 = 사람과 이야기 나누기', help: '돕기 = 일손을 보태기', info: '알아보기 = 그곳을 살피며 소식 듣기' }; const has = [...new Set(D.spots.map((sp) => sp.tag || 'talk'))]; const lg = el('div', 'day-legend'); lg.setAttribute('role', 'note'); has.forEach((t) => { if (TG[t]) lg.appendChild(el('span', '', TG[t])); }); box.appendChild(lg); try { localStorage.setItem('paul-day-hint', '1'); } catch (e) {} }
       const L = el('div', 'day-list');
       for (const sp of D.spots) { const b = el('button', 'day-sp' + (seen[sp.id] ? ' done' : '')); b.type = 'button'; b.appendChild(faceImg(sp.face || sp.id, 'day-face'));
         const tx = el('span', 'day-tx'); tx.append(el('b', '', sp.name), el('small', '', sp.desc)); const tg = el('em', 'day-tag t-' + (sp.tag || 'talk'), seen[sp.id] ? '다녀옴' : ({ talk: '대화', help: '돕기', info: '알아보기' }[sp.tag || 'talk'])); b.append(tx, tg);
