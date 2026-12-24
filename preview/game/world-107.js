@@ -138,7 +138,7 @@ const PaulWorld = (() => {
     SC = { cam: big, ppu, cv }; return SC;
   }
   /* AI 도트 인물(걷는 8칸 그림 64×96)·배 그림 — 없으면 예전 손그림으로 */
-  const IMG = {}, base = (document.currentScript && document.currentScript.src || '').replace(/world\.js.*$/, '');
+  const IMG = {}, base = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '');
   function img(k) { if (IMG[k]) return IMG[k]; const im = new Image(); im.src = base + k; IMG[k] = im; return im; }
   const TC = {};
   function tinted(im, hex) { const key = im.src + hex; if (TC[key]) return TC[key]; if (!im.complete || !im.naturalWidth) return null; const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const q = c.getContext('2d'); q.drawImage(im, 0, 0);

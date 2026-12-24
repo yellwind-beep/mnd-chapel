@@ -78,3 +78,6 @@
 - 이동 속도: 길이×0.7(3.5~11초) → ×1.5(8~22초), 출발·도착 부드럽게(smoothstep), 처음 확대 2초. "건너뛰고 도착하기"는 그대로 2.5초 뒤.
 - 이동 인물: 손그림 막대 사람 → AI 도트 걷는 그림(spr/paul_walk.png, me_m/me_f_walk 겉옷 색 입힘, 8칸 걷기). 바닷길 배: spr/ship.png(Retro Diffusion, 무늬 없는 돛).
 - tests/travel_shot.py: 이동 지도 장면 찍기(window.__travel(i)).
+
+## 2026-12-24 v107
+- 배포 때 world.js 이름이 world-NNN.js 로 바뀌어 그림 경로를 못 찾던 것 고침(스크립트 주소에서 파일 이름만 떼어 냄).
