@@ -108,6 +108,7 @@ canvas.map{box-shadow:0 0 0 2px #0b1b27,0 0 0 4px #7a5634,0 0 0 5px #c9a14e,0 10
 .verse{background:linear-gradient(#f7efde,#eadcbe);color:#2a2420;border-radius:8px;padding:14px 16px;box-shadow:inset 0 0 0 2px #c9a14e,inset 0 0 0 5px #f7efde,inset 0 0 0 6px #b89058}
 @media (max-height:700px){#travel .in{gap:8px}#travel canvas.map{width:min(100%,calc(36vh * 4 / 3));margin:0 auto;display:block}#travel .verse{line-height:1.65;padding:10px 14px}}
 @media (prefers-reduced-motion: reduce){.bub{animation:none}}
+@media (orientation:landscape) and (max-height:520px) and (min-width:600px){#home>.in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px;max-width:880px;align-items:start}#home>.in>*{grid-column:1/-1}#home>.in>.hero{grid-column:1;grid-row:1/span 5}#home>.in>.kick,#home>.in>.kick+p.mut,#home #who,#home #prog,#home #mainBtns{grid-column:2}#home>.in>.kick+p.mut{margin:0}}
 
 /* 순례 도장 · 나눔 */
 .stamps{margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:rgba(16,38,56,.75);box-shadow:inset 0 0 0 1px #2e5470}
