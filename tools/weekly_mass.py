@@ -56,6 +56,13 @@ def build(day):
     out = f'{W}/out/{mmdd} {title}'; shutil.rmtree(out, ignore_errors=True)
     run = lambda *a: subprocess.run(list(a), cwd=W, check=True, stdout=subprocess.DEVNULL)
     run('python3', 'run_week.py', sheet, out)
+    # 표지 제목이 두 줄로 갈라지지 않게: 한 줄에 들어가도록 글자 크기를 줄임 (너무 작아지면 두 줄 그대로)
+    em = sum(0.3 if c == ' ' else (1.0 if ord(c) > 0x2E80 else 0.6) for c in title)
+    size = min(150, int(980 * 0.97 / em))
+    if size < 150 and size >= 100:
+        for f in glob.glob(f'{W}/art/x{mmdd}[ah]/project/slides/s01.html'):
+            t = open(f, encoding='utf-8').read()
+            open(f, 'w', encoding='utf-8').write(t.replace('<h1 class="title">', f'<h1 class="title" style="font-size:{size}px;white-space:nowrap">', 1))
     if re.search(r'주님 성탄 대축일|주님 탄생 예고 대축일', title):   # 신경 '성령으로 인하여…'에서 무릎을 꿇는 날
         for f in glob.glob(f'{W}/art/x{mmdd}[ah]/project/slides/*.html'):
             t = open(f, encoding='utf-8').read()
