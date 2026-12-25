@@ -157,13 +157,28 @@ function badgePop(ep) { return new Promise((res) => { const t = tierOf(ep); if (
 function backupUI() {
   const keys = Object.keys(localStorage).filter((k) => /^paul-/.test(k) && !/sound|opt$/.test(k)); const data = {}; for (const k of keys) data[k] = localStorage.getItem(k);
   const code = 'PAUL1:' + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
-  const wrap = el('div', 'bpop'); const c = el('div', 'bpc'); c.appendChild(el('div', 'kick', '기록 옮기기'));
-  c.appendChild(el('small', '', '① 이 휴대폰: "코드 복사"를 눌러 카톡 나와의 채팅 등에 붙여 두세요. ② 새 휴대폰: 같은 화면에서 코드를 붙여 넣고 "가져오기"를 누르세요.'));
+  const nDone = (pk) => { try { return Object.keys((JSON.parse(pk || 'null') || {}).done || {}).length; } catch (e) { return 0; } };
+  const myDone = nDone(localStorage.getItem(PK));
+  const wrap = el('div', 'bpop'); wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', '기록 옮기기'); const c = el('div', 'bpc'); c.appendChild(el('div', 'kick', '기록 옮기기'));
+  c.appendChild(el('small', '', '① 이 휴대폰: "코드 복사"를 눌러 카톡 나와의 채팅 등에 붙여 두세요. ② 새 휴대폰: 코드를 복사해 온 뒤 "붙여넣기", 그다음 "가져오기"를 누르세요.'));
   const ta = el('textarea'); ta.value = code; ta.setAttribute('aria-label', '기록 옮기기 코드'); ta.spellcheck = false; ta.style.cssText = 'width:100%;height:90px;font-size:16px;line-height:1.35;word-break:break-all;border-radius:8px;background:#0b1b27;color:#cfe;border:1px solid #2e5470;padding:6px'; c.appendChild(ta);
+  const msg = el('div', ''); msg.setAttribute('aria-live', 'polite'); msg.style.cssText = 'min-height:0;font-size:14px;line-height:1.45;color:#ffe2a8'; c.appendChild(msg);
+  const say = (t) => { msg.textContent = t; };
   const row = el('div', ''); row.style.cssText = 'display:flex;gap:8px;width:100%';
-  const cp = el('button', 'btn', '코드 복사'); cp.onclick = async () => { try { await navigator.clipboard.writeText(code); cp.textContent = '복사했어요!'; } catch (e) { ta.select(); document.execCommand('copy'); cp.textContent = '복사했어요!'; } };
-  const im = el('button', 'btn ghost', '가져오기'); im.onclick = () => { const v = ta.value.trim(); if (v === code) { im.textContent = '새 코드를 붙여 넣으세요'; return; } try { if (!v.startsWith('PAUL1:')) throw 0; const d = JSON.parse(decodeURIComponent(escape(atob(v.slice(6))))); let n = 0; for (const [k, val] of Object.entries(d)) if (/^paul-/.test(k) && typeof val === 'string') { localStorage.setItem(k, val); n++; } im.textContent = `${n}개 기록을 가져왔어요`; setTimeout(() => { wrap.remove(); home(); }, 900); } catch (e) { im.textContent = '코드가 올바르지 않아요'; } };
-  row.append(cp, im); c.appendChild(row); const x = el('button', 'btn ghost', '닫기'); x.onclick = () => wrap.remove(); c.appendChild(x); wrap.appendChild(c); document.body.appendChild(wrap);
+  const cp = el('button', 'btn', '코드 복사'); cp.onclick = async () => { try { await navigator.clipboard.writeText(code); } catch (e) { ta.value = code; ta.select(); try { document.execCommand('copy'); } catch (e2) {} } cp.textContent = '복사했어요!'; say(''); };
+  const ps = el('button', 'btn ghost', '붙여넣기'); ps.onclick = async () => { let v = ''; try { v = (await navigator.clipboard.readText() || '').trim(); } catch (e) {} if (v) { ta.value = v; say(v.startsWith('PAUL1:') ? '코드를 붙여 넣었어요. "가져오기"를 누르세요.' : '복사한 글이 기록 코드가 아니에요. PAUL1: 로 시작하는 코드를 복사해 오세요.'); } else { ta.value = ''; ta.focus(); say('칸을 길게 눌러 붙여 넣으세요.'); } armed = false; im.textContent = '가져오기'; };
+  cp.style.flex = ps.style.flex = '1'; row.append(cp, ps); c.appendChild(row);
+  let armed = false;
+  const im = el('button', 'btn', '가져오기'); im.style.width = '100%';
+  ta.oninput = () => { armed = false; im.textContent = '가져오기'; };
+  im.onclick = () => { const v = ta.value.trim(); if (v === code) { say('새 휴대폰에서 다른 휴대폰의 코드를 붙여 넣은 뒤 누르세요.'); ta.focus(); return; }
+    let d; try { if (!v.startsWith('PAUL1:')) throw 0; d = JSON.parse(decodeURIComponent(escape(atob(v.slice(6))))); if (!d || typeof d !== 'object') throw 0; } catch (e) { say('코드가 올바르지 않아요. 처음부터 끝까지 빠짐없이 복사했는지 확인해 주세요.'); return; }
+    const theirs = nDone(d[PK]);
+    if (!armed && myDone > 0 && theirs < myDone) { armed = true; im.textContent = '그래도 가져오기'; say(`이 휴대폰은 ${myDone}장, 코드는 ${theirs}장까지 걸었어요. 가져오면 이 휴대폰 기록이 코드 기록으로 바뀌어요. 그래도 가져오려면 한 번 더 누르세요.`); return; }
+    let n = 0; for (const [k, val] of Object.entries(d)) if (/^paul-/.test(k) && typeof val === 'string') { try { localStorage.setItem(k, val); n++; } catch (e) {} }
+    im.textContent = `${n}개 기록을 가져왔어요`; say(`${theirs}장까지 걸은 기록이에요.`); setTimeout(() => { wrap.remove(); home(); }, 1100); };
+  c.appendChild(im);
+  const x = el('button', 'btn ghost', '닫기'); x.onclick = () => wrap.remove(); c.appendChild(x); wrap.appendChild(c); document.body.appendChild(wrap);
   ta.onfocus = () => { if (ta.value === code) ta.select(); };
 }
 
