@@ -471,7 +471,7 @@ function choose(q, opts) {
   speaking = null; who.className = 'narr'; who.textContent = '나라면?'; $('por').style.display = 'none'; txt.className = ''; txt.textContent = fill(q); hint.textContent = ''; chs.innerHTML = '';
   return new Promise((res) => { guardT = performance.now(); opts.forEach((o, i) => { const b = document.createElement('button'); b.className = 'ch'; b.innerHTML = ''; b.textContent = fill(o[0]); b.onclick = () => { sfx.ok(); chs.innerHTML = ''; res(i); }; chs.appendChild(b); }); });
 }
-function overlay(build) { return new Promise((res) => { const box = $('box'); box.innerHTML = ''; box.className = ''; $('ovl').classList.remove('rhyfs'); build(box, (v) => { $('ovl').classList.remove('show'); res(v); }); $('ovl').classList.add('show'); guardT = performance.now(); }); }
+function overlay(build) { return new Promise((res) => { const box = $('box'); box.innerHTML = ''; box.className = ''; $('ovl').classList.remove('rhyfs'); build(box, (v) => { $('ovl').classList.remove('show'); res(v); }); $('ovl').classList.add('show'); box.scrollTop = 0; guardT = performance.now(); }); } /* 앞 상자에서 내려 둔 스크롤이 새 상자에 남지 않게(가로 휴대폰 장 끝 제목 가려짐) */
 const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; };
 
 
@@ -1900,6 +1900,7 @@ function ending() {
   const M2 = get(MK, {}); M2.path = M2.path || {}; M2.path[ID] = C.badge; put(MK, M2);
   if (EMBED) parent.postMessage({ paul: 'clear', ep: ID }, '*');
   overlay((box, close) => {
+    box.classList.add('endbox');
     box.appendChild(el('div', 'kick', `${C.title} · 다 걸었어요`)); box.appendChild(el('h2', '', C.lesson));
     if (GOALS.days.length || GOALS.talks.length) { const ch = S.ch || {}, miss = GOALS.days.filter((d) => (+ch[d.key || 'hearts'] || 0) < d.need).map((d) => `◇ ${d.title}: ${d.goal}`), tw = GOALS.talks.filter((k) => ch[k]).length; if (GOALS.tn && tw < GOALS.tn) miss.push(`◇ 말씀 카드 대화 ${GOALS.tn}번 성공 (이번에 ${tw}번)`);
       const eg = el('div', 'endgoal' + (miss.length ? '' : ' ok')); eg.appendChild(el('b', '', miss.length ? '🥈 은 배지를 받았어요' : '🥇 금 배지를 받았어요!')); if (miss.length) { eg.appendChild(el('small', '', '다시 걸으면 금 배지까지 —')); miss.forEach((m) => eg.appendChild(el('span', '', m))); } box.appendChild(eg); }
