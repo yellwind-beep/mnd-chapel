@@ -10,7 +10,8 @@ import copy, sys
 from pptx import Presentation
 from pypdf import PdfReader, PdfWriter
 
-PARTS = ['자비송', '거룩하시도다', '신앙의 신비', '주님의 기도', '하느님의 어린양']
+PARTS = ['자비송', '대영광송', '거룩하시도다', '신앙의 신비', '주님의 기도', '하느님의 어린양']
+OPTIONAL = {'대영광송'}   # 대영광송이 없는 날(대림·사순 주일)이나 악보가 없는 판이면 건너뜀
 R_EMBED = '{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed'
 
 
@@ -25,6 +26,7 @@ def plan(h_texts, a_texts, h_vis, a_vis):
     for part in PARTS:
         hs = [i for i in h_vis if h_texts[i] == part]
         as_ = [j for j in a_vis if a_texts[j].startswith(part) and a_texts[j] != part and a_texts[j] not in hset]
+        if part in OPTIONAL and not hs: continue
         if not hs or not as_:
             raise SystemExit(f'멈춤: 미사곡없음 판 — "{part}" 페이지를 찾지 못했습니다 (반주판 악보 {len(hs)}쪽, 반주없음판 말 {len(as_)}쪽)')
         at = out.index(('h', hs[0]))

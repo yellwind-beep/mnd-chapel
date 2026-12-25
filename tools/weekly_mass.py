@@ -28,6 +28,29 @@ def setup():
     shutil.rmtree(f'{W}/un', ignore_errors=True); zipfile.ZipFile(f'{W}/orig.pptx').extractall(f'{W}/un')
 
 
+def add_gloria_score(mmdd):
+    src = f'{ROOT}/tools/mass_toolkit/gloria'
+    os.makedirs(f'{TPL}/img', exist_ok=True)
+    for i in range(1, 5): shutil.copy(f'{src}/gloria{i}.png', f'{TPL}/img/gloria{i}.png')
+    art = f'{W}/art/x{mmdd}h/project'
+    o = json.load(open(f'{art}/order.json'))
+    txt = lambda sid: ' '.join(re.sub(r'<[^>]+>', ' ', open(f'{art}/slides/{sid}.html', encoding='utf-8').read()).split())
+    vis = [x for x in o['order'] if x not in o.get('hidden', []) and os.path.exists(f'{art}/slides/{x}.html')]
+    old = [x for x in vis if txt(x).startswith('대영광송') and txt(x) != '대영광송']
+    if not old: return
+    new = []
+    for i in range(1, 5):
+        sid = f'sgl{i}'; new.append(sid)
+        open(f'{art}/slides/{sid}.html', 'w', encoding='utf-8').write(
+            f'<section id="{sid}" class="slide score">\n<div class="card">\n</div>\n<p class="label">대영광송</p>\n<div class="staves">\n'
+            f'<img src="file://{TPL}/img/gloria{i}.png" alt="대영광송 악보 {i}" style="width:1700px;height:800px;object-fit:contain">\n</div>\n</section>\n')
+    at = o['order'].index(old[0])
+    o['order'] = [x for x in o['order'] if x not in old]
+    o['order'][at:at] = new
+    o.setdefault('hidden', []).extend(old); o['order'][at + 4:at + 4] = old   # 글 판은 숨겨 둠
+    json.dump(o, open(f'{art}/order.json', 'w'), ensure_ascii=False)
+
+
 def sundays():
     today = (datetime.datetime.utcnow() + datetime.timedelta(hours=9)).date()
     first = today + datetime.timedelta(days=(6 - today.weekday()) or 7)
@@ -67,6 +90,8 @@ def build(day):
         for f in glob.glob(f'{W}/art/x{mmdd}[ah]/project/slides/*.html'):
             t = open(f, encoding='utf-8').read()
             if '밑줄에서 고개를 숙이며' in t: open(f, 'w', encoding='utf-8').write(t.replace('밑줄에서 고개를 숙이며', '밑줄에서 무릎을 꿇으며'))
+    if str(m.get('대영광송', '')).strip() == '예':   # 반주판: 대영광송을 악보(연중 시기 자료의 악보)로
+        add_gloria_score(mmdd)
     for ver, nm in (('a', '반주없음'), ('h', '반주')):
         run('python3', 'add4.py', f'art/x{mmdd}{ver}', sheet)        # 보편지향기도 2·4 넣기
         base = f'{out}/{mmdd} {title} {nm}'
