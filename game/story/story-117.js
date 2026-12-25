@@ -510,7 +510,8 @@ function mkRank(G, getMiss, getCtrl) {
   const RKP = ['dash', 'carry', 'sneak'].includes(G);
   const RK_URL = 'https://script.google.com/macros/s/AKfycbx-gFHU_phfT2KEgMIQEc4lPIZOSdz-cL_owQ6GxwQPAzwPcaYzNXo9fV_eUXAQ2n99/exec', rkId = (() => { try { let v = localStorage.getItem('paul-rank-id'); if (!v) { v = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-6); localStorage.setItem('paul-rank-id', v); } return v; } catch (e) { return ''; } })();
   const rkGet = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, rkSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-  const rkPost = (body) => fetch(RK_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ type: 'rank', game: G, id: rkId }, body)) }).then((r) => r.json()).catch(() => null);
+  /* 부대 와이파이가 약해 응답이 오지 않으면 12초 뒤 실패로 보고 '다시' 단추를 보여 준다(서버는 한 사람의 가장 좋은 기록만 두므로 다시 올려도 겹치지 않음). */
+  const rkPost = (body) => Promise.race([fetch(RK_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ type: 'rank', game: G, id: rkId }, body)) }).then((r) => r.json()).catch(() => null), new Promise((ok) => setTimeout(() => ok(null), 12000))]);
   let topR = null; rkPost({ view: 1 }).then((r) => { if (r && r.ok) topR = r; });
   const rkFmt = (t) => (RKP ? `${t.p}점` : `${Number(t.s).toFixed(1)}초`);
   const rankBox = (sec, falls, pts) => { const wrap = el('div', 'rank'), mk = 'paul-rank-best:' + G + ':' + new Date().toISOString().slice(0, 7), myBest = parseFloat(rkGet(mk)) || 0;
@@ -520,13 +521,14 @@ function mkRank(G, getMiss, getCtrl) {
     const inp = el('input'); inp.type = 'text'; inp.maxLength = 12; inp.placeholder = '별명·세례명 (예: 다윗)'; inp.setAttribute('aria-label', '별명 또는 세례명'); inp.autocomplete = 'off'; inp.value = rkGet('paul-rank-name') || (myName() !== '동행자' ? myName() : ''); const go = el('button', 'btn', '순위에 올리기'); form.append(inC, inp, go); wrap.appendChild(form);
     const list = el('div', 'rk-list', '이번 달 순위를 불러오는 중…'); wrap.appendChild(list);
     wrap.appendChild(el('p', 'rk-note', '순위는 누구나 볼 수 있어요. 실명 대신 별명이나 세례명을 써 주세요. 순위는 매달 1일에 새로 시작하고, 한 사람(한 휴대폰)은 가장 좋은 기록 하나만 올라가요.'));
-    const draw = (r, msg) => { list.innerHTML = ''; if (!r || !r.ok) { list.textContent = msg || '지금은 순위를 불러올 수 없어요. 인터넷 연결을 확인해 주세요.'; return; }
+    const load = () => { list.textContent = '이번 달 순위를 불러오는 중…'; rkPost({ view: 1 }).then((r) => draw(r)); };
+    const draw = (r, msg) => { list.innerHTML = ''; if (!r || !r.ok) { list.appendChild(el('div', 'rk-msg', msg || '지금은 순위를 불러올 수 없어요. 인터넷 연결을 확인해 주세요. 내 기록은 이 휴대폰에 남아 있어요.')); if (!msg) { const rb = el('button', 'btn ghost', '순위 다시 불러오기'); rb.onclick = load; list.appendChild(rb); } return; }
       if (r.newTop) { const nt = el('div', 'rk-new', '🥇 새 1등! 이번 달 명예의 전당에 이름이 올라갔어요'); list.appendChild(nt); }
       list.appendChild(el('div', 'rk-h', `${r.month.replace('-', '년 ')}월 순위 · ${r.reset}에 새로 시작`));
       if (!r.top.length) list.appendChild(el('div', 'rk-row', '아직 기록이 없어요. 첫 기록을 올려 보세요!'));
       r.top.forEach((t, i) => { const row = el('div', 'rk-row' + (t.me ? ' me' : '')); const nm = el('span', 'rk-nm'); nm.appendChild(el('b', '', t.n)); if (t.c) nm.appendChild(el('small', '', t.c)); row.append(el('span', 'rk-n', ['🥇', '🥈', '🥉'][i] || `${i + 1}`), nm, el('span', 'rk-s', rkFmt(t)), el('span', 'rk-f', RKP ? `${Number(t.s).toFixed(0)}초` : (t.f ? `떨어짐 ${t.f}` : '한 번에!'))); list.appendChild(row); });
       if (r.mine > 10) list.appendChild(el('div', 'rk-row me', `내 순위 ${r.mine}등`)); };
-    rkPost({ view: 1 }).then((r) => draw(r));
+    load();
     go.onclick = () => { const nm = inp.value.trim().slice(0, 12) || '동행자', ch = inC.value.trim().slice(0, 14); rkSet('paul-rank-name', nm); rkSet('paul-rank-chapel', ch); go.disabled = true; go.textContent = '올리는 중…'; list.textContent = '올리는 중…';
       rkPost({ name: nm, chapel: ch, sec: Math.round(sec * 10) / 10, falls: falls == null ? getMiss() : falls, pts: pts || 0 }).then((r) => { draw(r, '기록을 올리지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); if (r && r.ok) { go.textContent = r.mine ? `${r.mine}등으로 올렸어요` : '올렸어요'; if (r.newTop) { tone(784, .12); tone(1047, .2, 'triangle', .05, .12); } } else { go.disabled = false; go.textContent = '다시 올리기'; } }); };
     return wrap; };
@@ -1911,6 +1913,7 @@ function ending() {
     const b = el('button', 'btn', EMBED ? '오늘로 돌아가기' : '처음부터 다시 보기'); b.onclick = () => { if (EMBED) parent.postMessage({ paul: 'next', ep: ID }, '*'); else { put(SK, null); location.reload(); } }; box.appendChild(b);
   });
 }
+window.__mkRank = (g, m, c) => mkRank(g, m, c);
 window.__playStep = (p) => play(p);
 window.__dbg = () => { const t = twNextTarget(); return { t: t && (t.id || t), pth: t && (twBFS(t.x, t.y, !t.exit) || 'null').length, hold: TW.hold, path: TW.path }; };
 window.__sheet = (ids, cv) => { const q2 = cv.getContext('2d'); q2.imageSmoothingEnabled = false; const keep = g; g = q2; try { ids.forEach((id, r) => { [['stand', 1, -1], ['stand', 1, 0], ['stand', 1, 1], ['stand', 1, 2], ['stand', 1, 3], ['stand', -1, 0], ['stand', -1, 2], ['arms', 1, -1], ['kneel', 1, -1], ['pray', -1, -1]].forEach(([po, d, st], c) => person(14 + c * 28, 30 + r * 34, specOf(id), po, d, 0, st)); }); } finally { g = keep; } };
