@@ -743,6 +743,7 @@ function play(p) {
           const tot = Math.max(1, pf + gd + ms + hok); const bar = el('div', 'rbar'); for (const [v, c] of [[pf + hok, 'p'], [gd, 'g'], [ms, 'm']]) { const i3 = el('i', c); i3.style.width = (v / tot * 100) + '%'; bar.appendChild(i3); }
           const cnt = el('div', 'rcnt'); cnt.innerHTML = `<span>완벽 <b>${pf}</b></span><span>좋아요 <b>${gd}</b></span><span>롱노트 <b>${hok}/${HT}</b></span><span>놓침 <b>${ms}</b></span><span>빨라요 <b>${early}</b></span><span>느려요 <b>${late}</b></span>`;
           res.prepend(g, sc2, bar, cnt);
+          if (Q.get('try') === 'rhythm') { const wc = mgWordCard(p.cite); if (wc) { wc.style.margin = '8px 0 4px'; const wp = wc.querySelector('p'); if (wp) { const fold = (on) => { wp.style.cssText = 'font-size:15px;margin:4px 0' + (on ? ';display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden' : ''); wc.setAttribute('aria-expanded', on ? 'false' : 'true'); }; fold(true); { const sm = wc.querySelectorAll('small'); if (sm.length > 1) { sm[0].textContent += ' · ' + sm[sm.length - 1].textContent; sm[sm.length - 1].remove(); } } wc.style.cursor = 'pointer'; wc.tabIndex = 0; wc.onclick = () => fold(wc.getAttribute('aria-expanded') === 'true'); } res.appendChild(wc); } }
           if (early + late >= 8 && Math.abs(early - late) > (early + late) * .5) res.appendChild(el('small', 'rtip', early > late ? '자꾸 빨리 눌러요. “박자 맞추기”를 다시 해 보세요.' : '자꾸 늦게 눌러요. 블루투스 이어폰이면 “박자 맞추기”를 다시 해 보세요.'));
           const again = ctrl.querySelector('.row .btn.ghost'); if (again) again.textContent = '다시 하기 ↻';
         }
@@ -781,7 +782,7 @@ function play(p) {
           if (playing && (t > map.len - .2 || (notes.every((o) => o.st && o.st !== 3) && t > notes[N - 1].t + (notes[N - 1].d || 0) + 1))) end();
         });
       };
-      window.__rhy = { now, tap: press, release, flick: (l) => { press(l, 'bot'); flickMove('bot'); }, get notes() { return notes; }, get playing() { return playing; } };
+      window.__rhy = { now, tap: press, release, flick: (l) => { press(l, 'bot'); flickMove('bot'); }, get notes() { return notes; }, get playing() { return playing; }, end: () => end() };
       const laneAt = (e) => { const r = cv.getBoundingClientRect(); const xx = (e.clientX - r.left) / r.width * W; return Math.max(0, Math.min(2, Math.floor((xx - LX0) / LW))); };
       const py0 = {}; cv.addEventListener('pointerdown', (e) => { if (!playing) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (e2) {} const l = laneAt(e); ptr[e.pointerId] = l; py0[e.pointerId] = e.clientY; press(l, e.pointerId); });
       cv.addEventListener('pointermove', (e) => { if (py0[e.pointerId] != null && py0[e.pointerId] - e.clientY > 22) { flickMove(e.pointerId); py0[e.pointerId] = null; } });
@@ -1889,6 +1890,11 @@ async function run() {
   for (; i < SEQ.length; i++) { const s = SEQ[i]; if (s && !Array.isArray(s) && ((s.bg || s.cast) && !s.play || s.walk || s.town || s.day)) { S.sc = i; save(); } await runStep(s); }
   S.done = 1; save(); stat('cd', ID, true); ending();
 }
+function mgWordCard(cite) { /* 놀이 뒤에도 말씀 한 장: 이 장의 말씀 카드 중 놀이 구절과 같은 책·장, 가장 가까운 절 (본문은 기존 카드 그대로) */
+  try { const pc = (c) => { const m = /^(\S+)\s*(\d+),(\d+)/.exec(c || ''); return m ? [m[1], +m[2], +m[3]] : null; }, me = pc(cite); let best = null, bd = 1e9;
+        for (const k of Object.keys(C.words || {})) { const w = C.words[k], c = pc(w[2]); const d = !me || !c ? 5000 : c[0] === me[0] && c[1] === me[1] ? Math.abs(c[2] - me[2]) : c[0] === me[0] ? 1000 + Math.abs(c[1] - me[1]) : 3000; if (d < bd) { bd = d; best = w; } }
+        if (best) { const wc = el('div', 'card mgword'); wc.style.cssText = 'text-align:left;margin:4px 0 12px;cursor:default'; wc.setAttribute('role', 'note'); wc.setAttribute('aria-label', '이 장의 말씀: ' + best[1] + ' ' + best[2]); wc.appendChild(el('small', '', '이 장의 말씀')).style.cssText = 'display:block;font-size:13px;color:#7a6a5a'; wc.appendChild(el('b', '', best[0])).style.cssText = "display:block;font-family:'Noto Serif KR',serif;color:#8a3a2a;margin:2px 0"; wc.appendChild(el('p', '', best[1])).style.cssText = 'font-size:15px;margin:4px 0'; wc.appendChild(el('small', '', best[2])).style.fontSize = '13px'; return wc; } } catch (e) {} return null;
+}
 function ending() {
   speaking = null; who.textContent = ''; txt.textContent = ''; chs.innerHTML = ''; $('por').style.display = 'none';
   const M2 = get(MK, {}); M2.path = M2.path || {}; M2.path[ID] = C.badge; put(MK, M2);
@@ -1917,10 +1923,7 @@ document.addEventListener('visibilitychange', () => { const a = AC; if (!a) retu
 window.__scene = setScene; goalUp(); draw(); if (Q.get('try') === 'rhythm') { const stp = SEQ.find((x) => x && x.song); setScene({ bg: stp && stp.bg ? stp.bg : 'prison', t: 'night', cast: [] }); (function again() { play(stp).then(() => again()); })(); } else if (Q.get('try')) { const stp = SEQ.filter((x) => x && x.play === Q.get('try'))[+(Q.get('k') || 0)] || SEQ.find((x) => x && x.play === Q.get('try'));
   if (!stp) run(); else { setScene({ bg: stp.bg || 'road', t: 'day', cast: [] }); (async function again() { await play(stp);
     const go = await overlay((box, close) => { box.style.textAlign = 'center'; box.appendChild(el('div', 'kick', stp.cite || '')); box.appendChild(el('h2', '', stp.title || '미니게임'));
-      /* 놀이 뒤에도 말씀 한 장: 이 장의 말씀 카드 중 놀이 구절과 같은 책·장, 가장 가까운 절 (본문은 기존 카드 그대로) */
-      try { const pc = (c) => { const m = /^(\S+)\s*(\d+),(\d+)/.exec(c || ''); return m ? [m[1], +m[2], +m[3]] : null; }, me = pc(stp.cite); let best = null, bd = 1e9;
-        for (const k of Object.keys(C.words || {})) { const w = C.words[k], c = pc(w[2]); const d = !me || !c ? 5000 : c[0] === me[0] && c[1] === me[1] ? Math.abs(c[2] - me[2]) : c[0] === me[0] ? 1000 + Math.abs(c[1] - me[1]) : 3000; if (d < bd) { bd = d; best = w; } }
-        if (best) { const wc = el('div', 'card mgword'); wc.style.cssText = 'text-align:left;margin:4px 0 12px;cursor:default'; wc.setAttribute('role', 'note'); wc.setAttribute('aria-label', '이 장의 말씀: ' + best[1] + ' ' + best[2]); wc.appendChild(el('small', '', '이 장의 말씀')).style.cssText = 'display:block;font-size:13px;color:#7a6a5a'; wc.appendChild(el('b', '', best[0])).style.cssText = "display:block;font-family:'Noto Serif KR',serif;color:#8a3a2a;margin:2px 0"; wc.appendChild(el('p', '', best[1])).style.cssText = 'font-size:15px;margin:4px 0'; wc.appendChild(el('small', '', best[2])).style.fontSize = '13px'; box.appendChild(wc); } } catch (e) {}
+      { const wc = mgWordCard(stp.cite); if (wc) box.appendChild(wc); }
       const a = el('button', 'btn', '다시 하기'); a.onclick = () => close('again'); const bk = el('button', 'btn ghost', '← 미니게임 목록으로'); bk.onclick = () => close('back'); box.append(a, bk); setTimeout(() => a.focus(), 50); });
     if (go === 'back') { if (EMBED) { try { parent.postMessage({ paul: 'mini' }, '*'); } catch (e) {} } else location.href = '../index.html?mini=1'; } else again(); })(); } } else run();
 /* ---------- 장면별 배경음악: 마을 = 시장 음악, 필리피 감옥 = 한밤의 찬미가, 바다 = 바닷길, 소동·폭풍 = 긴장, 로마 끝 = 엔딩 ---------- */
