@@ -381,14 +381,17 @@ addEventListener('load', () => setTimeout(() => { try {
   if (navigator.onLine === false || (navigator.connection && navigator.connection.saveData)) return;
   const ids = new Set(['me', 'paul']), bgs = new Set(), seen = new WeakSet();
   const walk = (v) => { if (typeof v === 'string') { if (CAST[v]) ids.add(v); return; } if (!v || typeof v !== 'object' || seen.has(v)) return; seen.add(v); if (v.play === 'dash') bgs.add('city_hd'); if (v.play === 'leak') bgs.add('storm_hd'); for (const kk in v) walk(v[kk]); };
-  walk(C); /* 보통 배경 12장은 처음에 이미 받음(BGI) — 큰 놀이 배경만 더 */
+  walk(C); /* 이 장의 보통 배경은 처음에 이미 받음(BGI·bgLoad) — 큰 놀이 배경만 더 */
   const keys = new Set(['t_young']); for (const id of ids) { const k = id === 'me' ? specOf('me').ai : aiGuessSp(specOf(id)); if (k && AIWALK.has(k)) keys.add(k); }
   const go = [...keys].map((k) => () => aiLoad(k)).concat([...bgs].map((b) => () => { const im = new Image(); im.src = '../bg/' + b + '.png'; PRE.push(im); }));
   const step = () => { const f = go.shift(); if (!f) return; f(); (window.requestIdleCallback || setTimeout)(step, { timeout: 400 }); }; step();
 } catch (e) {} }, 4500));
-const BGI = {}; for (const k of ['upper', 'rome', 'beach', 'storm', 'harbor', 'theatre', 'workshop', 'agora', 'prison', 'city', 'road', 'room', 'jail2']) { const im = new Image(); im.src = '../bg/' + k + '.png'; BGI[k] = im; }
+/* 보통 배경: 이 장에 나오는 것만 처음에 받고(느린 부대 와이파이에서 첫 장면 가볍게), 다른 것은 쓸 때 받음(그동안은 기존 그림) */
+const BGN = new Set(['upper', 'rome', 'beach', 'storm', 'harbor', 'theatre', 'workshop', 'agora', 'prison', 'city', 'road', 'room', 'jail2']), BGI = {};
+const bgLoad = (k) => { if (!BGI[k] && BGN.has(k)) { const im = new Image(); im.src = '../bg/' + k + '.png'; BGI[k] = im; } return BGI[k]; };
+try { const need = new Set(['road', 'city']), seen = new WeakSet(); const w = (v, kk) => { if (typeof v === 'string') { if (kk === 'bg' && BGN.has(v)) need.add(v); return; } if (!v || typeof v !== 'object' || seen.has(v)) return; seen.add(v); for (const k2 in v) w(v[k2], k2); }; w(C); need.forEach(bgLoad); } catch (e) { BGN.forEach(bgLoad); }
 function bgImg(t, tt) {
-  const im = BGI[cur.bg]; if (!im || !im.complete || !im.naturalWidth) return false;
+  const im = bgLoad(cur.bg); if (!im || !im.complete || !im.naturalWidth) return false;
   g.drawImage(im, 0, -4, 192, 112);
   if (t === 'night' && cur.bg !== 'upper' && cur.bg !== 'prison') { g.fillStyle = 'rgba(8,14,44,.42)'; g.fillRect(0, 0, W, H); }
   else if (t === 'dusk') { g.fillStyle = 'rgba(150,70,30,.16)'; g.fillRect(0, 0, W, H); }
