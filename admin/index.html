@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/sub.css">
 <style>
-  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #e9e5dc; padding: 4px; border-radius: 14px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; background: #e9e5dc; padding: 4px; border-radius: 14px; }
   .tabs button { font: 700 15px/1 var(--sans); padding: 11px 8px; border: 0; border-radius: 11px; background: transparent; color: var(--muted); cursor: pointer; }
   .tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
   .tabs .n { display: inline-block; min-width: 20px; padding: 2px 6px; margin-left: 4px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; }
@@ -68,6 +68,7 @@
     <div class="tabs" role="tablist">
       <button type="button" role="tab" aria-selected="true" data-t="pray">기도 부탁<span class="n" id="nPray">0</span></button>
       <button type="button" role="tab" aria-selected="false" data-t="consult">상담 신청<span class="n" id="nConsult">0</span></button>
+      <button type="button" role="tab" aria-selected="false" data-t="question">질문<span class="n" id="nQuestion">0</span></button>
     </div>
     <div class="bar" style="margin-top:12px">
       <p class="muted" id="stamp"></p>
@@ -88,7 +89,7 @@
 <script src="/sub.js"></script>
 <script>
 const KEY = 'chapel-admin';
-let auth = null, data = null, tab = new URLSearchParams(location.search).get('t') === 'consult' ? 'consult' : 'pray';
+let auth = null, data = null, tab = ({ consult: 'consult', question: 'question' })[new URLSearchParams(location.search).get('t')] || 'pray';
 try { auth = JSON.parse(sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || 'null'); } catch (e) {}
 
 async function call(extra) {
@@ -122,7 +123,9 @@ $('#loginForm').addEventListener('submit', async (ev) => {
 function render(out) {
   data = out;
   $('#login').hidden = true; $('#board').hidden = false;
-  $('#sub').textContent = out.name + ' · 기도 부탁과 상담 신청';
+  $('#sub').textContent = out.name + ' · 기도 부탁 · 상담 신청 · 질문';
+  const qs = out.questions || []; const newQ = qs.filter((q) => (q['처리상태'] || '새 질문') === '새 질문').length;
+  $('#nQuestion').textContent = newQ; $('#nQuestion').classList.toggle('hot', newQ > 0);
   const newPray = out.prays.filter((p) => p['처리상태'] !== '미사 봉헌함').length;
   const newCons = out.consults.filter((c) => (c['처리상태'] || '접수') === '접수').length;
   $('#nPray').textContent = newPray; $('#nPray').classList.toggle('hot', newPray > 0);
@@ -146,6 +149,18 @@ function draw() {
         <div class="acts2"><button type="button" class="small-btn" data-mark="${p.row}" data-done="${done ? '0' : '1'}">${done ? '되돌리기' : '✓ 미사 봉헌함'}</button></div>
       </article>`;
     }).join('');
+  } else if (tab === 'question') {
+    const qs = data.questions || [];
+    if (!qs.length) { L.innerHTML = '<div class="empty">아직 들어온 질문이 없습니다.</div>'; return; }
+    L.innerHTML = qs.map((q) => {
+      const st = q['처리상태'] || '새 질문'; const pub = q['공개'] === '공개 가능';
+      return `<article class="item${st === '답함' ? ' fin' : ''}">
+        <div class="top2"><span class="badge">${pub ? '📣 소개해도 됨' : '🔒 신부님만'}</span><span class="when">${esc(q['접수일시'])}</span></div>
+        <p class="what" style="font-size:16px">${esc(q['질문'])}</p>
+        <div class="meta">${q['마음'] ? `<span class="chipx">마음: ${esc(q['마음'])}</span>` : ''}<span class="chipx">그 주 질문: ${esc(q['그 주 질문'] || '')}</span><span class="chipx">${esc(st)}</span></div>
+        <div class="acts2"><button type="button" class="small-btn" data-q="${q.row}" data-st="${st === '답함' ? '새 질문' : '답함'}">${st === '답함' ? '되돌리기' : '✓ 답함'}</button></div>
+      </article>`;
+    }).join('');
   } else {
     if (!data.consults.length) { L.innerHTML = '<div class="empty">아직 들어온 상담 신청이 없습니다.</div>'; return; }
     L.innerHTML = data.consults.map((c) => {
@@ -165,6 +180,12 @@ $('#list').addEventListener('click', async (ev) => {
   const b = ev.target.closest('button[data-mark]'); if (!b) return;
   b.disabled = true;
   try { const out = await call({ action: 'mark', row: Number(b.dataset.mark), done: b.dataset.done === '1' }); if (out.ok) { render(out); toast(b.dataset.done === '1' ? '미사 봉헌함으로 표시했습니다' : '되돌렸습니다'); } } catch (e) { toast('연결에 실패했습니다'); }
+  b.disabled = false;
+});
+document.addEventListener('click', async (ev) => {
+  const b = ev.target.closest('button[data-q]'); if (!b) return;
+  b.disabled = true;
+  try { const out = await call({ action: 'qmark', row: Number(b.dataset.q), st: b.dataset.st }); if (out.ok) { render(out); toast(b.dataset.st === '답함' ? '답함으로 표시했습니다' : '새 질문으로 되돌렸습니다'); } else toast(out.error || '바꾸지 못했습니다'); } catch (e) { toast('연결에 실패했습니다'); }
   b.disabled = false;
 });
 $('#reload').addEventListener('click', async () => { try { const out = await call(); if (out.ok) { render(out); toast('새로 고쳤습니다'); } else showLogin(out.error); } catch (e) { toast('연결에 실패했습니다'); } });
