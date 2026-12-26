@@ -101,7 +101,7 @@ function home() {
   { const op = ALBUM.filter((a) => P.done[a[0]]).length; if (op) { const b = el('button', 'btn ghost', `찬미가 앨범 · ${op}/${ALBUM.length}곡 · 리듬 게임 다시 부르기`); b.onclick = album; more.appendChild(b); } }
   if (doneN || P.started) { const b = el('button', 'btn ghost', '처음부터 새 여정'); b.onclick = () => show('confirm'); more.appendChild(b); }
   { const b = el('button', 'btn ghost', '기록 옮기기 · 다른 휴대폰으로 배지와 진행 가져가기'); b.onclick = backupUI; more.appendChild(b); }
-  if (/\/preview\//.test(location.pathname) || location.hostname === 'localhost') { const shDef = /\/preview\//.test(location.pathname) || location.hostname === 'localhost' ? '1' : '0'; let sh = shDef === '1'; try { sh = (localStorage.getItem('paul-short') || shDef) === '1'; } catch (e) {} const b = el('button', 'btn ghost', sh ? '이야기 길이 · 짧게 (눌러서 전체 대사로)' : '이야기 길이 · 전체 대사 (눌러서 짧게)'); b.onclick = () => { try { localStorage.setItem('paul-short', sh ? '0' : '1'); } catch (e) {} sh = !sh; b.textContent = sh ? '이야기 길이 · 짧게 (눌러서 전체 대사로)' : '이야기 길이 · 전체 대사 (눌러서 짧게)'; }; more.appendChild(b); }
+  { const shDef = '1'; let sh = shDef === '1'; try { sh = (localStorage.getItem('paul-short') || shDef) === '1'; } catch (e) {} const b = el('button', 'btn ghost', sh ? '이야기 길이 · 짧게 (눌러서 전체 대사로)' : '이야기 길이 · 전체 대사 (눌러서 짧게)'); b.onclick = () => { try { localStorage.setItem('paul-short', sh ? '0' : '1'); } catch (e) {} sh = !sh; b.textContent = sh ? '이야기 길이 · 짧게 (눌러서 전체 대사로)' : '이야기 길이 · 전체 대사 (눌러서 짧게)'; }; more.appendChild(b); }
   if (more.children.length) { const dt = el('details', 'more'); const sm = el('summary', '', `더 보기 · 미니게임 · 수첩 · 도감 · 앨범`); dt.append(sm, more); mb.appendChild(dt); }
   const L = $('chList'); L.innerHTML = '';
   let part = -1;

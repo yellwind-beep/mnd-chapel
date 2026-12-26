@@ -1745,7 +1745,7 @@ document.addEventListener('keyup', (e) => { if (TW && ['ArrowDown', 'ArrowLeft',
 
 /* ---------- 진행 ---------- */
 /* 짧게 보기(기본): story/short.js — 덜 중요한 대사를 줄인 사본으로 진행 (원래 글은 chapters.js 그대로) */
-const SHORT_DEF = /\/preview\//.test(location.pathname) || location.hostname === 'localhost' ? '1' : '0'; /* 미리보기에서만 기본으로 켜 둠(신부님 확인 전) */
+const SHORT_DEF = '1'; /* 짧게 보기가 기본 (더 보기에서 전체 대사로 바꿀 수 있음) */
 const SHORT = (() => { try { return (localStorage.getItem('paul-short') || SHORT_DEF) === '1'; } catch (e) { return false; } })() && !!window.PaulShort;
 const CSH = SHORT ? PaulShort.shorten(C, ID) : C;
 const SEQ = CSH.seq; if (SHORT) Object.assign(GOALS, goalsOf(SEQ)); /* 짧게 보기에선 줄인 하루 탐색 기준으로 금 배지 */
