@@ -93,11 +93,12 @@ function seatDraw(g, x0, x1, top, bot, kind) { const w = x1 - x0, h = bot - top;
     g.fillStyle = '#7a5232'; g.fillRect(x0, top, w, 4); g.fillStyle = '#a06e44'; g.fillRect(x0, top, w, 1); g.fillStyle = '#5a3a20'; g.fillRect(x0 + 3, top + 4, lw, h - 4); g.fillRect(x1 - lw - 3, top + 4, lw, h - 4); g.fillStyle = '#4a2e18'; g.fillRect(x0 + 3, top + Math.round(h * .6), w - 6, 2); }
   g.restore(); }
 const AILIE = new Set(['paul', 'silas', 'saul', 'me_m', 'me_f', 'eutych', 't_young']); /* 누운 그림이 있는 인물 (돌려 눕히면 넘어진 조각상 같아 따로 그림) */
+const AIHDW = new Set(['paul', 'me_m', 'me_f', 't_soldier', 't_young', 't_woman', 't_old', 't_beard', 't_cloth', 'barn']); /* 걷는 촘촘한 그림(128×128 8칸, spr/<이름>_walk_hd.png) */
 const AISPR = {}; const AIWALK = new Set(['ananias', 'aquila', 'barn', 'crip', 'demet', 'eutych', 'gaius', 'jailer', 'julius', 'luke', 'lydia', 'mark', 'me_f', 'me_m', 'paul', 'peter', 'priest', 'prisc', 'saul', 'silas', 'simeon', 't_beard', 't_boy', 't_cape', 't_cloth', 't_girl', 't_old', 't_soldier', 't_woman', 't_young', 'tim']);
-function aiLoad(k) { if (AISPR[k]) return AISPR[k]; const w = new Image(), i = new Image(); const A = AISPR[k] = { w, i, ok: 0, tint: {} }; let n = 0; const done = () => { if (++n < 2) return; if (A.bad) return; A.ok = 1; A.ai = aiAnchor(i, 0, 0, i.naturalWidth, i.naturalHeight); A.aw = A.noWalk ? A.ai : aiAnchor(w, 0, 0, 64, 96); }; w.onload = done; i.onload = done; w.onerror = () => { A.noWalk = 1; done(); }; i.onerror = () => { A.bad = 1; }; if (AIWALK.has(k)) w.src = '../spr/' + k + '_walk.png'; else { A.noWalk = 1; n++; } i.src = '../spr/' + k + '_idle.png'; if (AIHD.has(k)) { const h = new Image(); h.onload = () => { A.ah = aiAnchor(h, 0, 0, h.naturalWidth, h.naturalHeight); A.h = h; }; h.src = '../spr/' + k + '_hd.png'; } if (AIARMS.has(k)) { const h2 = new Image(); h2.onload = () => { A.am = aiAnchor(h2, 0, 0, h2.naturalWidth, h2.naturalHeight); A.harm = h2; }; h2.src = '../spr/' + k + '_arms_hd.png'; } for (const [ps, set] of [['sit', AISIT], ['kneel', AIKNEEL], ['lie', AILIE]]) if (set.has(k)) { const h3 = new Image(); h3.onload = () => { A['p_' + ps] = h3; A['a_' + ps] = aiAnchor(h3, 0, 0, h3.naturalWidth, h3.naturalHeight); }; h3.src = '../spr/' + k + '_' + ps + '_hd.png'; } return A; }
+function aiLoad(k) { if (AISPR[k]) return AISPR[k]; const w = new Image(), i = new Image(); const A = AISPR[k] = { w, i, ok: 0, tint: {} }; let n = 0; const done = () => { if (++n < 2) return; if (A.bad) return; A.ok = 1; A.ai = aiAnchor(i, 0, 0, i.naturalWidth, i.naturalHeight); A.aw = A.noWalk ? A.ai : aiAnchor(w, 0, 0, 64, 96); }; w.onload = done; i.onload = done; w.onerror = () => { A.noWalk = 1; done(); }; i.onerror = () => { A.bad = 1; }; if (AIWALK.has(k)) w.src = '../spr/' + k + '_walk.png'; else { A.noWalk = 1; n++; } i.src = '../spr/' + k + '_idle.png'; if (AIHD.has(k)) { const h = new Image(); h.onload = () => { A.ah = aiAnchor(h, 0, 0, h.naturalWidth, h.naturalHeight); A.h = h; }; h.src = '../spr/' + k + '_hd.png'; } if (AIHDW.has(k)) { const hw = new Image(); hw.onload = () => { A.awh = aiAnchor(hw, 0, 0, 128, 128); A.wh = hw; }; hw.src = '../spr/' + k + '_walk_hd.png'; } if (AIARMS.has(k)) { const h2 = new Image(); h2.onload = () => { A.am = aiAnchor(h2, 0, 0, h2.naturalWidth, h2.naturalHeight); A.harm = h2; }; h2.src = '../spr/' + k + '_arms_hd.png'; } for (const [ps, set] of [['sit', AISIT], ['kneel', AIKNEEL], ['lie', AILIE]]) if (set.has(k)) { const h3 = new Image(); h3.onload = () => { A['p_' + ps] = h3; A['a_' + ps] = aiAnchor(h3, 0, 0, h3.naturalWidth, h3.naturalHeight); }; h3.src = '../spr/' + k + '_' + ps + '_hd.png'; } return A; }
 function aiAnchor(im, sx, sy, sw, sh) { try { const c = document.createElement('canvas'); c.width = sw; c.height = sh; const q = c.getContext('2d'); q.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh); const d = q.getImageData(0, 0, sw, sh).data; let x0 = sw, x1 = 0, y0 = sh, y1 = 0; for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) if (d[(y * sw + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return { cx: Math.round((x0 + x1) / 2), fy: y1, top: y0 }; } catch (e) { return { cx: 32, fy: sh - 2, top: 0 }; } }
 function aiTint(A, im, hex) { /* 초록 계열 픽셀만 밝기를 유지한 채 hex 색으로 */
-  const key = (im === A.w ? 'w' : im === A.h ? 'h' : im === A.harm ? 'a' : im === A.p_sit ? 's' : im === A.p_kneel ? 'k' : im === A.p_lie ? 'l' : 'i') + hex; if (A.tint[key]) return A.tint[key];
+  const key = (im === A.w ? 'w' : im === A.wh ? 'W' : im === A.h ? 'h' : im === A.harm ? 'a' : im === A.p_sit ? 's' : im === A.p_kneel ? 'k' : im === A.p_lie ? 'l' : 'i') + hex; if (A.tint[key]) return A.tint[key];
   const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const q = c.getContext('2d'); q.drawImage(im, 0, 0);
   try { const id = q.getImageData(0, 0, c.width, c.height), d = id.data; const t = parseInt(hex.slice(1), 16), tr = t >> 16, tg = (t >> 8) & 255, tb = t & 255; const tl = (tr * .3 + tg * .59 + tb * .11) || 1;
     for (let k = 0; k < d.length; k += 4) { if (d[k + 3] < 20) continue; const r = d[k], gg = d[k + 1], b = d[k + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); if (mx - mn < 22 || gg < r + 8 || gg < b) continue; let h = 0; const dd = mx - mn; if (mx === gg) h = 60 * ((b - r) / dd + 2); else if (mx === r) h = 60 * (((gg - b) / dd) % 6); else h = 60 * ((r - gg) / dd + 4); if (h < 0) h += 360; if (h < 65 || h > 175) continue;
@@ -108,13 +109,14 @@ let PSC = 1; const INDOOR = new Set(['room', 'upper', 'jail2', 'prison', 'worksh
 function aiPerson(x, y, sp, pose, dir, step) {
   const A = aiLoad(sp.ai); if (!A.ok) return false;
   const HD = PSC >= 2 && A.h ? 2 : 1;
-  let walking = step >= 0 && (pose === 'stand' || !pose || pose === 'back'); const bobW = walking && (A.noWalk || HD > 1) ? (step % 2) * HD : 0; if (A.noWalk || HD > 1) walking = false;
-  const ARM = HD > 1 && pose === 'arms' && A.harm, PZ = HD > 1 && (pose === 'sit' || pose === 'kneel' || pose === 'lie') && A['p_' + pose] ? pose : HD > 1 && pose === 'pray' && A.p_kneel ? 'kneel' : null; /* 기도 → 무릎 꿇은 그림 */ let im = walking ? A.w : PZ ? A['p_' + PZ] : ARM ? A.harm : HD > 1 ? A.h : A.i; if (sp.ai.startsWith('t_') || sp.ai.startsWith('me_')) im = aiTint(A, im, sp.robe || '#7a6a5a');
-  const an = walking ? A.aw : PZ ? A['a_' + PZ] : ARM ? A.am : HD > 1 ? A.ah : A.ai, f = dir < 0 ? -1 : 1, iw = HD > 1 ? A.h.naturalWidth : A.i.naturalWidth, ih = HD > 1 ? A.h.naturalHeight : A.i.naturalHeight;
+  let walking = step >= 0 && (pose === 'stand' || !pose || pose === 'back'); const WH = walking && HD > 1 && A.wh; const bobW = walking && !WH && (A.noWalk || HD > 1) ? (step % 2) * HD : 0; if (A.noWalk || (HD > 1 && !WH)) walking = false;
+  const ARM = HD > 1 && pose === 'arms' && A.harm, PZ = HD > 1 && (pose === 'sit' || pose === 'kneel' || pose === 'lie') && A['p_' + pose] ? pose : HD > 1 && pose === 'pray' && A.p_kneel ? 'kneel' : null; /* 기도 → 무릎 꿇은 그림 */ let im = WH ? A.wh : walking ? A.w : PZ ? A['p_' + PZ] : ARM ? A.harm : HD > 1 ? A.h : A.i; if (sp.ai.startsWith('t_') || sp.ai.startsWith('me_')) im = aiTint(A, im, sp.robe || '#7a6a5a');
+  const an = WH ? A.awh : walking ? A.aw : PZ ? A['a_' + PZ] : ARM ? A.am : HD > 1 ? A.ah : A.ai, f = dir < 0 ? -1 : 1, iw = HD > 1 ? A.h.naturalWidth : A.i.naturalWidth, ih = HD > 1 ? A.h.naturalHeight : A.i.naturalHeight;
   g.fillStyle = 'rgba(0,0,0,.28)'; if (pose !== 'lie') { g.fillRect(x - 5 * PSC, y, 11 * PSC, 1); g.fillRect(x - 4 * PSC, y + 1, 9 * PSC, 1); }
   g.save(); g.translate(x, y + 1 - bobW / HD); g.scale(f * PSC / RES / HD, PSC / RES / HD); g.imageSmoothingEnabled = false;
   const H = an.fy - an.top, rc = sp.robe || '#7a6a5a', skin = sp.skin || '#c98f63';
-  if (walking) { const fr = Math.floor(performance.now() / 115) % 8; g.drawImage(im, (fr % 4) * 64, Math.floor(fr / 4) * 96, 64, 96, -an.cx, -an.fy, 64, 96); }
+  if (WH) { const fr = Math.floor(performance.now() / 115) % 8; g.drawImage(im, (fr % 4) * 128, Math.floor(fr / 4) * 128, 128, 128, -an.cx, -an.fy, 128, 128); }
+  else if (walking) { const fr = Math.floor(performance.now() / 115) % 8; g.drawImage(im, (fr % 4) * 64, Math.floor(fr / 4) * 96, 64, 96, -an.cx, -an.fy, 64, 96); }
   else if (pose === 'lie' && !PZ) { g.rotate(-Math.PI / 2); g.drawImage(im, 0, 0, iw, ih, -(an.cx - 13 * HD), -Math.round((an.top + an.fy) / 2), iw, ih); g.restore(); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x - 11 * PSC, y, 22 * PSC, 1); return true; }
   else if (PZ) { const st = PZ === 'sit' && AISEAT[sp.ai]; if (st) seatDraw(g, st[0] - an.cx, st[1] - an.cx, st[2] - an.fy, 126 - an.fy, INDOOR.has(cur.bg) && cur.bg !== 'prison' && cur.bg !== 'jail2' ? 'stool' : 'stone'); g.drawImage(im, 0, 0, iw, ih, -an.cx, -an.fy, iw, ih); }
   else if (pose === 'sit' || pose === 'kneel') { const cut = an.top + Math.round(H * .58), low = an.fy - cut, sq = Math.round(low * .38); g.drawImage(im, 0, 0, iw, cut, -an.cx, -(cut - an.top) - sq - an.top, iw, cut); g.drawImage(im, 0, cut, iw, low + 1, -an.cx, -sq - 1, iw, sq + 1); }
@@ -384,7 +386,7 @@ addEventListener('load', () => setTimeout(() => { try {
   const go = [...keys].map((k) => () => aiLoad(k)).concat([...bgs].map((b) => () => { const im = new Image(); im.src = '../bg/' + b + '.png'; PRE.push(im); }));
   const step = () => { const f = go.shift(); if (!f) return; f(); (window.requestIdleCallback || setTimeout)(step, { timeout: 400 }); }; step();
 } catch (e) {} }, 4500));
-const BGI = {}; for (const k of ['upper', 'rome', 'beach', 'storm', 'harbor', 'theatre', 'workshop', 'agora', 'prison', 'city', 'road', 'room']) { const im = new Image(); im.src = '../bg/' + k + '.png'; BGI[k] = im; }
+const BGI = {}; for (const k of ['upper', 'rome', 'beach', 'storm', 'harbor', 'theatre', 'workshop', 'agora', 'prison', 'city', 'road', 'room', 'jail2']) { const im = new Image(); im.src = '../bg/' + k + '.png'; BGI[k] = im; }
 function bgImg(t, tt) {
   const im = BGI[cur.bg]; if (!im || !im.complete || !im.naturalWidth) return false;
   g.drawImage(im, 0, -4, 192, 112);
@@ -499,7 +501,7 @@ const normV = (x) => x.replace(/\([^)]*\)/g, '').replace(/[\s“”‘’"'…\.
 /* ---------- 말씀 카드 ---------- */
 function heardSave(k) { const M2 = get(MK, {}); M2.heard = M2.heard || {}; M2.heard[ID] = M2.heard[ID] || {}; M2.heard[ID][k] = C.words[k]; put(MK, M2); }
 function verseCard(k) {
-  const [t, full, cite, note] = C.words[k]; sfx.card(); if (window.PaulSFX) PaulSFX.play('chime', .5); heardSave(k); S.heard = S.heard || {}; S.heard[k] = 1; save();
+  const [t, full, cite, note0] = C.words[k]; const note = SHORT ? PaulShort.lastSentence(note0) : note0; sfx.card(); if (window.PaulSFX) PaulSFX.play('chime', .5); heardSave(k); S.heard = S.heard || {}; S.heard[k] = 1; save();
   return overlay((box, close) => {
     box.appendChild(el('div', 'kick', '말씀을 들었어요'));
     box.appendChild(el('h2', '', t));
@@ -546,7 +548,7 @@ function mkRank(G, getMiss, getCtrl) {
   return { box: rankBox, later: rankLater, get top() { return topR; } };
 }
 /* 몰래 세는 통계(이름 없이): 장 시작·끝, 놀이 시작·끝. 신부님 관리 화면(game/admin)에서 봄. */
-function stat(ev, k, once) { try { if (once) { const fk = 'paul-st-' + ev + '-' + k + '-' + new Date().toISOString().slice(0, 7); if (localStorage.getItem(fk)) return; localStorage.setItem(fk, '1'); }
+function stat(ev, k, once) { try { if (!/(^|\.)mndchapel\.kr$/.test(location.hostname) || /\/preview\//.test(location.pathname) || navigator.webdriver) return; /* 실제 사이트에서 사람이 한 것만 (점검 프로그램·미리보기 제외) */ if (once) { const fk = 'paul-st-' + ev + '-' + k + '-' + new Date().toISOString().slice(0, 7); if (localStorage.getItem(fk)) return; localStorage.setItem(fk, '1'); }
   fetch('https://script.google.com/macros/s/AKfycbx-gFHU_phfT2KEgMIQEc4lPIZOSdz-cL_owQ6GxwQPAzwPcaYzNXo9fV_eUXAQ2n99/exec', { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'stat', ev, k }) }).catch(() => {}); } catch (e) {} }
 function play(p) {
   window.__plays = (window.__plays || []).concat(p.play); if (p.play !== 'rhythm') stat('gt', (p.play === 'sort' ? 'w' : '') + p.play + '_' + ID); window.__popX = null; window.__mgMusic = ''; try { $('ovl').classList.remove('lsfs', 'stfs'); } catch (e) {}
@@ -572,6 +574,16 @@ function play(p) {
     const aiGuess = (a) => (a === window.__meF && !(a.ring || a.crown || a.noai || a.ai) ? specOf('me').ai : aiGuessSp(a));
     const aiFig = (a, tt) => { if (MS < 2) return false; if (a.ai === undefined) a.ai = aiGuess(a); if (!a.ai) return false; const A = aiLoad(a.ai); if (!A.ok) return false;
       const mv = Math.abs(a.tx - a.x) > .6 || a.walk, walking = mv && !A.noWalk && a.pose !== 'kneel', tpl = a.ai.startsWith('t_') || a.ai.startsWith('me_');
+      if (MS >= 3 && A.h) { /* 2026-12-26: 가로 전체 화면처럼 촘촘한 화면에선 이야기 장면과 같은 128px 그림 */
+        const wk = mv && a.pose !== 'kneel', kn = a.pose === 'kneel' && A.p_kneel, ar = a.pose === 'arms' && A.harm;
+        let im = wk && A.wh ? A.wh : kn ? A.p_kneel : ar ? A.harm : A.h; if (tpl) im = aiTint(A, im, a.c || '#7a6a5a'); const an = wk && A.wh ? A.awh : kn ? A.a_kneel : ar ? A.am : A.ah, k = (a.sc || 2) / 4 / (SPR || MS), f = a.dir < 0 ? -1 : 1, bob = wk && !A.wh ? Math.floor(performance.now() / 140) % 2 : 0;
+        q.fillStyle = 'rgba(0,0,0,.28)'; q.fillRect(-6, 0, 13, 1); q.fillRect(-4, 1, 9, 1);
+        q.save(); q.translate(0, -bob); q.scale(f * k, k); q.imageSmoothingEnabled = false;
+        if (wk && A.wh) { const fr = Math.floor(performance.now() / 110) % 8; q.drawImage(im, (fr % 4) * 128, Math.floor(fr / 4) * 128, 128, 128, -an.cx, -an.fy, 128, 128); }
+        else q.drawImage(im, -an.cx, -an.fy);
+        q.restore();
+        if (a.mark) { const by = -Math.round((an.fy - an.top) * k) - 10 + Math.round(Math.sin(tt * 6)); P('#1f2a30', -2, by - 1, 5, 8); P(a.markC || '#ffe2a8', -1, by, 3, 4); P(a.markC || '#ffe2a8', -1, by + 5, 3, 1); }
+        return true; }
       let im = walking ? A.w : A.i; if (tpl) im = aiTint(A, im, a.c || '#7a6a5a'); const an = walking ? A.aw : A.ai, k = (a.sc || 2) / 2 / (SPR || MS), f = a.dir < 0 ? -1 : 1, iw = A.i.naturalWidth, ih = A.i.naturalHeight, Hh = an.fy - an.top;
       q.fillStyle = 'rgba(0,0,0,.28)'; q.fillRect(-6, 0, 13, 1); q.fillRect(-4, 1, 9, 1);
       q.save(); q.scale(f * k, k); q.imageSmoothingEnabled = false;
@@ -987,9 +999,9 @@ function play(p) {
         const addP = () => { const L = pillars[pillars.length - 1], k = pillars.length / NG, last = pillars.length === NG; pillars.push({ x: L.x + L.w + rnd(18 + k * 16, 34 + k * 30), w: last ? 46 : Math.max(7, rnd(22 - k * 12, 30 - k * 14)), gate: last }); };
         addP(); let cur = 0; walkX = pillars[0].x + pillars[0].w - 6;
         const SILC = {}; const sil = (im, col) => { const key = im.src + col; if (SILC[key]) return SILC[key]; const c2 = document.createElement('canvas'); c2.width = im.naturalWidth; c2.height = im.naturalHeight; const g2 = c2.getContext('2d'); g2.drawImage(im, 0, 0); g2.globalCompositeOperation = 'source-in'; g2.fillStyle = col; g2.fillRect(0, 0, c2.width, c2.height); return (SILC[key] = c2); };
-        const drawSil = (id, x, y, walking, tilt, dir) => { const A = aiLoad(id); if (!A.ok) return; const im = walking && !A.noWalk ? A.w : A.i, an = walking && !A.noWalk ? A.aw : A.ai, fr = Math.floor(performance.now() / 120) % 8;
-          const dark = sil(im, '#0b0710'), rim = sil(im, '#ffcf80'); const sx = walking && !A.noWalk ? (fr % 4) * 64 : 0, sy = walking && !A.noWalk ? Math.floor(fr / 4) * 96 : 0, sw = walking && !A.noWalk ? 64 : im.naturalWidth, sh = walking && !A.noWalk ? 96 : im.naturalHeight;
-          q.save(); q.translate(x, y); if (tilt) q.rotate(tilt); q.scale((dir || 1) / (SPR || MS), 1 / (SPR || MS));
+        const drawSil = (id, x, y, walking, tilt, dir) => { const A = aiLoad(id); if (!A.ok) return; const HDs = MS >= 3 && A.h && (!walking || A.wh), im = HDs ? (walking ? A.wh : A.h) : walking && !A.noWalk ? A.w : A.i, an = HDs ? (walking ? A.awh : A.ah) : walking && !A.noWalk ? A.aw : A.ai, fr = Math.floor(performance.now() / 120) % 8;
+          const dark = sil(im, '#0b0710'), rim = sil(im, '#ffcf80'); const FW2 = HDs ? 128 : 64, FH2 = HDs ? 128 : 96, sx = walking && !A.noWalk ? (fr % 4) * FW2 : 0, sy = walking && !A.noWalk ? Math.floor(fr / 4) * FH2 : 0, sw = walking && !A.noWalk ? FW2 : im.naturalWidth, sh = walking && !A.noWalk ? FH2 : im.naturalHeight;
+          q.save(); q.translate(x, y); if (tilt) q.rotate(tilt); q.scale((dir || 1) / (SPR || MS) / (HDs ? 2 : 1), 1 / (SPR || MS) / (HDs ? 2 : 1));
           for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1]]) q.drawImage(rim, sx, sy, sw, sh, -an.cx + ox, -an.fy + oy, sw, sh);
           q.drawImage(dark, sx, sy, sw, sh, -an.cx, -an.fy, sw, sh); q.restore(); };
         const ME_ID = specOf('me').ai || 'me_m';
@@ -1729,9 +1741,22 @@ document.addEventListener('keydown', (e) => { if (!TW || TW.busy) return; const 
 document.addEventListener('keyup', (e) => { if (TW && ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp'].includes(e.key)) TW.hold = -1; });
 
 /* ---------- 진행 ---------- */
-const SEQ = C.seq;
+/* 짧게 보기(기본): story/short.js — 덜 중요한 대사를 줄인 사본으로 진행 (원래 글은 chapters.js 그대로) */
+const SHORT_DEF = /\/preview\//.test(location.pathname) || location.hostname === 'localhost' ? '1' : '0'; /* 미리보기에서만 기본으로 켜 둠(신부님 확인 전) */
+const SHORT = (() => { try { return (localStorage.getItem('paul-short') || SHORT_DEF) === '1'; } catch (e) { return false; } })() && !!window.PaulShort;
+const CSH = SHORT ? PaulShort.shorten(C, ID) : C;
+const SEQ = CSH.seq;
+if (SHORT) document.body.classList.add('short');
+/* ⏩ 다음 선택·놀이까지 건너뛰기 */
+let SKIP = false;
+if (SHORT) { const sk = document.createElement('button'); sk.type = 'button'; sk.id = 'skipBtn'; sk.className = 'skipb'; sk.textContent = '⏩ 건너뛰기'; sk.setAttribute('aria-label', '다음 선택이나 놀이까지 대사 건너뛰기');
+  sk.onclick = (e) => { e.stopPropagation(); SKIP = true; if (typing) { typing.rest = []; finish(); guardT = 0; advance(); } };
+  $('dlg').appendChild(sk); }
 function choiceVal(key) { if (key.includes(':')) { const [ep, k] = key.split(':'); const o = ep === ID ? S : get('paul-story-' + ep, {}); return ((o && o.ch) || {})[k]; } if (key === 'origin') { const M2 = get(MK, {}); return M2.me && M2.me.o; } if (key.includes('.')) { const [, k] = key.split('.'); const M2 = get(MK, {}); return (M2.choices || {})[k]; } return S.ch[key]; }
 async function runStep(st) {
+  if (st && st.nop) return;
+  if (Array.isArray(st) && SKIP) { lastLine = fill(st[1]); return; }
+  if (st && !Array.isArray(st) && !((st.bg || st.cast) && !st.play) && !st.add && !st.pose && !st.drop && !st.quake && st.fx === undefined) SKIP = false;
   if (Array.isArray(st)) { for (const part of pages(fill(st[1]))) await show(st[0], part); lastLine = fill(st[1]); return; }
   if ((st.bg || st.cast) && !st.play) { setScene(st); return; }
   if (st.fx !== undefined && Object.keys(st).length === 1) { cur.fx = st.fx; return; }
@@ -1893,7 +1918,7 @@ function titleCard() {
   return overlay((box, close) => { box.style.textAlign = 'center'; box.appendChild(el('div', 'kick', (n ? n + '장 · ' : '') + C.cite)); box.appendChild(el('h2', '', C.title)); const l = el('p', 'mut', C.lesson); box.appendChild(l); if (WORRY) { const w = el('p', 'mut', `${WORRY.who}의 고민 · ${WORRY.sum}`); w.style.color = '#ffe2a8'; box.appendChild(w); } const b = el('button', 'btn', '길을 걷기 시작하기'); b.onclick = () => close(); box.appendChild(b); setTimeout(() => b.focus(), 50); });
 }
 async function run() {
-  if (C.prologue && ((!(S.sc > 0) && !S.done) || Q.get('prologue'))) { await cine(C.prologue, { title: '바오로의 길' }); if (Q.get('prologue')) { if (EMBED) parent.postMessage({ paul: 'home', ep: ID }, '*'); else location.href = location.pathname + '?id=' + ID; return; } }
+  if (C.prologue && ((!(S.sc > 0) && !S.done) || Q.get('prologue'))) { await cine(CSH.prologue || C.prologue, { title: '바오로의 길' }); if (Q.get('prologue')) { if (EMBED) parent.postMessage({ paul: 'home', ep: ID }, '*'); else location.href = location.pathname + '?id=' + ID; return; } }
   if (!(S.sc > 0) && !S.done) await titleCard();
   stat('cs', ID, true);
   // 이어 하기: 마지막 장면부터

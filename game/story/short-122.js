@@ -1,0 +1,43 @@
+/* 바오로의 길 — "짧게 보기" (2026-12-26)
+   읽고 넘기는 대사를 줄인다. 말씀(성경 인용)·선택·놀이·마음 나누기·탐색의 단서 줄은 그대로 두고,
+   ① 속마음(괄호) 대사 ② 인용 없는 해설이 이어질 때 뒤 줄 ③ 같은 사람이 잇달아 하는 말의 뒤 줄
+   ④ 탐색 장소에서 단서와 상관없는 앞뒤 줄 을 뺀다. 원래 데이터는 건드리지 않고, 장을 열 때 사본을 줄여 쓴다. */
+(function (root) {
+  const isLine = (x) => Array.isArray(x) && x.length >= 2 && typeof x[0] === 'string' && typeof x[1] === 'string' && !/^\d/.test(x[0]) && !/^(stand|arms|sit|kneel|lie|pray|bound|point|back)$/.test(x[1]);
+  const cite = (t) => /\([^()]*\d+\s*,\s*\d+[^()]*\)/.test(t);
+  const inner = (s, t) => s === 'me' && /^\(.*\)$/.test(t.trim());
+  const PASS = (o) => o && typeof o === 'object' && !Array.isArray(o) && (o.pose || o.fx || o.add || o.quake || o.drop || o.armor || o.emo || o.move || o.face);
+  const EVENT = (o) => o && typeof o === 'object' && !Array.isArray(o) && (o.choice || o.day || o.talk || o.verse || o.play || o.if || o.inc || o.set || o.end || o.goto);
+  const KEY = (t) => String(t).replace(/\s+/g, '').slice(0, 18);
+  let EDIT = {};
+  function trimFlow(arr, kind, top) {
+    const lines = []; arr.forEach((x, i) => { if (isLine(x)) lines.push(i); });
+    if (lines.length < 2) return arr;
+    const drop = new Set();
+    lines.forEach((i, j) => {
+      const [s, t] = arr[i]; let q = i + 1; while (arr[q] && PASS(arr[q])) q++;
+      const lead = EVENT(arr[q]) || q >= arr.length;           // 선택·놀이·말씀 카드 바로 앞 줄(또는 흐름의 끝)은 남김
+      const p = j > 0 ? arr[lines[j - 1]] : null, prevAdj = j > 0 && lines[j - 1] >= i - 1 - (PASS(arr[i - 1]) ? 1 : 0);
+      if (cite(t) || lead) return;
+      if (inner(s, t)) { drop.add(i); return; }                 // ① 속마음
+      if (kind === 'spot') { if (j !== 0) drop.add(i); return; } // ④ 탐색: 첫 줄 + 단서 줄만
+      if (s === 'n' && p && p[0] === 'n' && prevAdj) { drop.add(i); return; }   // ② 해설 연속
+      if (p && p[0] === s && prevAdj && s !== 'voice') { drop.add(i); return; } // ③ 같은 사람 연속
+    });
+    /* 손질표: 같은 첫머리 글이면 바꾸거나(문자열) 뺀다(null) */
+    const out = arr.map((x, i) => { if (!isLine(x)) return x; const e = EDIT[KEY(x[1])]; if (e === null) return null; if (typeof e === 'string') { const y = x.slice(); y[1] = e; return drop.has(i) ? null : y; } return drop.has(i) ? null : x; });
+    return top ? out.map((x) => (x === null ? { nop: 1 } : x)) : out.filter((x) => x !== null);
+  }
+  function walk(o, kind, top) {
+    if (Array.isArray(o)) { const a = o.some(isLine) ? trimFlow(o, kind, top) : o; for (let i = 0; i < a.length; i++) if (!isLine(a[i])) a[i] = walk(a[i], kind); return a; }
+    if (!o || typeof o !== 'object') return o;
+    for (const k in o) { const v = o[k]; if (k === 'steps') o[k] = walk(v, 'spot'); else if (k === 'o' || k === 'win' || k === 'lose' || k === 'rounds' || k === 'cards') continue; else if (v && typeof v === 'object') o[k] = walk(v, kind); }
+    return o;
+  }
+  function shorten(C, id) { EDIT = {}; for (const [k, v] of ((root.PAUL_SHORT_EDIT || {})[id] || [])) EDIT[KEY(k)] = v; const c = JSON.parse(JSON.stringify(C)); if (c.prologue) c.prologue = walk(c.prologue, 'main'); c.seq = walk(c.seq || [], 'main', true); return c; }
+  /* 말씀 카드 해설: 마지막 한 문장(삶에 닿는 말)만 */
+  function lastSentence(t) { if (!t) return t; const s = String(t).match(/[^.!?。]+[.!?。]+["”’)]*\s*/g); return s && s.length > 1 ? s[s.length - 1].trim() : t; }
+  const api = { shorten, lastSentence, isLine };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PaulShort = api;
+  root.PAUL_SHORT_EDIT = root.PAUL_SHORT_EDIT || {};
+})(typeof window !== 'undefined' ? window : this);

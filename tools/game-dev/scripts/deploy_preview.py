@@ -3,11 +3,12 @@ V=sys.argv[1]; SRC='/home/claude/journey'; DST=sys.argv[2] if len(sys.argv)>2 el
 shutil.rmtree(DST); os.makedirs(DST+'/story')
 def cp(a,b): shutil.copy(os.path.join(SRC,a),os.path.join(DST,b))
 for f in ['world-geo','world','frames','dex','shell']: cp(f+'.js',f'{f}-{V}.js')
-for f in ['story','chapters']: cp(f'story/{f}.js',f'story/{f}-{V}.js')
+for f in ['story','chapters','short','short-edit']:
+    if os.path.exists(f'{SRC}/story/{f}.js'): cp(f'story/{f}.js',f'story/{f}-{V}.js')
 h=open(SRC+'/index.html').read()
 for f in ['world-geo','world','frames','dex','shell']: h=h.replace(f'src="{f}.js"',f'src="{f}-{V}.js"')
 h=h.replace('src="story/chapters.js"',f'src="story/chapters-{V}.js"'); open(DST+'/index.html','w').write(h)
-s=open(SRC+'/story/index.html').read().replace('src="chapters.js"',f'src="chapters-{V}.js"').replace('src="story.js"',f'src="story-{V}.js"'); open(DST+'/story/index.html','w').write(s)
+s=open(SRC+'/story/index.html').read().replace('src="chapters.js"',f'src="chapters-{V}.js"').replace('src="story.js"',f'src="story-{V}.js"').replace('src="short.js"',f'src="short-{V}.js"').replace('src="short-edit.js"',f'src="short-edit-{V}.js"'); open(DST+'/story/index.html','w').write(s)
 for i in '1234':
     os.makedirs(f'{DST}/ch{i}')
     for f in ['data','art','game']: cp(f'ch{i}/{f}.js',f'ch{i}/{f}-{V}.js')
