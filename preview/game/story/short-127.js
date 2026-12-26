@@ -36,19 +36,21 @@
     for (const k in o) { const v = o[k]; if (k === 'steps') o[k] = walk(v, 'spot'); else if (k === 'o' || k === 'win' || k === 'lose' || k === 'rounds' || k === 'cards') continue; else if (v && typeof v === 'object') o[k] = walk(v, kind); }
     return o;
   }
+  /* 하루 탐색 한 번 덜: 움직임 acts-1, 목표 need-1(최소 1), 안내 글의 숫자도 맞춤. 첫 화면 배지(shell.js)도 같은 기준을 쓴다 */
+  function dayShort(D0) { const D = Object.assign({}, D0); if (!(D.acts > 1)) return D; const A0 = D.acts, N0 = D.need; D.acts -= 1; D.need = Math.max(1, Math.min(N0 - 1, D.acts)); const W = ['', '한', '두', '세', '네', '다섯'];
+    const fix = (t, a, b) => (typeof t === 'string' && W[a] && W[b] ? t.replace(new RegExp(W[a] + '\\s?(명|가지|곳|사람|번|군데|분)', 'g'), W[b] + ' $1').replace(new RegExp('(^|[^0-9])' + a + '\\s?(명|가지|곳|사람|번)', 'g'), '$1' + b + ' $2') : t);
+    D.goal = fix(D.goal, N0, D.need); D.intro = fix(D.intro, A0, D.acts); return D; }
   /* 구조 줄이기 (신부님 선택 2026-12-26): 하루 탐색 한 번 덜 · 말씀 카드 3장 → 2장(가운데 장은 대사에 이미 나오므로 수첩에만 담기) */
   function structure(seq) {
     const vi = []; seq.forEach((x, i) => { if (x && !Array.isArray(x) && typeof x === 'object' && x.verse) vi.push(i); });
     if (vi.length >= 3) { const m = vi[Math.floor(vi.length / 2)]; seq[m] = { verseQuiet: seq[m].verse }; }
-    const days = (o) => { if (Array.isArray(o)) return o.forEach(days); if (!o || typeof o !== 'object') return; if (o.day && o.day.acts > 1) { const D = o.day, A0 = D.acts, N0 = D.need; D.acts -= 1; D.need = Math.max(1, Math.min(N0 - 1, D.acts)); const W = ['', '한', '두', '세', '네', '다섯'];
-      const fix = (t, a, b) => (typeof t === 'string' && W[a] && W[b] ? t.replace(new RegExp(W[a] + '\\s?(명|가지|곳|사람|번|군데|분)', 'g'), W[b] + ' $1').replace(new RegExp('(^|[^0-9])' + a + '\\s?(명|가지|곳|사람|번)', 'g'), '$1' + b + ' $2') : t);
-      D.goal = fix(D.goal, N0, D.need); D.intro = fix(D.intro, A0, D.acts); } for (const k in o) if (k !== 'day') days(o[k]); };
+    const days = (o) => { if (Array.isArray(o)) return o.forEach(days); if (!o || typeof o !== 'object') return; if (o.day && o.day.acts > 1) Object.assign(o.day, dayShort(o.day)); for (const k in o) if (k !== 'day') days(o[k]); };
     days(seq); return seq;
   }
   function shorten(C, id) { EDIT = {}; for (const [k, v] of ((root.PAUL_SHORT_EDIT || {})[id] || [])) EDIT[KEY(k)] = v; const c = JSON.parse(JSON.stringify(C)); if (c.prologue) c.prologue = walk(c.prologue, 'main'); c.seq = structure(walk(c.seq || [], 'main', true)); return c; }
   /* 말씀 카드 해설: 마지막 한 문장(삶에 닿는 말)만 */
   function lastSentence(t) { if (!t) return t; const s = String(t).match(/[^.!?。]+[.!?。]+["”’)]*\s*/g); return s && s.length > 1 ? s[s.length - 1].trim() : t; }
-  const api = { shorten, lastSentence, isLine };
+  const api = { shorten, lastSentence, isLine, dayShort };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PaulShort = api;
   root.PAUL_SHORT_EDIT = root.PAUL_SHORT_EDIT || {};
 })(typeof window !== 'undefined' ? window : this);
