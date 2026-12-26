@@ -10,11 +10,13 @@
   const EVENT = (o) => o && typeof o === 'object' && !Array.isArray(o) && (o.choice || o.day || o.talk || o.verse || o.play || o.if || o.inc || o.set || o.end || o.goto);
   const KEY = (t) => String(t).replace(/\s+/g, '').slice(0, 18);
   let EDIT = {};
+  /* 손질표 첫머리는 짧게 써도 됨: 18자 그대로 맞는 것 먼저, 없으면 첫머리로 시작하는 대사 */
+  const NORM = (t) => String(t).replace(/\s+/g, '');
+  const editOf = (t) => { const k = KEY(t); if (k in EDIT) return EDIT[k]; const n = NORM(t); for (const p in EDIT) if (p.length < 18 && n.startsWith(p)) return EDIT[p]; return undefined; };
   function trimFlow(arr, kind, top) {
     const lines = []; arr.forEach((x, i) => { if (isLine(x)) lines.push(i); });
-    if (lines.length < 2) return arr;
     const drop = new Set();
-    lines.forEach((i, j) => {
+    if (lines.length >= 2) lines.forEach((i, j) => {   /* 대사가 한 줄뿐인 흐름도 손질표는 적용 */
       const [s, t] = arr[i]; let q = i + 1; while (arr[q] && PASS(arr[q])) q++;
       const lead = EVENT(arr[q]) || q >= arr.length;           // 선택·놀이·말씀 카드 바로 앞 줄(또는 흐름의 끝)은 남김
       const p = j > 0 ? arr[lines[j - 1]] : null, prevAdj = j > 0 && lines[j - 1] >= i - 1 - (PASS(arr[i - 1]) ? 1 : 0);
@@ -25,7 +27,7 @@
       if (p && p[0] === s && prevAdj && s !== 'voice') { drop.add(i); return; } // ③ 같은 사람 연속
     });
     /* 손질표: 같은 첫머리 글이면 바꾸거나(문자열) 뺀다(null) */
-    const out = arr.map((x, i) => { if (!isLine(x)) return x; const e = EDIT[KEY(x[1])]; if (e === null) return null; if (typeof e === 'string') { const y = x.slice(); y[1] = e; return drop.has(i) ? null : y; } return drop.has(i) ? null : x; });
+    const out = arr.map((x, i) => { if (!isLine(x)) return x; const e = editOf(x[1]); if (e === null) return null; if (typeof e === 'string') { const y = x.slice(); y[1] = e; return drop.has(i) ? null : y; } return drop.has(i) ? null : x; });
     return top ? out.map((x) => (x === null ? { nop: 1 } : x)) : out.filter((x) => x !== null);
   }
   function walk(o, kind, top) {
