@@ -582,6 +582,7 @@
   html.over4 .next { padding-top: 9px; padding-bottom: 9px; }
   html.over4 .gospel blockquote { line-height: 1.4; margin-top: 4px; }
   html.over4 main > .wrap { row-gap: 5px; }
+.duo.six a[hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -651,6 +652,10 @@
         <a class="jubo" id="peaceLink" href="/peace/" data-sub aria-label="평화를 위한 밤 9시 기도">
           <span class="j-ic pc" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7h.01"/><path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/><path d="m20 7 2 .5-2 .5"/><path d="M10 18v3"/><path d="M14 17.75V21"/><path d="M7 18a6 6 0 0 0 3.84-10.61"/></svg></span>
           <span class="j-txt"><b>평화 기도</b><small>밤 9시 · 알림</small></span>
+        </a>
+        <a class="jubo" id="questionLink" href="/question/" data-sub aria-label="이번 주 질문 카드" hidden>
+          <span class="j-ic pc" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9.5 9a2.5 2.5 0 0 1 4.9.7c0 1.6-2.4 2.1-2.4 3.3"/><path d="M12 15.5h.01"/></svg></span>
+          <span class="j-txt"><b>이번 주 질문</b><small>한 주 묵상 카드</small></span>
         </a>
       </div>
     </section>
@@ -737,10 +742,24 @@ let chapel = '';
   chapel = getSaved(CHAPEL_KEY) || '';
 })();
 let chapels = [];
+/* 성당마다 다른 첫 화면 메뉴 (지금은 충일공소: 주요 기도+평화 기도를 '기도'로 묶고 '이번 주 질문') */
+const LAYOUT = { chungil: { prayPeace: true, question: true } };
+function applyLayout() {
+  const L = LAYOUT[chapel] || {};
+  const p = $('#prayersLink');
+  if (p) {
+    p.querySelector('b').textContent = L.prayPeace ? '기도' : '주요 기도';
+    p.querySelector('small').textContent = L.prayPeace ? '평화·삼종·식사' : '삼종·식사 기도';
+    p.setAttribute('aria-label', L.prayPeace ? '기도: 평화 기도, 삼종기도, 식사 전후 기도' : '주요 기도: 삼종기도, 식사 전 후 기도');
+  }
+  if ($('#peaceLink')) $('#peaceLink').hidden = !!L.prayPeace;
+  if ($('#questionLink')) $('#questionLink').hidden = !L.question;
+}
 const cacheKey = () => 'church-data-v2-' + (chapel || 'default');
 const NOTICE_PAGE = matchMedia('(max-width: 480px)').matches ? 2 : 5;  // 휴대폰은 2개씩
 
 const $ = (s) => document.querySelector(s);
+applyLayout();
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* '일', '주일', '월,수,금', '평일', '매일' 등을 요일 번호 목록으로 */
@@ -1044,7 +1063,7 @@ $('#chapelPick').addEventListener('click', (ev) => {
   const b = ev.target.closest('button.c');
   if (b) {
     const id = b.dataset.id, same = id === chapel && getSaved(CHAPEL_KEY);
-    chapel = id; setSaved(CHAPEL_KEY, id); closePick();
+    chapel = id; setSaved(CHAPEL_KEY, id); closePick(); applyLayout();
     const nm = chapels.find((c) => c.id === id); if (nm) $('#chapelName').textContent = nm.name;
     if (!same) { window.scrollTo(0, 0); $('#nextWhen').textContent = '불러오는 중…'; $('#nextWhere').textContent = ''; load(); }
     return;
