@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="군종교구 성당">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>미리보기 · 군종교구 성당</title>
+<title>군종교구 성당</title>
 <meta name="description" content="군종교구 성당 - 미사 시간, 공지사항, 오시는 길, 상담 신청 안내">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -136,6 +136,7 @@
   .duo .jubo .j-txt { width: 100%; }
   .duo .jubo .j-txt b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .jubo .j-ic.yt { background: #b23a2e; }
+  .jubo .j-ic.gm { background: #c0732f; }
   .jubo .j-ic.bp { background: #a9853d; }
   @media (max-width: 480px) { .duo .jubo .j-txt b { font-size: 14px; } .duo .jubo .j-ic { width: 28px; height: 28px; border-radius: 8px; } .duo .jubo { gap: 6px; } }
   .jubo[hidden] { display: none; }
@@ -167,6 +168,8 @@
   details.notice .pin { font-size: 12px; color: var(--gold); border: 1px solid var(--gold); border-radius: 999px; padding: 0 8px; white-space: nowrap; }
   details.notice .body { padding: 0 18px 18px; color: #36403a; white-space: pre-line; border-top: 1px dashed var(--line); padding-top: 14px; margin: 0 18px; padding-left: 0; padding-right: 0; }
   details.notice[open] summary .t { color: var(--accent); }
+  details.notice.plain summary { cursor: default; }
+  details.notice summary .tag { flex: none; font-size: 12px; font-weight: 700; color: #fff; background: var(--gold); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
   details.notice summary { align-items: center; }
   details.notice .thumb { width: 48px; height: 32px; object-fit: cover; border-radius: 6px; flex: none; }
   details.notice[open] .thumb { display: none; }
@@ -571,6 +574,14 @@
   html.over2 .duo.six .jubo .j-ic { width: 34px; height: 34px; }
   html.over2 .duo.six .jubo .j-ic svg { width: 18px; height: 18px; }
   html.over3 .duo.six .jubo .j-txt small { display: none; }
+  /* 공지 줄: 위아래 간격 줄임 */
+  .nbox .nlist details.notice summary { padding-top: 8px; padding-bottom: 8px; }
+  .nbox .nlist details.notice summary .thumb { height: 28px; width: 44px; }
+  /* 그래도 넘치는 아주 작은 화면 (자동 판단): 공지·위쪽 칸을 한 번 더 줄임 */
+  html.over4 .nbox .nlist details.notice summary { padding-top: 5px; padding-bottom: 5px; }
+  html.over4 .next { padding-top: 9px; padding-bottom: 9px; }
+  html.over4 .gospel blockquote { line-height: 1.4; margin-top: 4px; }
+  html.over4 main > .wrap { row-gap: 5px; }
 </style>
 </head>
 <body>
@@ -621,13 +632,13 @@
           <span class="j-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg></span>
           <span class="j-txt"><b>교구 주보</b><small id="juboSub">이번 주</small></span>
         </a>
-        <a class="jubo" id="youtube" href="/videos/" data-sub aria-label="교구 유튜브 영상 보기">
-          <span class="j-ic yt" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="#f6f3ec"><path d="M9 7.2v9.6l8-4.8z"/></svg></span>
-          <span class="j-txt"><b>교구 유튜브</b><small>영상 보기</small></span>
+        <a class="jubo" id="gameLink" href="/game/" data-sub aria-label="바오로의 길: 도트 RPG 게임 하기">
+          <span class="j-ic gm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20c-1.5 0-2.5-1-2.5-2.5S8 14 9 14s1.5 1 1.5 2.5S10.5 20 9 20z"/><path d="M15 12c-1.5 0-2.5-1-2.5-2.5S14 6 15 6s1.5 1 1.5 2.5S16.5 12 15 12z"/><path d="M7 11h.01M17 4h.01"/></svg></span>
+          <span class="j-txt"><b>바오로의 길</b><small>도트 RPG 게임</small></span>
         </a>
-        <a class="jubo" id="prayersLink" href="/preview/prayers/" data-sub aria-label="주요 기도: 삼종기도, 식사 전 후 기도">
+        <a class="jubo" id="prayersLink" href="/preview/prayers/" data-sub aria-label="기도: 평화 기도, 삼종기도, 식사 전후 기도">
           <span class="j-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/></svg></span>
-          <span class="j-txt"><b>주요 기도</b><small>삼종·식사 기도</small></span>
+          <span class="j-txt"><b>기도</b><small>평화·삼종·식사</small></span>
         </a>
         <a class="jubo" id="guideLink" href="https://maria.catholic.or.kr/mi_pr/missa/ordinary.asp" target="_blank" rel="noopener" aria-label="미사 안내: 굿뉴스 미사통상문 보기 (새 창)">
           <span class="j-ic ms" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.3 5.2 7.8 4.6 4 4.8v13.4c3.8-.2 6.3.4 8 1.8 1.7-1.4 4.2-2 8-1.8V4.8c-3.8-.2-6.3.4-8 1.7z"/><path d="M12 6.5V20"/></svg></span>
@@ -637,9 +648,9 @@
           <span class="j-ic fl" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12" rx="1.6"/><path d="M8 20h8M12 16.5V20"/><path d="M10 8.5l4 2-4 2z" fill="#f6f3ec"/></svg></span>
           <span class="j-txt"><b>미사 자료</b><small>PPT · PDF</small></span>
         </a>
-        <a class="jubo" id="peaceLink" href="/peace/" data-sub aria-label="평화를 위한 밤 9시 기도">
-          <span class="j-ic pc" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7h.01"/><path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/><path d="m20 7 2 .5-2 .5"/><path d="M10 18v3"/><path d="M14 17.75V21"/><path d="M7 18a6 6 0 0 0 3.84-10.61"/></svg></span>
-          <span class="j-txt"><b>평화 기도</b><small>밤 9시 · 알림</small></span>
+        <a class="jubo" id="questionLink" href="/preview/question/" data-sub aria-label="이번 주 질문 카드">
+          <span class="j-ic pc" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9.5 9a2.5 2.5 0 0 1 4.9.7c0 1.6-2.4 2.1-2.4 3.3"/><path d="M12 15.5h.01"/></svg></span>
+          <span class="j-txt"><b>이번 주 질문</b><small>한 주 묵상 카드</small></span>
         </a>
       </div>
     </section>
@@ -908,13 +919,21 @@ function render(data) {
   }
 
   // 공지사항: '고정' 공지는 맨 위에 '필독'으로, 나머지는 최신순 (모두 제목을 누르면 펼쳐짐)
+  // 날짜 세기: 공지 제목·내용의 {D:2026-12-06} → 남은 날 수 (당일은 DAY), 그날이 지나면 공지를 자동으로 숨김
+  const kstToday = () => { const d = new Date(Date.now() + 9 * 36e5); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); };
+  const dLeft = (ymd) => { const m = /(\d{4})-(\d{2})-(\d{2})/.exec(ymd); return m ? Math.round((Date.UTC(+m[1], m[2] - 1, +m[3]) - kstToday()) / 864e5) : 0; };
+  const fillD = (t) => String(t || '').replace(/\{D:(\d{4}-\d{2}-\d{2})\}/g, (_, d) => { const n = dLeft(d); return n > 0 ? String(n) : 'DAY'; });
+  const expired = (n) => [n['제목'], n['내용']].some((t) => [...String(t || '').matchAll(/\{D:(\d{4}-\d{2}-\d{2})\}/g)].some((m) => dLeft(m[1]) < 0));
+  data.notices = (data.notices || []).filter((n) => !expired(n)).map((n) => Object.assign({}, n, { '제목': fillD(n['제목']), '내용': fillD(n['내용']) }));
   const isPin = (n) => /^(y|yes|o|고정|1|true)$/i.test(String(n['고정'] || '').trim());
   const byDate = (a, b) => String(b['날짜']).localeCompare(String(a['날짜']));
   const pinned = (data.notices || []).filter(isPin).sort(byDate);
   $('#pinList').innerHTML = pinned.map((n) => {
     const img = safeImg(n['이미지']);
+    const tag = String(n['표시'] || '').trim() ? `<span class="tag">${esc(String(n['표시']).trim())}</span>` : '';
+    if (!img && !String(n['내용'] || '').trim()) return `<details class="card notice pinned plain"><summary><span class="pin">필독</span><span class="t">${esc(n['제목'])}</span>${tag}</summary></details>`;
     return `<details class="card notice pinned">
-        <summary><span class="pin">필독</span><span class="t">${esc(n['제목'])}</span>${img ? `<img class="thumb" src="${esc(img)}" alt="" loading="lazy">` : ''}</summary>
+        <summary><span class="pin">필독</span><span class="t">${esc(n['제목'])}</span>${tag}${img ? `<img class="thumb" src="${esc(img)}" alt="" loading="lazy">` : ''}</summary>
         <div class="body">${img ? `<img class="photo" src="${esc(img)}" alt="${esc(n['제목'])}" loading="lazy">` : ''}${esc(n['내용'])}</div>
       </details>`;
   }).join('');
@@ -924,13 +943,17 @@ function render(data) {
     $('#noticeList').innerHTML = notices.length ? notices.slice(0, shown).map((n) => {
       const pin = /^(y|yes|o|고정|1|true)$/i.test(String(n['고정'] || '').trim());
       const img = safeImg(n['이미지']);
+      const plain = !img && !String(n['내용'] || '').trim();   // 내용·사진 없는 공지는 펼치지 않는 한 줄
+      const tag = String(n['표시'] || '').trim() ? `<span class="tag">${esc(String(n['표시']).trim())}</span>` : '';
+      if (plain) return `<details class="card notice plain"><summary>${pin ? '<span class="pin">필독</span>' : ''}<span class="t">${esc(n['제목'])}</span>${tag}</summary></details>`;
       return `<details class="card notice">
-        <summary>${pin ? '<span class="pin">필독</span>' : ''}<span class="t">${esc(n['제목'])}</span>${img ? `<img class="thumb" src="${esc(img)}" alt="" loading="lazy">` : ''}</summary>
+        <summary>${pin ? '<span class="pin">필독</span>' : ''}<span class="t">${esc(n['제목'])}</span>${tag}${img ? `<img class="thumb" src="${esc(img)}" alt="" loading="lazy">` : ''}</summary>
         <div class="body">${img ? `<img class="photo" src="${esc(img)}" alt="${esc(n['제목'])}" loading="lazy">` : ''}${esc(n['내용'])}</div>
       </details>`;
     }).join('') : '<div class="card empty">새 공지가 없습니다.</div>';
     $('#moreBtn').hidden = notices.length <= shown;
   };
+  if (!window.__plainNotice) { window.__plainNotice = true; document.addEventListener('click', (e) => { if (e.target.closest('details.notice.plain > summary')) e.preventDefault(); }); }
   $('#moreBtn').onclick = () => { shown += NOTICE_PAGE; drawNotices(); fitTitles(); };
   drawNotices();
   fitTitles();
@@ -1042,6 +1065,16 @@ async function load() {
     if (seq !== loadSeq) return;   // 그 사이에 다른 성당을 고른 경우
     if (!chapel && data.chapel) chapel = data.chapel;
     render(data); requestAnimationFrame(fitHeight);
+    // 오늘의 복음(전례문) 화면을 누르면 바로 나오도록, 오늘 전례문을 미리 받아 둠
+    setTimeout(() => {
+      try {
+        const n = new Date(), p2 = (x) => String(x).padStart(2, '0');
+        const d = n.getFullYear() + '-' + p2(n.getMonth() + 1) + '-' + p2(n.getDate());
+        fetch(SCRIPT_URL + '?mass=' + d + '&t=' + Date.now()).then((r) => r.json()).then((j) => {
+          if (j && j.mass) localStorage.setItem('mass-' + d, JSON.stringify(j.mass));
+        }).catch(() => {});
+      } catch (e) {}
+    }, 1500);
     try { localStorage.setItem(cacheKey(), JSON.stringify(data)); } catch (e) {}
   } catch (e) {
     if ($('#noticeList .skel')) {
@@ -1112,6 +1145,8 @@ function fitTitles() {
 }
 window.addEventListener('resize', () => { fitAddr(); fitTitles(); fitVerse(); });
 if (document.fonts) document.fonts.ready.then(() => { fitAddr(); fitTitles(); fitVerse(); });
+// 글꼴을 화면 그리기와 따로 받으므로, 글꼴이 도착하면 글자 맞춤을 한 번 더
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { fitAddr(); fitTitles(); fitVerse(); });
 // 다른 화면(전례문 등)에 갔다가 돌아와도 처음 연 것처럼: 맨 위에서 시작하고 글자 맞춤을 다시 함
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 /* 휴대폰 화면 높이를 그때그때 실제로 재서 맞춤 (다른 화면에서 돌아올 때 높이를 잘못 읽어 길어지는 것 방지) */
@@ -1119,11 +1154,12 @@ function fitHeight() {
   const h = Math.round((window.visualViewport && window.visualViewport.height) || window.innerHeight);
   document.documentElement.style.setProperty('--app-h', h + 'px');
   const el = document.documentElement;
-  el.classList.remove('over', 'over2', 'over3');
+  el.classList.remove('over', 'over2', 'over3', 'over4');
   if (window.innerWidth > 480) return;
   if (el.scrollHeight > h + 2) el.classList.add('over');
   if (el.scrollHeight > h + 2) el.classList.add('over2');   // 그래도 넘치면 한 번 더 줄임
-  if (el.scrollHeight > h + 2) el.classList.add('over3');   // 마지막: 메뉴 설명 줄 숨김
+  if (el.scrollHeight > h + 2) el.classList.add('over3');   // 메뉴 설명 줄 숨김
+  if (el.scrollHeight > h + 2) el.classList.add('over4');   // 마지막: 공지·위쪽 칸 더 줄임
 }
 const 처음처럼 = () => {
   fitHeight();
@@ -1135,8 +1171,16 @@ fitHeight();
 window.addEventListener('resize', fitHeight);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', fitHeight);
 window.addEventListener('pageshow', (e) => {
-  // 뒤로 가기로 예전 화면이 그대로 되살아난 경우(펼친 공지·상담 신청서 등)는 새로 열어 처음 상태로
-  if (e.persisted) { location.reload(); return; }
+  // 뒤로 가기로 예전 화면이 그대로 되살아난 경우(아이폰에서 자주): 새로 고침하지 않고 처음 상태로만 되돌림
+  // (펼친 공지 접기·성당 고르기 닫기·공지 더 보기 되돌리기, 1분 지난 내용이면 뒤에서 새로 받기)
+  if (e.persisted) {
+    document.querySelectorAll('details[open]').forEach((d) => { d.open = false; });
+    if (!$('#chapelPick').hidden && !$('#pickClose').hidden) closePick();
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem(cacheKey()) || 'null'); } catch (err) {}
+    if (cached && cached.updated && Date.now() - Date.parse(cached.updated) < 60 * 1000) render(cached);
+    else load();
+  }
   처음처럼();
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') 처음처럼(); });

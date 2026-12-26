@@ -3,12 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
 <meta name="theme-color" content="#2f4a3a">
-<title>주요 기도 · 군종교구 성당</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>기도 · 군종교구 성당</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/sub.css">
 <style>
+  .peace { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--accent); color: #fff; text-decoration: none; margin-bottom: 4px; }
+  .peace .pi { font-size: 26px; line-height: 1; }
+  .peace .pt { flex: 1; } .peace b { display: block; font-size: 16px; color: #fff; } .peace small { display: block; color: rgba(255,255,255,.85); font-size: 12.5px; margin-top: 2px; }
+  .peace .pi { filter: grayscale(1) brightness(5); }
+  .peace .pa { font-size: 24px; opacity: .8; }
   .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .tabs a { text-align: center; text-decoration: none; padding: 10px 4px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 700; font-size: 15px; }
   .tabs a[aria-current="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -35,10 +42,15 @@
 <body>
 <header class="top">
   <a class="back" href="/">‹ <span class="cname">성당</span></a>
-  <h1>주요 기도</h1>
-  <p>삼종기도 · 식사 전 기도 · 식사 후 기도</p>
+  <h1>기도</h1>
+  <p>평화 기도 · 삼종기도 · 식사 전후 기도</p>
 </header>
 <main>
+  <a class="peace" href="/peace/">
+    <span class="pi" aria-hidden="true">🕊</span>
+    <span class="pt"><b>평화를 위한 밤 9시 기도</b><small>한반도 평화를 위해 함께 바치는 주모경 · 알림 받기</small></span>
+    <span class="pa" aria-hidden="true">›</span>
+  </a>
   <nav class="tabs" aria-label="기도 고르기">
     <a href="#angelus" data-t="angelus" aria-current="true">삼종기도</a>
     <a href="#before" data-t="before">식사 전</a>
