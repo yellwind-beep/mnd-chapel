@@ -19,7 +19,7 @@ const M = get(MK, {}); const ME = M.me || { name: '동행자', g: 'm', skin: '#c
 const myName = () => ME.name || '동행자';
 const fill = (s) => s.replace(/\{n\}/g, myName());
 let S = get(SK, null); if (!S || S.v !== C.v) S = { v: C.v, i: 0, sc: 0, ch: {} };
-const GOALS = (() => { const days = [], talks = []; for (const x of (C.seq || [])) { if (!x || typeof x !== 'object') continue; if (x.day) days.push(x.day); if (x.talk && x.talk.key && !/^arm_/.test(x.talk.key)) talks.push(x.talk.key); } return { days, talks, tn: Math.ceil(talks.length / 2) }; })();
+const goalsOf = (seq) => { const days = [], talks = []; for (const x of (seq || [])) { if (!x || typeof x !== 'object') continue; if (x.day) days.push(x.day); if (x.talk && x.talk.key && !/^arm_/.test(x.talk.key)) talks.push(x.talk.key); } return { days, talks, tn: Math.ceil(talks.length / 2) }; }; const GOALS = goalsOf(C.seq);
 const goalUp = () => { const b = document.getElementById('goal'); if (!b || (!GOALS.days.length && !GOALS.talks.length) || Q.get('try')) return; const ch = S.ch || {}; const dOk = GOALS.days.filter((d) => (+ch[d.key || 'hearts'] || 0) >= d.need).length, tw = Math.min(GOALS.tn, GOALS.talks.filter((k) => ch[k]).length);
   const tot = GOALS.days.length + GOALS.tn, got = dOk + tw; b.hidden = false; b.classList.toggle('ok', got >= tot); b.innerHTML = `금 <span class="gx">${'◆'.repeat(got)}${'◇'.repeat(Math.max(0, tot - got))}</span>`; if (typeof fitCite === 'function') fitCite();
   b.setAttribute('aria-label', got >= tot ? '금 배지 조건을 모두 채웠어요. 눌러서 보기' : `금 배지 조건 ${tot}개 중 ${got}개 채움. 눌러서 보기`);
@@ -1745,7 +1745,7 @@ document.addEventListener('keyup', (e) => { if (TW && ['ArrowDown', 'ArrowLeft',
 const SHORT_DEF = /\/preview\//.test(location.pathname) || location.hostname === 'localhost' ? '1' : '0'; /* 미리보기에서만 기본으로 켜 둠(신부님 확인 전) */
 const SHORT = (() => { try { return (localStorage.getItem('paul-short') || SHORT_DEF) === '1'; } catch (e) { return false; } })() && !!window.PaulShort;
 const CSH = SHORT ? PaulShort.shorten(C, ID) : C;
-const SEQ = CSH.seq;
+const SEQ = CSH.seq; if (SHORT) Object.assign(GOALS, goalsOf(SEQ)); /* 짧게 보기에선 줄인 하루 탐색 기준으로 금 배지 */
 if (SHORT) document.body.classList.add('short');
 /* ⏩ 다음 선택·놀이까지 건너뛰기 */
 let SKIP = false;
@@ -1770,6 +1770,7 @@ async function runStep(st) {
     return;
   }
   if (st.verse) { await verseCard(st.verse); return; }
+  if (st.verseQuiet) { const k = st.verseQuiet; heardSave(k); S.heard = S.heard || {}; S.heard[k] = 1; save(); const w = C.words[k]; if (w) { const t = document.createElement('div'); t.className = 'vq'; t.setAttribute('role', 'status'); t.textContent = '✦ 말씀 카드를 수첩에 담았어요 · “' + w[0] + '”'; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); } return; }
   if (st.choice) { const i = await choose(st.q, st.o); S.ch[st.choice] = i; const M2 = get(MK, {}); M2.choices = M2.choices || {}; M2.choices[st.choice] = i; put(MK, M2); save(); for (const l of (st.o[i][1] || [])) await runStep(l); return; }
   if (st.if) { const hit = condOk(st.if); for (const l of (hit ? st.then : st.else) || []) await runStep(l); return; }
   if (st.set) { Object.assign(S.ch, st.set); save(); return; }
