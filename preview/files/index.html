@@ -85,7 +85,7 @@ const pick = {};   // 주일마다 고른 독서: 'long'(기본) | 'short'
 const filesOf = (w) => (pick[w.date] === 'short' && w.short) ? w.short : (w.files || {});
 function btn(w, key) {
   const url = filesOf(w)[key], [ext, ver] = KIND[key];
-  const dl = (w.name || w.title) + ' ' + ver + (pick[w.date] === 'short' && w.short ? ' 짧은독서' : '') + '.' + ext;
+  const dl = (w.name || w.title) + ' ' + ver + (pick[w.date] === 'short' && w.short ? ' 짧은독서' : '') + '.' + (ext === 'ppt' ? 'pptx' : ext);
   return url ? `<a class="fbtn ${ext}" href="${esc(url)}" download="${esc(dl)}"><span class="ext">${ext.toUpperCase()}</span>받기</a>`
     : `<span class="fbtn ${ext} off"><span class="ext">${ext.toUpperCase()}</span>준비 중</span>`;
 }
