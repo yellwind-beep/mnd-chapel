@@ -3,6 +3,8 @@
 
   python3 tools/weekly_mass.py            # 오늘(한국 시간) 기준 다음 주일 2개
   python3 tools/weekly_mass.py 2026-12-27 2027-01-03 [--force]
+  python3 tools/weekly_mass.py --gongso [날짜]   # 우리 공소용(보편지향기도 1·3번, 짧은 독서, PDF만) — 다음 주일 하나
+짧은 독서가 있는 날은 앱에 긴 독서판(기본)과 짧은 독서판을 함께 올립니다.
 그다음: git add files && git commit && git push
 """
 import datetime, json, os, re, subprocess, sys, urllib.request, zipfile, shutil, glob
@@ -29,9 +31,13 @@ def setup():
 
 
 def add_gloria_score(mmdd):
+    """반주판: 대영광송 글 쪽을 신상옥 대영광송 악보 쪽으로 바꿈 (그림·쪽 나눔은 tools/mass_toolkit/gloria/layout.json)"""
+    from PIL import Image
     src = f'{ROOT}/tools/mass_toolkit/gloria'
+    lay = json.load(open(f'{src}/layout.json', encoding='utf-8'))['slides']
     os.makedirs(f'{TPL}/img', exist_ok=True)
-    for i in range(1, 5): shutil.copy(f'{src}/gloria{i}.png', f'{TPL}/img/gloria{i}.png')
+    for f in os.listdir(src):
+        if f.endswith('.png'): shutil.copy(f'{src}/{f}', f'{TPL}/img/{f}')
     art = f'{W}/art/x{mmdd}h/project'
     o = json.load(open(f'{art}/order.json'))
     txt = lambda sid: ' '.join(re.sub(r'<[^>]+>', ' ', open(f'{art}/slides/{sid}.html', encoding='utf-8').read()).split())
@@ -39,15 +45,18 @@ def add_gloria_score(mmdd):
     old = [x for x in vis if txt(x).startswith('대영광송') and txt(x) != '대영광송']
     if not old: return
     new = []
-    for i in range(1, 5):
-        sid = f'sgl{i}'; new.append(sid)
+    for i, imgs in enumerate(lay, 1):
+        sid = f'sgl{i}'; new.append(sid); tags = []
+        for k, f in enumerate(imgs):
+            w, h = Image.open(f'{src}/{f}').size
+            tags.append(f'<img src="file://{TPL}/img/{f}" alt="대영광송 악보 {k+1}째 줄" style="width:1700px;height:{int(1700*h/w)}px;object-fit:contain">')
         open(f'{art}/slides/{sid}.html', 'w', encoding='utf-8').write(
-            f'<section id="{sid}" class="slide score">\n<div class="card">\n</div>\n<p class="label">대영광송</p>\n<div class="staves">\n'
-            f'<img src="file://{TPL}/img/gloria{i}.png" alt="대영광송 악보 {i}" style="width:1700px;height:800px;object-fit:contain">\n</div>\n</section>\n')
+            f'<section id="{sid}" class="slide score">\n<div class="card"></div>\n<p class="label">대영광송</p>\n<div class="staves">\n'
+            + '\n'.join(tags) + '\n</div>\n</section>\n')
     at = o['order'].index(old[0])
     o['order'] = [x for x in o['order'] if x not in old]
     o['order'][at:at] = new
-    o.setdefault('hidden', []).extend(old); o['order'][at + 4:at + 4] = old   # 글 판은 숨겨 둠
+    o.setdefault('hidden', []).extend(old); o['order'][at + len(new):at + len(new)] = old   # 글 판은 숨겨 둠
     json.dump(o, open(f'{art}/order.json', 'w'), ensure_ascii=False)
 
 
@@ -58,12 +67,15 @@ def use_short(iso, m):
         urllib.request.urlretrieve(f'https://maria.catholic.or.kr/mi_pr/missa/missa.asp?menu=missa&missatype=DA&gomonth={iso}', page)
         r = json.loads(subprocess.run(['node', f'{ROOT}/tools/short_readings.js', page], capture_output=True, text=True, check=True).stdout)
     except Exception as e:
-        print(f'  {iso}: 짧은 독서 확인 못 함 ({e}) — 긴 독서로 만듦'); return
+        print(f'  {iso}: 짧은 독서 확인 못 함 ({e}) — 긴 독서로만 만듦'); return False
+    hit = False
     for sec, a in r.get('short', {}).items():
         if r['main'].get(sec, '').replace(' ', '') != str(m.get(sec + ' 출처', '')).replace(' ', ''): continue   # 다른 미사(성탄 밤·낮 등)면 건너뜀
         print(f"  {iso}: {sec} 짧은 독서로 — {m.get(sec + ' 출처')} → {a['출처']}")
         m[sec + ' 출처'], m[sec + ' 본문'] = a['출처'], a['본문']
         if a.get('소제목'): m[sec + ' 소제목'] = a['소제목']
+        hit = True
+    return hit
 
 
 def sundays():
@@ -77,24 +89,30 @@ def published():
     except Exception: return set()
 
 
-def build(day):
-    iso = day.isoformat(); mmdd = day.strftime('%m%d')
+def fetch(day):
+    iso = day.isoformat()
     m = json.load(urllib.request.urlopen(API + iso, timeout=90)).get('mass')
-    if not m: return f'{iso}: 시트에 전례문 탭이 아직 없어 기다립니다'
-    use_short(iso, m)
+    if not m: return None, f'{iso}: 시트에 전례문 탭이 아직 없어 기다립니다'
     need = ['전례일', '시기 색', '입당송', '본기도', '제1독서 본문', '화답송 후렴', '화답송 본문', '복음 환호송', '복음 본문', '보편 지향 기도', '예물 기도', '영성체송', '영성체 후 기도']
     miss = [k for k in need if not str(m.get(k, '')).strip() or '……' in str(m.get(k, ''))]
-    if miss: return f'{iso}: 시트에 아직 없는 항목({", ".join(miss)})이 있어 기다립니다 — 다음 주 월요일에 다시 만듭니다'
+    if miss: return None, f'{iso}: 시트에 아직 없는 항목({", ".join(miss)})이 있어 기다립니다 — 다음 주 월요일에 다시 만듭니다'
     if not str(m.get('입당송 출처', '')).strip():   # 굿뉴스가 입당송 두 가지를 출처 없이 붙여 준 날: 첫째 것만 쓰고 출처 칸은 비움
         t = str(m.get('입당송', '')); hit = re.search(r'\s([가-힣]{1,4} \d[\d,.;ㄱ-ㅎ가-힣 ]*?참조)\s', t)
         if hit: m['입당송'] = t[:hit.start()].strip()
         m['입당송 출처'] = '-'   # 화면에는 안 나옴
+    return m, None
+
+
+def render(day, m, out, four=True, pdf_only=False):
+    """한 판 만들기: 반주·반주없음. four=True 면 보편지향기도 2·4를 넣은 배포용, False 면 1·3번만(국방부 성당·공소용)"""
+    mmdd = day.strftime('%m%d')
     rows = [['항목', '내용']] + [[k, v] for k, v in m.items() if k not in ('date', 'nav')]
     sheet = f'{W}/sheet/{mmdd}.json'; json.dump(rows, open(sheet, 'w'), ensure_ascii=False)
     title = m['전례일'].strip()
-    out = f'{W}/out/{mmdd} {title}'; shutil.rmtree(out, ignore_errors=True)
+    shutil.rmtree(out, ignore_errors=True)
     run = lambda *a: subprocess.run(list(a), cwd=W, check=True, stdout=subprocess.DEVNULL)
     run('python3', 'run_week.py', sheet, out)
+    for f in glob.glob(f'{out}/*'): os.remove(f)          # run_week 의 중간 결과는 버리고 아래에서 다시 뽑음
     # 표지 제목이 두 줄로 갈라지지 않게: 한 줄에 들어가도록 글자 크기를 줄임 (너무 작아지면 두 줄 그대로)
     em = sum(0.3 if c == ' ' else (1.0 if ord(c) > 0x2E80 else 0.6) for c in title)
     size = min(150, int(980 * 0.97 / em))
@@ -106,19 +124,48 @@ def build(day):
         for f in glob.glob(f'{W}/art/x{mmdd}[ah]/project/slides/*.html'):
             t = open(f, encoding='utf-8').read()
             if '밑줄에서 고개를 숙이며' in t: open(f, 'w', encoding='utf-8').write(t.replace('밑줄에서 고개를 숙이며', '밑줄에서 무릎을 꿇으며'))
-    if str(m.get('대영광송', '')).strip() == '예':   # 반주판: 대영광송을 악보(연중 시기 자료의 악보)로
+    if str(m.get('대영광송', '')).strip() == '예':   # 반주판: 대영광송을 신상옥 대영광송 악보로
         add_gloria_score(mmdd)
+    files = []
     for ver, nm in (('a', '반주없음'), ('h', '반주')):
-        run('python3', 'add4.py', f'art/x{mmdd}{ver}', sheet)        # 보편지향기도 2·4 넣기
+        if four: run('python3', 'add4.py', f'art/x{mmdd}{ver}', sheet)        # 보편지향기도 2·4 넣기
         base = f'{out}/{mmdd} {title} {nm}'
-        run('python3', 'render_pdf.py', f'art/x{mmdd}{ver}', base + '.pdf')
-        run('python3', 'html2pptx.py', f'art/x{mmdd}{ver}', base + '.pptx', '1600')
-    subprocess.run(['python3', f'{ROOT}/tools/publish_mass.py', out], check=True)
-    return f'{iso}: {title} 올림 준비 끝'
+        run('python3', 'render_pdf.py', f'art/x{mmdd}{ver}', base + '.pdf'); files.append(base + '.pdf')
+        if not pdf_only: run('python3', 'html2pptx.py', f'art/x{mmdd}{ver}', base + '.pptx', '1600')
+    return title, files
+
+
+def build(day):
+    """앱 배포용: 긴 독서판(기본)을 올리고, 짧은 독서가 있으면 짧은 독서판도 함께 올림"""
+    iso = day.isoformat(); mmdd = day.strftime('%m%d')
+    m, why = fetch(day)
+    if not m: return why
+    ms = json.loads(json.dumps(m)); has_short = use_short(iso, ms)
+    title, _ = render(day, m, f'{W}/out/{mmdd} {m["전례일"].strip()}')
+    subprocess.run(['python3', f'{ROOT}/tools/publish_mass.py', f'{W}/out/{mmdd} {title}'], check=True)
+    if has_short:
+        render(day, ms, f'{W}/out/short/{mmdd} {title}')
+        subprocess.run(['python3', f'{ROOT}/tools/publish_mass.py', f'{W}/out/short/{mmdd} {title}', '--variant', 'short'], check=True)
+    return f'{iso}: {title} 올림 준비 끝' + (' (긴 독서·짧은 독서 두 가지)' if has_short else '')
+
+
+def gongso(day):
+    """우리 공소용: 보편지향기도 1·3번만, 짧은 독서가 있으면 짧은 독서로, PDF만 (반주·반주없음). 메일로 보낼 파일 경로를 돌려줌"""
+    iso = day.isoformat(); mmdd = day.strftime('%m%d')
+    m, why = fetch(day)
+    if not m: print(why); return []
+    use_short(iso, m)
+    title, files = render(day, m, f'{W}/gongso/{mmdd} {m["전례일"].strip()}', four=False, pdf_only=True)
+    for f in files: print('공소판:', f)
+    return files
 
 
 if __name__ == '__main__':
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    if '--gongso' in sys.argv:          # 우리 공소용 PDF (다음 주일 하나)
+        setup()
+        for d in ([datetime.date.fromisoformat(a) for a in args] or sundays()[:1]): gongso(d)
+        sys.exit(0)
     days = [datetime.date.fromisoformat(a) for a in args] or sundays()
     done = published(); setup(); log = []
     for d in days:

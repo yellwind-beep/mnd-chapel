@@ -62,6 +62,14 @@
    "pdf-무반주": "/files/2026-12-27/plain.pdf",
    "ppt-미사곡없음": "/files/2026-12-27/nomass.pptx",
    "pdf-미사곡없음": "/files/2026-12-27/nomass.pdf"
+  },
+  "short": {
+   "ppt-반주": "/files/2026-12-27/short/accomp.pptx",
+   "pdf-반주": "/files/2026-12-27/short/accomp.pdf",
+   "ppt-무반주": "/files/2026-12-27/short/plain.pptx",
+   "pdf-무반주": "/files/2026-12-27/short/plain.pdf",
+   "ppt-미사곡없음": "/files/2026-12-27/short/nomass.pptx",
+   "pdf-미사곡없음": "/files/2026-12-27/short/nomass.pdf"
   }
  },
  {

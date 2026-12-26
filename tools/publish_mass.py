@@ -13,6 +13,9 @@
   2) files/YYYY-MM-DD/accomp|plain.pptx|pdf 로 복사
   3) files/list.json 에 그 주일을 넣거나 바꿈 (날짜순)
 그다음 git commit / push 하면 앱에 나옵니다. 화면 안내 문구는 건드리지 않습니다.
+
+짧은 독서판: python3 tools/publish_mass.py "<짧은 독서판 주일 폴더>" --variant short
+  → files/YYYY-MM-DD/short/ 에 올리고 그 주일 목록에 'short' 로 붙입니다 (긴 독서판을 먼저 올린 뒤에).
 """
 import json, os, re, shutil, sys, zipfile, datetime
 
@@ -33,7 +36,7 @@ def check(path):
     return n
 
 
-def main(folder):
+def main(folder, variant=None):
     name = os.path.basename(os.path.normpath(folder))           # "1213 대림 제3주일"
     m = re.match(r'(\d{2})(\d{2})\s+(.+)$', name)
     if not m: sys.exit('폴더 이름은 "MMDD 전례일" 형식이어야 합니다. 예) 1213 대림 제3주일')
@@ -50,7 +53,7 @@ def main(folder):
     opt = {'nomass.pptx': f'{name} 미사곡없음.pptx', 'nomass.pdf': f'{name} 미사곡없음.pdf'}
     if all(os.path.exists(os.path.join(folder, f)) for f in opt.values()): src.update(opt)
     for k in [k for k in ('accomp.pptx', 'plain.pptx', 'nomass.pptx') if k in src]: print(f'  {src[k]}: 보편지향기도 {check(os.path.join(folder, src[k]))}곳 확인')
-    out = os.path.join(ROOT, 'files', date); os.makedirs(out, exist_ok=True)
+    out = os.path.join(ROOT, 'files', date, *(['short'] if variant == 'short' else [])); os.makedirs(out, exist_ok=True)
     for k, f in src.items(): shutil.copyfile(os.path.join(folder, f), os.path.join(out, k))
     if 'nomass.pptx' not in src:     # 셋째 판 자동 만들기
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -61,12 +64,19 @@ def main(folder):
         print(f'  미사곡없음(자동): 보편지향기도 {check(j("nomass.pptx"))}곳 확인')
         src.update({'nomass.pptx': '', 'nomass.pdf': ''})
     L = json.load(open(LIST)) if os.path.exists(LIST) else []
-    L = [x for x in L if x.get('date') != date]
-    base = f'/files/{date}/'
-    L.append({'date': date, 'title': title, 'name': name, 'files': {
-        'ppt-반주': base + 'accomp.pptx', 'pdf-반주': base + 'accomp.pdf',
-        'ppt-무반주': base + 'plain.pptx', 'pdf-무반주': base + 'plain.pdf',
-        **({'ppt-미사곡없음': base + 'nomass.pptx', 'pdf-미사곡없음': base + 'nomass.pdf'} if 'nomass.pptx' in src else {})}})
+    base = f'/files/{date}/' + ('short/' if variant == 'short' else '')
+    fs = {'ppt-반주': base + 'accomp.pptx', 'pdf-반주': base + 'accomp.pdf',
+          'ppt-무반주': base + 'plain.pptx', 'pdf-무반주': base + 'plain.pdf',
+          **({'ppt-미사곡없음': base + 'nomass.pptx', 'pdf-미사곡없음': base + 'nomass.pdf'} if 'nomass.pptx' in src else {})}
+    if variant == 'short':
+        e = next((x for x in L if x.get('date') == date), None)
+        if not e: sys.exit('멈춤: 긴 독서판을 먼저 올려야 짧은 독서판을 붙일 수 있습니다')
+        e['short'] = fs
+    else:
+        L = [x for x in L if x.get('date') != date]
+        L.append({'date': date, 'title': title, 'name': name, 'files': fs})
+        old = os.path.join(ROOT, 'files', date, 'short')      # 다시 올릴 때 예전 짧은 독서판은 지움 (짧은 독서판은 뒤이어 다시 올림)
+        if os.path.isdir(old): shutil.rmtree(old)
     L.sort(key=lambda x: x['date'])
     open(LIST, 'w').write(json.dumps(L, ensure_ascii=False, indent=1) + '\n')
     print(f'올림 준비 끝: {date} {title} → git add files && git commit && git push')
@@ -76,15 +86,17 @@ def check_all():
     """올라가 있는 목록 전체 점검 (배포 전에 돌려 보기)"""
     bad = 0
     for x in json.load(open(LIST)):
-        for k in [k for k in ('ppt-반주', 'ppt-무반주', 'ppt-미사곡없음') if k in x['files']]:
-            p = os.path.join(ROOT, x['files'][k].lstrip('/'))
-            n = prayers_in_pptx(p) if os.path.exists(p) else -1
-            ok = n >= 4; bad += not ok
-            print(('OK  ' if ok else 'NG  ') + f"{x['date']} {x['title']} {k}: 보편지향기도 {n}")
+        for tag, fs in (('', x['files']), (' 짧은독서', x.get('short') or {})):
+            for k in [k for k in ('ppt-반주', 'ppt-무반주', 'ppt-미사곡없음') if k in fs]:
+                p = os.path.join(ROOT, fs[k].lstrip('/'))
+                n = prayers_in_pptx(p) if os.path.exists(p) else -1
+                ok = n >= 4; bad += not ok
+                print(('OK  ' if ok else 'NG  ') + f"{x['date']} {x['title']}{tag} {k}: 보편지향기도 {n}")
     sys.exit(1 if bad else 0)
 
 
 if __name__ == '__main__':
     if len(sys.argv) == 2 and sys.argv[1] == '--check': check_all()
     elif len(sys.argv) == 2: main(sys.argv[1])
+    elif len(sys.argv) == 4 and sys.argv[2] == '--variant': main(sys.argv[1], sys.argv[3])
     else: print(__doc__)
