@@ -425,6 +425,8 @@ function drawFrame() {
 
 /* ---------- 대사 ---------- */
 let typing = null, waitRes = null, guardT = 0;
+/* 이미 끝낸 장을 다시 걸을 때(금 배지 다시 도전)는 대사가 한 글자씩 나오지 않고 바로 다 나옴 — 누름 한 번에 한 쪽씩 */
+const SEEN = !Q.get('try') && !!((get('paul-journey-v2', {}) || {}).done || {})[ID];
 const who = $('who'), txt = $('txt'), hint = $('hint'), chs = $('chs');
 function show(id, text) { meet(id);
   text = fill(text); const narr = id === 'n'; speaking = narr ? null : id;
@@ -433,7 +435,7 @@ function show(id, text) { meet(id);
   const pc = $('por'); pc.style.display = narr ? 'none' : 'block'; if (!narr) { if (!(window.PFACE && PFACE(id, pc))) { if (pc.width !== 32) { pc.width = 32; pc.height = 32; } const q = pc.getContext('2d'); q.imageSmoothingEnabled = false; q.clearRect(0, 0, 32, 32); q.drawImage(faceOf(id), 0, 0); } pc.setAttribute('aria-label', nameOf(id) + ' 얼굴'); } txt.className = narr ? 'narr' : '';
   txt.textContent = ''; hint.textContent = ''; chs.innerHTML = '';
   const pg = pagesOf(String(text));
-  return new Promise((res) => { typing = { full: pg[0], rest: pg.slice(1), i: 0, done: false }; waitRes = res; if (RM) finish(); });
+  return new Promise((res) => { typing = { full: pg[0], rest: pg.slice(1), i: 0, done: false }; waitRes = res; if (RM || SEEN) finish(); });
 }
 /* 긴 대사는 작은 화면에서 3줄이 넘지 않게 문장 단위로 나눠 차례로 보여 준다(글은 그대로) */
 let pgMeas = null;
@@ -462,7 +464,7 @@ function pagesOf(text) {
 }
 function finish() { if (!typing) return; txt.textContent = typing.full; typing.done = true; hint.textContent = typing.rest && typing.rest.length ? '다음 ▾' : '다음'; guardT = performance.now(); }
 function advance() { if (!typing) return; if (!typing.done) { finish(); return; } if (performance.now() - guardT < 120) return;
-  if (typing.rest && typing.rest.length) { const rest = typing.rest; typing = { full: rest.shift(), rest, i: 0, done: false }; txt.textContent = ''; hint.textContent = ''; sfx.tap(); if (RM) finish(); return; }
+  if (typing.rest && typing.rest.length) { const rest = typing.rest; typing = { full: rest.shift(), rest, i: 0, done: false }; txt.textContent = ''; hint.textContent = ''; sfx.tap(); if (RM || SEEN) finish(); return; }
   typing = null; hint.textContent = ''; sfx.tap(); const r = waitRes; waitRes = null; if (r) r(); }
 setInterval(() => { if (typing && !typing.done) { typing.i += 3; txt.textContent = typing.full.slice(0, typing.i); if (typing.i >= typing.full.length) finish(); } }, 33);
 $('dlg').addEventListener('click', (e) => { if (e.target.closest('button') || (WK && !WK.busy) || (TW && !TW.busy)) return; advance(); });
