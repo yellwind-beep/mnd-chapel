@@ -41,7 +41,23 @@ const N = CH.length;
 const iga = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c % 28 ? '이' : '가'); };
 const prog = () => { const P = get(PK, null) || { done: {}, cur: 0, acts: {}, ans: {}, fu: {} }; P.done = P.done || {}; P.acts = P.acts || {}; P.ans = P.ans || {}; P.fu = P.fu || {}; return P; };
 const saveP = (P) => put(PK, P);
-function show(id) { if (window.PaulSFX) PaulSFX.stop('sail'); document.querySelectorAll('.scr').forEach((s) => s.classList.toggle('on', s.id === id)); $('frame').style.display = 'none'; window.scrollTo(0, 0); }
+/* 2026-12-27: 안드로이드 '뒤로' 버튼 — 게임 안 화면·장에서 뒤로를 누르면 게임 밖으로 튕기지 않고 첫 화면(리듬·미니게임 전용은 곡 목록)으로. 틀(iframe)을 바꿀 때 방문 기록을 남기지 않음(전엔 장을 끝낸 뒤 뒤로를 누르면 숨은 틀에서 지난 장이 다시 열림) */
+const fgo = (u) => { const f = $('frame'); try { f.contentWindow.location.replace(u); } catch (e) { f.src = u; } };
+let popSkip = 0;
+const BASE_SCR = () => (/[?&](rhythm|mini)=1/.test(location.search) ? 'album' : 'home');
+function markIn() { try { if (!(history.state && history.state.paulIn)) history.pushState({ paulIn: 1 }, ''); } catch (e) {} }
+function markOut() { try { if (history.state && history.state.paulIn) { popSkip++; history.back(); } } catch (e) { popSkip = 0; } }
+function openFrame(u) { const f = $('frame'); markIn(); document.querySelectorAll('.scr').forEach((x) => x.classList.remove('on')); cancelAnimationFrame(loop); f.style.display = 'block'; fgo(u); f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} }; }
+addEventListener('popstate', () => {
+  if (popSkip > 0) { popSkip--; if ($('frame').style.display === 'block' || !document.querySelector('.scr.on#' + BASE_SCR())) markIn(); return; }
+  const dx = $('dxPop'); if (dx && !dx.hidden) { dx.hidden = true; markIn(); return; }
+  const bp = document.querySelectorAll('body > .bpop[role=dialog]:not([id])'); if (bp.length) { bp.forEach((x) => x.remove()); if (!document.querySelector('.scr.on#' + BASE_SCR())) markIn(); return; }
+  const f = $('frame'); let u = '';
+  if (f.style.display === 'block') { try { u = f.contentWindow.location.href; } catch (e) {} fgo('about:blank'); f.style.display = 'none'; }
+  if (/album=1/.test(u) || (!u && /[?&]rhythm=1/.test(location.search))) album(); else if (/[?&]try=/.test(u) || /[?&]mini=1/.test(location.search)) miniAlbum(); else home();
+});
+window.__back = { markIn, markOut };
+function show(id) { if (id === BASE_SCR()) markOut(); else markIn(); if (window.PaulSFX) PaulSFX.stop('sail'); document.querySelectorAll('.scr').forEach((s) => s.classList.toggle('on', s.id === id)); $('frame').style.display = 'none'; window.scrollTo(0, 0); }
 let loop = 0;
 function mapLoop(fn) { cancelAnimationFrame(loop); const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; const t0 = performance.now(); const f = () => { fn(reduce ? 99 : (performance.now() - t0) / 1000); if (!reduce) loop = requestAnimationFrame(f); }; f(); }
 const lastCity = (c) => c.route.filter((r) => r[0] !== '@').slice(-1)[0].replace('~', '');
@@ -93,7 +109,7 @@ function home() {
   if (next < 0) { const t = el('div', 'box'); t.innerHTML = '<b>바오로의 길을 끝까지 걸었어요!</b><p class="mut" style="margin-top:4px">수첩에서 내 여정 카드를 만들어 보거나, 원하는 장을 골라 다른 선택으로 다시 걸어 보세요.</p>'; mb.appendChild(t); }
   else { const b = el('button', 'btn', doneN || P.started ? `이어서 걷기 · ${next + 1}장 ${CH[next].name}` : '여정 시작하기'); b.onclick = () => begin(next); mb.appendChild(b); }
   const more = el('div', 'morebtns');
-  { const b = el('button', 'btn ghost', '프롤로그 · 회심 전의 사울 (1분 영상)'); b.onclick = () => { const f = $('frame'); document.querySelectorAll('.scr').forEach((x) => x.classList.remove('on')); cancelAnimationFrame(loop); f.style.display = 'block'; f.src = 'story/index.html?id=damascus&embed=1&prologue=1'; f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} }; }; if (doneN || P.started) more.appendChild(b); }
+  { const b = el('button', 'btn ghost', '프롤로그 · 회심 전의 사울 (1분 영상)'); b.onclick = () => openFrame('story/index.html?id=damascus&embed=1&prologue=1'); if (doneN || P.started) more.appendChild(b); }
   const nb = notebookData(); if (nb.length) { const b = el('button', 'btn ghost', `말씀 수첩 · ${nb.length}장의 기록`); b.onclick = notebook; more.appendChild(b); }
   { const b = el('button', 'btn ghost', '🏆 미니게임 모음 · 이번 달 순위 겨루기'); b.onclick = () => { cancelAnimationFrame(loop); miniAlbum(); }; more.appendChild(b); }
   { const b = el('button', 'btn ghost', '모임용 나눔지 · 장마다 함께 나눌 질문'); b.onclick = nanumSheet; more.appendChild(b); }
@@ -190,7 +206,7 @@ function backupUI() {
     let n = 0; for (const [k, val] of Object.entries(d)) if (/^paul-/.test(k) && typeof val === 'string') { try { localStorage.setItem(k, val); n++; } catch (e) {} }
     im.textContent = `${n}개 기록을 가져왔어요`; say(`${theirs}장까지 걸은 기록이에요.`); setTimeout(() => { wrap.remove(); home(); }, 1100); };
   c.appendChild(im);
-  const x = el('button', 'btn ghost', '닫기'); x.onclick = () => wrap.remove(); c.appendChild(x); wrap.appendChild(c); document.body.appendChild(wrap);
+  const x = el('button', 'btn ghost', '닫기'); x.onclick = () => { wrap.remove(); if (document.querySelector('.scr.on#' + BASE_SCR())) markOut(); }; c.appendChild(x); wrap.appendChild(c); document.body.appendChild(wrap); markIn();
   ta.onfocus = () => { if (ta.value === code) ta.select(); };
 }
 
@@ -233,7 +249,7 @@ function miniAlbum() {
       tx.appendChild(el('b', '', `${n + 1}. ${nm}`)); tx.appendChild(el('small', '', `${i + 1}장 ${c.name}${x.cite ? ' · ' + x.cite : ''}`));
       const inf = MINFO[x.play] || { tag: [] }; const gs = el('span', 'gs'); for (const t of inf.tag) gs.appendChild(el('span', '', t)); if (inf.t) gs.appendChild(el('span', '', inf.t)); tx.appendChild(gs);
       const sv = (SS[c.ep] || {})[x.play] || 0; const sr = el('span', 'stars' + (sv ? '' : ' none'), sv ? '★'.repeat(sv) + '☆'.repeat(3 - sv) : '☆☆☆'); b.appendChild(tx); b.appendChild(sr);
-      b.onclick = () => { const f = $('frame'); document.querySelectorAll('.scr').forEach((s2) => s2.classList.remove('on')); cancelAnimationFrame(loop); f.style.display = 'block'; f.src = `story/index.html?id=${c.ep}&embed=1&try=${x.play}&k=${idx}`; f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} }; };
+      b.onclick = () => openFrame(`story/index.html?id=${c.ep}&embed=1&try=${x.play}&k=${idx}`);
       L.appendChild(b); }); }
 }
 /* ---------- 찬미가 앨범: 장을 마치면 열리는 리듬 노래 다시 부르기 ---------- */
@@ -252,7 +268,7 @@ function album() { if ($('alK')) $('alK').textContent = '함께 부른 노래';
     tx.appendChild(el('small', '', on ? `${i + 1}장 ${CH[i].name}` : `${i + 1}장을 마치면 열려요`));
     if (on) { const gs = el('span', 'gs'); const r = R[song] || {}; for (const [d, nm] of [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']]) { const x = el('span', ''); x.dataset.d = d; x.append(nm + ' '); const g = r[d]; const gb = el('b', g ? 'g' + (g.grade || 'D') : '', g ? (g.grade || '·') + (g.fc ? '★' : '') : '–'); x.appendChild(gb); gs.appendChild(x); } tx.appendChild(gs);
       fetch(`rhythm/${song}.json`).then((r2) => r2.json()).then((m) => { for (const x of gs.children) x.firstChild.textContent = `${{ easy: '쉬움', normal: '보통', hard: '어려움' }[x.dataset.d]} Lv.${lvOf(m[x.dataset.d], m.len)} `; }).catch(() => {});
-      b.onclick = () => { const f = $('frame'); document.querySelectorAll('.scr').forEach((s) => s.classList.remove('on')); cancelAnimationFrame(loop); f.style.display = 'block'; f.src = `story/index.html?id=${ep}&embed=1&try=rhythm&album=1`; f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} }; }; }
+      b.onclick = () => openFrame(`story/index.html?id=${ep}&embed=1&try=rhythm&album=1`); }
     else b.disabled = true;
     b.appendChild(tx); L.appendChild(b);
   });
@@ -367,19 +383,19 @@ function travel(i, replay) {
 }
 function play(i, replay) {
   const c = CH[i], f = $('frame'); document.querySelectorAll('.scr').forEach((s) => s.classList.remove('on'));
-  cancelAnimationFrame(loop); f.style.display = 'block'; f.dataset.i = i;
+  markIn(); cancelAnimationFrame(loop); f.style.display = 'block'; f.dataset.i = i;
   const fresh = replay || !inProg(c);
   const F1 = FRAME[c.ep], wq = F1 ? `&w=${encodeURIComponent((F1.f === 'all' ? '친구들' : FRIENDS[F1.f].n) + '|' + F1.sum)}` : '';
-  f.src = c.kind === 'story' ? `story/index.html?id=${c.ep}&embed=1&n=${i + 1}${fresh ? '&new=1' : ''}${wq}` : `${c.dir}/index.html?embed=1${replay ? '&new=1' : ''}${wq}`;
+  fgo(c.kind === 'story' ? `story/index.html?id=${c.ep}&embed=1&n=${i + 1}${fresh ? '&new=1' : ''}${wq}` : `${c.dir}/index.html?embed=1${replay ? '&new=1' : ''}${wq}`);
   f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} };
 }
 function inProg(c) { if (c.kind === 'story') { const s = get('paul-story-' + c.ep, null); return s && !s.done && s.sc > 0; } const s = get(c.save, null); return s && !s.done && s.step && s.step !== 'arrive'; }
 window.addEventListener('message', (e) => {
-  const d = e.data; if (!d || !d.paul) return; if (d.paul === 'mini') { $('frame').src = 'about:blank'; $('frame').style.display = 'none'; miniAlbum(); return; } if (d.paul === 'album') { $('frame').src = 'about:blank'; $('frame').style.display = 'none'; album(); return; } const i = CH.findIndex((c) => c.ep === d.ep); if (i < 0) return;
+  const d = e.data; if (!d || !d.paul) return; if (d.paul === 'mini') { fgo('about:blank'); $('frame').style.display = 'none'; miniAlbum(); return; } if (d.paul === 'album') { fgo('about:blank'); $('frame').style.display = 'none'; album(); return; } const i = CH.findIndex((c) => c.ep === d.ep); if (i < 0) return;
   const P = prog();
   if (d.paul === 'clear') { if (!P.done[d.ep]) window.__newBadge = d.ep; P.done[d.ep] = 1; saveP(P); }
-  if (d.paul === 'next') { $('frame').src = 'about:blank'; after(i); }
-  if (d.paul === 'home') { $('frame').src = 'about:blank'; home(); }
+  if (d.paul === 'next') { fgo('about:blank'); after(i); }
+  if (d.paul === 'home') { fgo('about:blank'); home(); }
 });
 
 /* ---------- 다시 오늘: 말씀으로 답하기 + 이번 주 다짐 ---------- */
@@ -659,6 +675,6 @@ $('chat').addEventListener('click', () => { FAST = true; });
   };
   setInterval(pick, 600); pick(); label();
 })();
-window.__journey = { CH, begin, after, home, badges }; window.__travel = (i) => travel(i);
+window.__journey = { CH, begin, after, home, badges, play }; window.__travel = (i) => travel(i);
 if (RHY_ONLY) album(); else if (MINI_ONLY) miniAlbum(); else home();
 })();
