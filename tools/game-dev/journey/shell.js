@@ -6,7 +6,15 @@ function stat(ev, k, once) { try { if (once) { const fk = 'paul-st-' + ev + '-' 
 stat('p', 'game', true);
 const PK = 'paul-journey-v2', MK = 'paul-lystra-rpg-v1-meta';
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
-const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+/* 저장이 막힌 브라우저(사생활 보호 모드·일부 앱 안 브라우저·저장 공간 가득): 한 번만 아래에 알림 */
+const noSave = () => { try { if (window.top.__paulNoSave) return; window.top.__paulNoSave = 1; } catch (e) { if (window.__paulNoSave) return; window.__paulNoSave = 1; }
+  const show = () => { const t = document.createElement('div'); t.className = 'nosave'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite');
+    t.style.cssText = 'position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(92vw,420px);box-sizing:border-box;z-index:99999;background:#2a1d0c;color:#ffe2a8;border:1px solid #c9a35a;border-radius:12px;padding:11px 14px;font-size:14px;line-height:1.5;word-break:keep-all;box-shadow:0 6px 22px rgba(0,0,0,.55);cursor:pointer';
+    t.textContent = '⚠ 이 브라우저에서는 기록이 저장되지 않아요. 시크릿(사생활 보호) 모드나 앱 안 브라우저라면 크롬·사파리로 열어 주세요. (누르면 닫힘)';
+    const off = () => { try { t.remove(); } catch (e) {} }; t.onclick = off; setTimeout(off, 9000); document.body.appendChild(t); };
+  if (document.body) show(); else addEventListener('DOMContentLoaded', show); };
+try { localStorage.setItem('paul-probe', '1'); localStorage.removeItem('paul-probe'); } catch (e) { noSave(); }
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { noSave(); } };
 const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; };
 let FAST = false;
 const sleep = (ms) => new Promise((r) => setTimeout(r, FAST || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms * .7));

@@ -5,7 +5,15 @@ const Q = new URLSearchParams(location.search), ID = Q.get('id') || Object.keys(
 const C = STORY[ID]; if (!C) { document.body.textContent = '이야기를 찾을 수 없어요.'; return; }
 const MK = 'paul-lystra-rpg-v1-meta', SK = 'paul-story-' + ID;
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
-const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+/* 저장이 막힌 브라우저(사생활 보호 모드·일부 앱 안 브라우저·저장 공간 가득): 한 번만 아래에 알림 */
+const noSave = () => { try { if (window.top.__paulNoSave) return; window.top.__paulNoSave = 1; } catch (e) { if (window.__paulNoSave) return; window.__paulNoSave = 1; }
+  const show = () => { const t = document.createElement('div'); t.className = 'nosave'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite');
+    t.style.cssText = 'position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(92vw,420px);box-sizing:border-box;z-index:99999;background:#2a1d0c;color:#ffe2a8;border:1px solid #c9a35a;border-radius:12px;padding:11px 14px;font-size:14px;line-height:1.5;word-break:keep-all;box-shadow:0 6px 22px rgba(0,0,0,.55);cursor:pointer';
+    t.textContent = '⚠ 이 브라우저에서는 기록이 저장되지 않아요. 시크릿(사생활 보호) 모드나 앱 안 브라우저라면 크롬·사파리로 열어 주세요. (누르면 닫힘)';
+    const off = () => { try { t.remove(); } catch (e) {} }; t.onclick = off; setTimeout(off, 9000); document.body.appendChild(t); };
+  if (document.body) show(); else addEventListener('DOMContentLoaded', show); };
+try { localStorage.setItem('paul-probe', '1'); localStorage.removeItem('paul-probe'); } catch (e) { noSave(); }
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { noSave(); } };
 if (Q.get('new') === '1') { try { localStorage.removeItem(SK); } catch (e) {} }
 const M = get(MK, {}); const ME = M.me || { name: '동행자', g: 'm', skin: '#c98f63', hc: '#3a2a1a', robe: '#3f6f8a', beard: false };
 const myName = () => ME.name || '동행자';
