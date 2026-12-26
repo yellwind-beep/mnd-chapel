@@ -51,6 +51,21 @@ def add_gloria_score(mmdd):
     json.dump(o, open(f'{art}/order.json', 'w'), ensure_ascii=False)
 
 
+def use_short(iso, m):
+    """굿뉴스에 '짧은 독서'(같은 책의 짧은 판)가 있으면 그것으로 바꿈"""
+    try:
+        page = f'{W}/sheet/gn_{iso}.html'
+        urllib.request.urlretrieve(f'https://maria.catholic.or.kr/mi_pr/missa/missa.asp?menu=missa&missatype=DA&gomonth={iso}', page)
+        r = json.loads(subprocess.run(['node', f'{ROOT}/tools/short_readings.js', page], capture_output=True, text=True, check=True).stdout)
+    except Exception as e:
+        print(f'  {iso}: 짧은 독서 확인 못 함 ({e}) — 긴 독서로 만듦'); return
+    for sec, a in r.get('short', {}).items():
+        if r['main'].get(sec, '').replace(' ', '') != str(m.get(sec + ' 출처', '')).replace(' ', ''): continue   # 다른 미사(성탄 밤·낮 등)면 건너뜀
+        print(f"  {iso}: {sec} 짧은 독서로 — {m.get(sec + ' 출처')} → {a['출처']}")
+        m[sec + ' 출처'], m[sec + ' 본문'] = a['출처'], a['본문']
+        if a.get('소제목'): m[sec + ' 소제목'] = a['소제목']
+
+
 def sundays():
     today = (datetime.datetime.utcnow() + datetime.timedelta(hours=9)).date()
     first = today + datetime.timedelta(days=(6 - today.weekday()) or 7)
@@ -66,6 +81,7 @@ def build(day):
     iso = day.isoformat(); mmdd = day.strftime('%m%d')
     m = json.load(urllib.request.urlopen(API + iso, timeout=90)).get('mass')
     if not m: return f'{iso}: 시트에 전례문 탭이 아직 없어 기다립니다'
+    use_short(iso, m)
     need = ['전례일', '시기 색', '입당송', '본기도', '제1독서 본문', '화답송 후렴', '화답송 본문', '복음 환호송', '복음 본문', '보편 지향 기도', '예물 기도', '영성체송', '영성체 후 기도']
     miss = [k for k in need if not str(m.get(k, '')).strip() or '……' in str(m.get(k, ''))]
     if miss: return f'{iso}: 시트에 아직 없는 항목({", ".join(miss)})이 있어 기다립니다 — 다음 주 월요일에 다시 만듭니다'
