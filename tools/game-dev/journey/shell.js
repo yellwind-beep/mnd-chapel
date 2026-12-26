@@ -123,16 +123,19 @@ function home() {
 /* ---------- 여정 배지: 장을 마치면 회색 마을에 색이 돌아오고 배지(금/은)를 받는다 ---------- */
 const VBG = { damascus: 'road', jerusalem: 'city', lystra: 'city', derbe: 'road', antioch: 'city', return: 'harbor', split: 'room', philippi: 'prison', athens: 'agora', corinth: 'workshop', ephesus: 'theatre', miletus: 'upper', caesarea: 'room', storm: 'storm', rome: 'rome' };
 const BNAME = { damascus: '빛의 배지', jerusalem: '맞잡은 손 배지', lystra: '일어섬 배지', derbe: '나눈 빵 배지', antioch: '다시 걷는 길 배지', return: '열린 문 배지', split: '화해 배지', philippi: '풀린 사슬 배지', athens: '알지 못하는 신 배지', corinth: '천막 바늘 배지', ephesus: '군중 속 용기 배지', miletus: '등불 배지', caesarea: '기다림 배지', storm: '닻 배지', rome: '달릴 길 배지' };
+/* 짧게 보기(기본)에선 이야기 화면과 같이 줄인 하루 탐색 기준으로 금 배지를 매긴다 (story/short.js) */
+const shortOn = () => { try { return (localStorage.getItem('paul-short') || '1') === '1' && !!(window.PaulShort && PaulShort.dayShort); } catch (e) { return false; } };
+const dayG = (D) => (D.acts > 1 && shortOn() ? PaulShort.dayShort(D) : D);
 function tierOf(ep) {
   const P = prog(); if (!P.done[ep]) return 0; if (typeof STORY === 'undefined' || !STORY[ep]) return 1;
   const ch = (get('paul-story-' + ep, {}) || {}).ch || {}; let ok = true, tk = 0, tw = 0;
-  for (const x of STORY[ep].seq) { if (!x || typeof x !== 'object') continue; if (x.day) { if ((+ch[x.day.key || 'hearts'] || 0) < x.day.need) ok = false; } if (x.talk && x.talk.key && !/^arm_/.test(x.talk.key)) { tk++; if (ch[x.talk.key]) tw++; } }
+  for (const x of STORY[ep].seq) { if (!x || typeof x !== 'object') continue; if (x.day) { if ((+ch[x.day.key || 'hearts'] || 0) < dayG(x.day).need) ok = false; } if (x.talk && x.talk.key && !/^arm_/.test(x.talk.key)) { tk++; if (ch[x.talk.key]) tw++; } }
   return ok && (tk === 0 || tw >= Math.ceil(tk / 2)) ? 2 : 1;
 }
 // 은 배지 장에서 금까지 남은 것(하루 일과 목표·말씀 카드 대화)
 function goldMiss(ep) {
   if (typeof STORY === 'undefined' || !STORY[ep]) return []; const ch = (get('paul-story-' + ep, {}) || {}).ch || {}; const out = []; let tk = 0, tw = 0;
-  for (const x of STORY[ep].seq) { if (!x || typeof x !== 'object') continue; if (x.day && (+ch[x.day.key || 'hearts'] || 0) < x.day.need) out.push(`${x.day.title || '하루 일과'}: ${x.day.goal || '목표 채우기'}`); if (x.talk && x.talk.key && !/^arm_/.test(x.talk.key)) { tk++; if (ch[x.talk.key]) tw++; } }
+  for (const x of STORY[ep].seq) { if (!x || typeof x !== 'object') continue; if (x.day) { const D = dayG(x.day); if ((+ch[D.key || 'hearts'] || 0) < D.need) out.push(`${D.title || '하루 일과'}: ${D.goal || '목표 채우기'}`); } if (x.talk && x.talk.key && !/^arm_/.test(x.talk.key)) { tk++; if (ch[x.talk.key]) tw++; } }
   const tn = Math.ceil(tk / 2); if (tk && tw < tn) out.push(`말씀 카드 대화 ${tn}번 성공 (지난번 ${tw}번)`); return out;
 }
 function badgeEl(ep, tier, cls) { const b = el('div', 'badge ' + (tier === 2 ? 'g' : tier === 1 ? 's' : 'off') + (cls ? ' ' + cls : '')); const im = el('img'); im.src = iconOf(ep); im.alt = ''; b.appendChild(im); return b; }

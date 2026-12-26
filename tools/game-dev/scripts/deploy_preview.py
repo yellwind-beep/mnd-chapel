@@ -7,7 +7,7 @@ for f in ['story','chapters','short','short-edit']:
     if os.path.exists(f'{SRC}/story/{f}.js'): cp(f'story/{f}.js',f'story/{f}-{V}.js')
 h=open(SRC+'/index.html').read()
 for f in ['world-geo','world','frames','dex','shell']: h=h.replace(f'src="{f}.js"',f'src="{f}-{V}.js"')
-h=h.replace('src="story/chapters.js"',f'src="story/chapters-{V}.js"'); open(DST+'/index.html','w').write(h)
+h=h.replace('src="story/chapters.js"',f'src="story/chapters-{V}.js"').replace('src="story/short.js"',f'src="story/short-{V}.js"'); open(DST+'/index.html','w').write(h)
 s=open(SRC+'/story/index.html').read().replace('src="chapters.js"',f'src="chapters-{V}.js"').replace('src="story.js"',f'src="story-{V}.js"').replace('src="short.js"',f'src="short-{V}.js"').replace('src="short-edit.js"',f'src="short-edit-{V}.js"'); open(DST+'/story/index.html','w').write(s)
 for i in '1234':
     os.makedirs(f'{DST}/ch{i}')
