@@ -522,6 +522,17 @@ function verseCard(k) {
 /* 앱(mndchapel.kr)에서 고른 성당 이름: 같은 주소라 앱이 기기에 남긴 값을 읽는다. 없으면 '' */
 /* 리듬 놀이 줄 섞기: 세 줄(왼·가운데·오른)의 배치 6가지 중 하나를 고른다. 지난번과 같은 배치는 피한다. */
 function laneShuffle() { const P = [[0, 1, 2], [2, 1, 0], [1, 0, 2], [0, 2, 1], [1, 2, 0], [2, 0, 1]]; let last = -1; try { last = +(localStorage.getItem('paul-rhy-perm') ?? -1); } catch (e) {} let i = Math.floor(Math.random() * P.length); if (i === last) i = (i + 1 + Math.floor(Math.random() * (P.length - 1))) % P.length; try { localStorage.setItem('paul-rhy-perm', String(i)); } catch (e) {} return P[i]; }
+/* 이야기 진행 요약(전체 순위의 진행 점수용): 끝낸 장 · 금 배지 · 모은 말씀 카드 · 놀이 별. 서버가 장 ×20 · 금 ×6 · 카드 ×3 · 별 ×1.5 로 셈(최대 약 600). */
+function progSummary() { const g = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+  const P = g('paul-journey-v2', {}), M = g(MK, {}), eps = new Set(Object.keys((P && P.done) || {}));
+  try { (typeof STORY !== 'undefined' ? Object.keys(STORY) : []).forEach((ep) => { const s2 = g('paul-story-' + ep, null); if (s2 && s2.done) eps.add(ep); }); } catch (e) {}
+  const heard = (M && M.heard) || {}, cards = Object.keys(heard).reduce((a, ep) => a + Object.keys(heard[ep] || {}).length, 0);
+  const ST = g('paul-stars', {}), stars = Object.keys(ST || {}).reduce((a, ep) => a + Object.values(ST[ep] || {}).reduce((b, x) => b + (+x || 0), 0), 0);
+  return { ch: eps.size, gold: Object.keys((M && M.gold) || {}).length, cards, stars }; }
+/* 장을 끝낼 때: 이름을 한 번이라도 올린 휴대폰이면 진행 점수를 순위에 저절로 올린다(통계와 같은 조건: 실제 사이트에서만) */
+window.__progSummary = () => progSummary();
+function progPush() { try { if (!/(^|\.)mndchapel\.kr$/.test(location.hostname) || /\/preview\//.test(location.pathname) || navigator.webdriver) return; const nm = localStorage.getItem('paul-rank-name'), id = localStorage.getItem('paul-rank-id'); if (!nm || !id) return;
+  fetch('https://script.google.com/macros/s/AKfycbx-gFHU_phfT2KEgMIQEc4lPIZOSdz-cL_owQ6GxwQPAzwPcaYzNXo9fV_eUXAQ2n99/exec', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'rank', progOnly: 1, id, name: nm, chapel: appChapel() || localStorage.getItem('paul-rank-chapel') || '', prog: progSummary() }) }).catch(() => {}); } catch (e) {} }
 function appChapel() { try { const id = localStorage.getItem('chapel') || ''; const d = JSON.parse(localStorage.getItem('church-data-v2-' + (id || 'default')) || 'null'); if (!d || !Array.isArray(d.chapels)) return ''; const c = d.chapels.find((x) => x.id === (d.chapel || id)); return c && c.name ? String(c.name).slice(0, 14) : ''; } catch (e) { return ''; } }
 function mkRank(G, getMiss, getCtrl) {
   /* 기록 겨루기: 게임마다 이번 달 순위(매달 1일 새로 시작). 시간 게임(계단·짐 던지기)은 빠를수록, 점수 게임(달리기·다리·보드판)은 점수가 높을수록 위.
@@ -554,7 +565,7 @@ function mkRank(G, getMiss, getCtrl) {
       if (r.mine > 10) list.appendChild(el('div', 'rk-row me', `내 순위 ${r.mine}등`)); };
     load();
     go.onclick = () => { const n0 = inp.value.trim().slice(0, 8), b0 = inB.value.trim().slice(0, 8); if (!n0) { inp.focus(); inp.placeholder = '이름을 적어 주세요'; return; } const nm = b0 ? `${n0} ${b0}` : n0, ch = AC || inC.value.trim().slice(0, 14); rkSet('paul-rank-nm', n0); rkSet('paul-rank-bap', b0); rkSet('paul-rank-name', nm); if (!AC) rkSet('paul-rank-chapel', ch); go.disabled = true; go.textContent = '올리는 중…'; list.textContent = '올리는 중…';
-      rkPost({ name: nm, chapel: ch, sec: Math.round(sec * 10) / 10, falls: falls == null ? getMiss() : falls, pts: pts || 0 }).then((r) => { draw(r, '기록을 올리지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); if (r && r.ok) { go.textContent = r.mine ? `${r.mine}등으로 올렸어요` : '올렸어요'; if (r.overall && r.overall.mine) { ovl.style.display = ''; ovl.textContent = `🏆 이달의 전체 순위 ${r.overall.mine}등 · ${r.overall.s}점 (${r.overall.total}명 중)`; } if (r.newTop) { tone(784, .12); tone(1047, .2, 'triangle', .05, .12); } } else { go.disabled = false; go.textContent = '다시 올리기'; } }); };
+      rkPost({ prog: progSummary(), name: nm, chapel: ch, sec: Math.round(sec * 10) / 10, falls: falls == null ? getMiss() : falls, pts: pts || 0 }).then((r) => { draw(r, '기록을 올리지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); if (r && r.ok) { go.textContent = r.mine ? `${r.mine}등으로 올렸어요` : '올렸어요'; if (r.overall && r.overall.mine) { ovl.style.display = ''; ovl.textContent = `🏆 이달의 전체 순위 ${r.overall.mine}등 · ${r.overall.s}점 (${r.overall.total}명 중)`; } if (r.newTop) { tone(784, .12); tone(1047, .2, 'triangle', .05, .12); } } else { go.disabled = false; go.textContent = '다시 올리기'; } }); };
     return wrap; };
   const rankLater = (sec, falls, pts) => setTimeout(() => { const c = getCtrl(); if (c && c.isConnected) c.appendChild(rankBox(sec, falls, pts)); }, 1700);
   return { box: rankBox, later: rankLater, get top() { return topR; } };
@@ -1133,10 +1144,23 @@ function play(p) {
           { who: '천막 장인', map: ['G..H...', '. . . .', '...R..P', '.H. . .'], guards: [{ type: 'patrol', path: ['0,3', '1,3', '2,3'], range: 1, off: 4 }, { type: 'stand', at: '0,2', dir: 'D', range: 2 }, { type: 'turn', at: '4,1', dirs: ['U', 'R', 'D', 'L'], range: 2 }] },
           { who: '어린 목동', map: ['R..H..G', '. .  . ', '.....H.', '. . . .', 'P...H..'], guards: [{ type: 'patrol', path: ['3,4', '4,4', '5,4'], range: 1, off: 0 }, { type: 'turn', at: '6,4', dirs: ['U', 'R', 'D', 'L'], range: 2 }, { type: 'turn', at: '2,1', dirs: ['U', 'R', 'D', 'L'], range: 1 }] },
         ];
+        /* 판 바꾸기: 할 때마다 다섯 판을 조금씩 다르게 — 좌우·상하 뒤집기, 두루마리 자리, 경비병 출발 박자를 섞는다.
+           바꾼 판은 길찾기(solve)로 '데려올 수 있는지·두루마리까지 가능한지'와 걸음 수가 원래와 비슷한지 확인하고, 아니면 다시 뽑는다(안 되면 원래 판). */
+        const flipL = (L, hx, vy) => { const rows = L.map.length, cols = Math.max(...L.map.map((r) => r.length)); const fk = (k) => { let [x, y] = k.split(',').map(Number); if (hx) x = cols - 1 - x; if (vy) y = rows - 1 - y; return x + ',' + y; }; const fd = (d) => (hx && d === 'L' ? 'R' : hx && d === 'R' ? 'L' : vy && d === 'U' ? 'D' : vy && d === 'D' ? 'U' : d);
+          let map = L.map.map((r) => r.padEnd(cols, ' ')); if (hx) map = map.map((r) => [...r].reverse().join('')); if (vy) map = map.slice().reverse();
+          return { who: L.who, map, cut: (L.cut || []).map((c) => c.split('|').map(fk).join('|')), guards: L.guards.map((g) => Object.assign({}, g, g.at ? { at: fk(g.at) } : {}, g.dir ? { dir: fd(g.dir) } : {}, g.dirs ? { dirs: g.dirs.map(fd) } : {}, g.path ? { path: g.path.map(fk) } : {})) }; };
+        const plen = (L, sc) => { const B0 = parseLevel(L); const p0 = solve(B0, { p: B0.S, f: null, picked: false, t: 0, scroll: false }, sc); return p0 ? p0.length : -1; };
+        const varyL = (L0, seed) => { const base = plen(L0, false), baseS = plen(L0, true);
+          for (let tries = 0; tries < 24; tries++) { let L = flipL(L0, Math.random() < .5, Math.random() < .5);
+            /* 두루마리 자리: 빈 길(.) 가운데 하나로 */ if (Math.random() < .7) { const sp = []; L.map.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === '.') sp.push([x, y]); })); const pick = sp[Math.floor(Math.random() * sp.length)]; if (pick) L.map = L.map.map((r, y) => [...r].map((ch, x) => (ch === 'R' ? '.' : x === pick[0] && y === pick[1] ? 'R' : ch)).join('')); }
+            /* 경비병 출발 박자 */ L.guards = L.guards.map((g) => (g.type === 'stand' ? g : Object.assign({}, g, { off: (g.off || 0) + Math.floor(Math.random() * 4) })));
+            const a = plen(L, false), b = plen(L, true); if (a > 0 && b > 0 && a >= base - 1 && a <= base + 3 && b <= Math.max(baseS + 4, a + 6)) return L; }
+          return L0; };
+        let PLAY = LEVELS.map((L) => varyL(L)); window.__sneakPlay = () => PLAY;
         const WHO_AI = { '회당 서기': ['t_beard', '#5a6a8a'], '퇴역 백인대장': ['t_old', '#7a5a3a'], '포도밭 처녀': ['t_girl', '#8a4a6a'], '천막 장인': ['t_cloth', '#6a6a3a'], '어린 목동': ['t_boy', '#4a7a5a'] };
         let turnSum = 0, banT = 0, lv = 0, B = null, st = null, par = 0, hints = 0, caughtLv = 0, anim = 0, from = null, phase = 'play', phaseT = 0; const stars = [];
         let OX = 28, OY = 26, CS = 26, RS = 21; const SX = (k) => { const [x, y] = k.split(',').map(Number); return OX + x * CS + y * 5; }, SY = (k) => { const y = +k.split(',')[1]; return OY + y * RS; };
-        const startLv = () => { B = parseLevel(LEVELS[lv]); { const m = LEVELS[lv].map, cols = Math.max(...m.map((r) => r.length)), rows = m.length; CS = cols >= 7 ? 23 : 26; RS = rows >= 5 ? 18 : 21; OX = Math.round((W - ((cols - 1) * CS + (rows - 1) * 5)) / 2); OY = Math.round((H - (rows - 1) * RS) / 2) + 6; } st = { p: B.S, f: null, picked: false, t: 0, scroll: false }; from = null; anim = 1; phase = 'play'; banT = 1.8; caughtLv = 0; hints = 0; par = (solve(B, st, false) || []).length + 2; hudUp(); };
+        const startLv = () => { B = parseLevel(PLAY[lv]); { const m = PLAY[lv].map, cols = Math.max(...m.map((r) => r.length)), rows = m.length; CS = cols >= 7 ? 23 : 26; RS = rows >= 5 ? 18 : 21; OX = Math.round((W - ((cols - 1) * CS + (rows - 1) * 5)) / 2); OY = Math.round((H - (rows - 1) * RS) / 2) + 6; } st = { p: B.S, f: null, picked: false, t: 0, scroll: false }; from = null; anim = 1; phase = 'play'; banT = 1.8; caughtLv = 0; hints = 0; par = (solve(B, st, false) || []).length + 2; hudUp(); };
         const hudUp = () => { hud.innerHTML = `<span>${lv + 1}/${LEVELS.length}판 · ${LEVELS[lv].who}</span><span>차례 <b>${st ? st.t : 0}</b>/${par} · 들킴 <b>${miss}</b></span>`; };
         const move = (to) => { if (over || phase !== 'play' || anim < 1) return; const r = step(B, st, to); if (!r) { tone(220, .06, 'square', .03); return; }
           from = { p: st.p, f: st.f, t: st.t, picked: st.picked, sc: st.scroll }; st = r.st; anim = 0; tone(to === from.p ? 300 : 440 + (st.t % 4) * 30, .06, 'triangle', .04); buzz(6);
@@ -1969,7 +1993,9 @@ function mgWordCard(cite) { /* 놀이 뒤에도 말씀 한 장: 이 장의 말�
 }
 function ending() {
   speaking = null; who.textContent = ''; txt.textContent = ''; chs.innerHTML = ''; $('por').style.display = 'none';
-  const M2 = get(MK, {}); M2.path = M2.path || {}; M2.path[ID] = C.badge; put(MK, M2);
+  const M2 = get(MK, {}); M2.path = M2.path || {}; M2.path[ID] = C.badge;
+  { const ch0 = S.ch || {}; const allD = GOALS.days.every((d) => (+ch0[d.key || 'hearts'] || 0) >= d.need), tOk = !GOALS.tn || GOALS.talks.filter((k) => ch0[k]).length >= GOALS.tn; if ((GOALS.days.length || GOALS.talks.length) && allD && tOk) { M2.gold = M2.gold || {}; M2.gold[ID] = 1; } }
+  put(MK, M2); setTimeout(progPush, 800);
   if (EMBED) parent.postMessage({ paul: 'clear', ep: ID }, '*');
   overlay((box, close) => {
     box.classList.add('endbox');

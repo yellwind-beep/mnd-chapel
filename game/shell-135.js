@@ -235,9 +235,9 @@ function miniAlbum() {
     /* 이달의 전체 순위(모든 놀이 합산) — 매달 1~3등 선물 */
     { const O = r.overall; const ov = el('div', 'fov'); ov.appendChild(el('b', 'fovh', '🎁 이달의 전체 순위 · 1~3등 선물'));
       if (!O || !O.top || !O.top.length) ov.appendChild(el('div', 'fe', '아직 기록이 없어요. 놀이를 하고 순위에 올리면 모든 놀이 점수를 합쳐 순위를 매겨요.'));
-      else { O.top.slice(0, 5).forEach((t, i) => { const row = el('div', 'fr' + (t.me ? ' me' : '')); row.appendChild(el('span', 'fg', ['🥇', '🥈', '🥉'][i] || `${i + 1}등`)); const w = el('span', 'fw'); w.appendChild(el('b', '', t.n)); if (t.c) w.appendChild(el('small', '', t.c)); row.appendChild(w); row.appendChild(el('span', 'fs', `${t.s}점`)); ov.appendChild(row); });
+      else { O.top.slice(0, 5).forEach((t, i) => { const row = el('div', 'fr' + (t.me ? ' me' : '')); row.appendChild(el('span', 'fg', ['🥇', '🥈', '🥉'][i] || `${i + 1}등`)); const w = el('span', 'fw'); w.appendChild(el('b', '', t.n)); if (t.c) w.appendChild(el('small', '', t.c)); row.appendChild(w); const sc = el('span', 'fs', `${t.s}점`); if (t.gs != null) sc.title = `놀이 ${t.gs} · 이야기 ${t.ps || 0}`; row.appendChild(sc); if (t.gs != null) w.appendChild(el('small', '', `놀이 ${t.gs} · 이야기 ${t.ps || 0}`)); ov.appendChild(row); });
         if (O.mine > 5) ov.appendChild(el('div', 'fr me', `내 순위 ${O.mine}등 · ${O.mineS}점`)); }
-      ov.appendChild(el('small', 'fn', '놀이마다 1등 기록을 100점으로 놓고 내 기록을 비율로 더해요 (달리기는 단계 중 가장 좋은 것, 말씀 잇기는 판마다 절반).')); fl.appendChild(ov); }
+      ov.appendChild(el('small', 'fn', '놀이 점수: 놀이마다 1등 기록을 100점으로 놓고 내 기록을 비율로 더해요(달리기는 단계 중 가장 좋은 것, 말씀 잇기는 판마다 절반). 이야기 점수: 끝낸 장 20점 · 금 배지 6점 · 말씀 카드 3점 · 놀이 별 1.5점. 놀이 기록을 한 번 올리면 장을 끝낼 때마다 이야기 점수가 저절로 올라가요.')); fl.appendChild(ov); }
     const anyTop = FG.some(([g]) => r.fame && r.fame[g]) || FW.length;
     if (!anyTop) fl.appendChild(el('div', 'fe', '아직 이번 달 1등이 없어요. 아래 놀이로 첫 주인공이 되어 보세요!'));
     else FG.concat(FW).forEach(([g, nm]) => { const t = r.fame && r.fame[g], row = el('div', 'fr'); row.appendChild(el('span', 'fg', nm));
