@@ -519,6 +519,10 @@ function verseCard(k) {
 
 /* ---------- 작은 놀이 ---------- */
 /* 기록 겨루기 공통(미니게임 7종 + 말씀 잇기 6판): 게임마다 이번 달 순위, 매달 1일 새로. 서버는 성당 홈페이지 구글 스크립트(type:'rank'). */
+/* 앱(mndchapel.kr)에서 고른 성당 이름: 같은 주소라 앱이 기기에 남긴 값을 읽는다. 없으면 '' */
+/* 리듬 놀이 줄 섞기: 세 줄(왼·가운데·오른)의 배치 6가지 중 하나를 고른다. 지난번과 같은 배치는 피한다. */
+function laneShuffle() { const P = [[0, 1, 2], [2, 1, 0], [1, 0, 2], [0, 2, 1], [1, 2, 0], [2, 0, 1]]; let last = -1; try { last = +(localStorage.getItem('paul-rhy-perm') ?? -1); } catch (e) {} let i = Math.floor(Math.random() * P.length); if (i === last) i = (i + 1 + Math.floor(Math.random() * (P.length - 1))) % P.length; try { localStorage.setItem('paul-rhy-perm', String(i)); } catch (e) {} return P[i]; }
+function appChapel() { try { const id = localStorage.getItem('chapel') || ''; const d = JSON.parse(localStorage.getItem('church-data-v2-' + (id || 'default')) || 'null'); if (!d || !Array.isArray(d.chapels)) return ''; const c = d.chapels.find((x) => x.id === (d.chapel || id)); return c && c.name ? String(c.name).slice(0, 14) : ''; } catch (e) { return ''; } }
 function mkRank(G, getMiss, getCtrl) {
   /* 기록 겨루기: 게임마다 이번 달 순위(매달 1일 새로 시작). 시간 게임(계단·짐 던지기)은 빠를수록, 점수 게임(달리기·다리·보드판)은 점수가 높을수록 위.
      올릴 때 '성당 · 별명'을 적는다. 서버는 성당 홈페이지 구글 스크립트(type:'rank'). */
@@ -532,10 +536,15 @@ function mkRank(G, getMiss, getCtrl) {
   const rankBox = (sec, falls, pts) => { const wrap = el('div', 'rank'), mk = 'paul-rank-best:' + G + ':' + new Date().toISOString().slice(0, 7), myBest = parseFloat(rkGet(mk)) || 0;
     const isBest = RKP ? pts > myBest : (!myBest || sec < myBest); if (isBest) rkSet(mk, String(RKP ? pts : sec));
     wrap.appendChild(el('div', 'rk-me', RKP ? `🏅 이번 점수 ${pts}점${isBest ? ' · 내 최고 기록!' : ` · 내 최고 ${myBest}점`}` : `⏱ 이번 기록 ${sec.toFixed(1)}초${isBest ? ' · 내 최고 기록!' : ` · 내 최고 ${myBest.toFixed(1)}초`}`));
-    const form = el('div', 'rk-form'); const inC = el('input'); inC.type = 'text'; inC.maxLength = 14; inC.placeholder = '성당 (예: 국방부 성당)'; inC.setAttribute('aria-label', '성당 이름'); inC.autocomplete = 'off'; inC.value = rkGet('paul-rank-chapel');
-    const inp = el('input'); inp.type = 'text'; inp.maxLength = 12; inp.placeholder = '별명·세례명 (예: 다윗)'; inp.setAttribute('aria-label', '별명 또는 세례명'); inp.autocomplete = 'off'; inp.value = rkGet('paul-rank-name') || (myName() !== '동행자' ? myName() : ''); const go = el('button', 'btn', '순위에 올리기'); form.append(inC, inp, go); wrap.appendChild(form);
+    /* 성당은 앱에서 고른 성당으로 저절로(고른 적이 없으면 직접 적기). 적는 것은 이름과 세례명(선택)뿐. */
+    const AC = appChapel(); const form = el('div', 'rk-form'); const inC = el('input'); inC.type = 'text'; inC.maxLength = 14; inC.placeholder = '성당 (예: 국방부 성당)'; inC.setAttribute('aria-label', '성당 이름'); inC.autocomplete = 'off'; inC.value = rkGet('paul-rank-chapel');
+    const chTag = el('div', 'rk-ch', AC ? `⛪ ${AC}` : '');
+    const inp = el('input'); inp.type = 'text'; inp.maxLength = 8; inp.placeholder = '이름 (예: 정천진)'; inp.setAttribute('aria-label', '이름'); inp.autocomplete = 'off'; inp.value = rkGet('paul-rank-nm');
+    const inB = el('input'); inB.type = 'text'; inB.maxLength = 8; inB.placeholder = '세례명 (선택)'; inB.setAttribute('aria-label', '세례명, 적지 않아도 돼요'); inB.autocomplete = 'off'; inB.value = rkGet('paul-rank-bap');
+    const go = el('button', 'btn', '순위에 올리기'); if (AC) form.append(chTag, inp, inB, go); else form.append(inC, inp, inB, go); wrap.appendChild(form);
+    const ovl = el('div', 'rk-ov'); ovl.style.display = 'none'; wrap.appendChild(ovl);
     const list = el('div', 'rk-list', '이번 달 순위를 불러오는 중…'); wrap.appendChild(list);
-    wrap.appendChild(el('p', 'rk-note', '순위는 누구나 볼 수 있어요. 실명 대신 별명이나 세례명을 써 주세요. 순위는 매달 1일에 새로 시작하고, 한 사람(한 휴대폰)은 가장 좋은 기록 하나만 올라가요.'));
+    wrap.appendChild(el('p', 'rk-note', '순위는 게임을 하는 사람 누구나 볼 수 있어요. 매달 전체 순위 1~3등에게 선물을 드려서, 성당에서 알아볼 수 있는 이름을 적어 주세요. 순위는 매달 1일에 새로 시작하고, 한 사람(한 휴대폰)은 가장 좋은 기록 하나만 올라가요.'));
     const load = () => { list.textContent = '이번 달 순위를 불러오는 중…'; rkPost({ view: 1 }).then((r) => draw(r)); };
     const draw = (r, msg) => { list.innerHTML = ''; if (!r || !r.ok) { list.appendChild(el('div', 'rk-msg', msg || '지금은 순위를 불러올 수 없어요. 인터넷 연결을 확인해 주세요. 내 기록은 이 휴대폰에 남아 있어요.')); if (!msg) { const rb = el('button', 'btn ghost', '순위 다시 불러오기'); rb.onclick = load; list.appendChild(rb); } return; }
       if (r.newTop) { const nt = el('div', 'rk-new', '🥇 새 1등! 이번 달 명예의 전당에 이름이 올라갔어요'); list.appendChild(nt); }
@@ -544,8 +553,8 @@ function mkRank(G, getMiss, getCtrl) {
       r.top.forEach((t, i) => { const row = el('div', 'rk-row' + (t.me ? ' me' : '')); const nm = el('span', 'rk-nm'); nm.appendChild(el('b', '', t.n)); if (t.c) nm.appendChild(el('small', '', t.c)); row.append(el('span', 'rk-n', ['🥇', '🥈', '🥉'][i] || `${i + 1}`), nm, el('span', 'rk-s', rkFmt(t)), el('span', 'rk-f', RKP ? `${Number(t.s).toFixed(0)}초` : (t.f ? `떨어짐 ${t.f}` : '한 번에!'))); list.appendChild(row); });
       if (r.mine > 10) list.appendChild(el('div', 'rk-row me', `내 순위 ${r.mine}등`)); };
     load();
-    go.onclick = () => { const nm = inp.value.trim().slice(0, 12) || '동행자', ch = inC.value.trim().slice(0, 14); rkSet('paul-rank-name', nm); rkSet('paul-rank-chapel', ch); go.disabled = true; go.textContent = '올리는 중…'; list.textContent = '올리는 중…';
-      rkPost({ name: nm, chapel: ch, sec: Math.round(sec * 10) / 10, falls: falls == null ? getMiss() : falls, pts: pts || 0 }).then((r) => { draw(r, '기록을 올리지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); if (r && r.ok) { go.textContent = r.mine ? `${r.mine}등으로 올렸어요` : '올렸어요'; if (r.newTop) { tone(784, .12); tone(1047, .2, 'triangle', .05, .12); } } else { go.disabled = false; go.textContent = '다시 올리기'; } }); };
+    go.onclick = () => { const n0 = inp.value.trim().slice(0, 8), b0 = inB.value.trim().slice(0, 8); if (!n0) { inp.focus(); inp.placeholder = '이름을 적어 주세요'; return; } const nm = b0 ? `${n0} ${b0}` : n0, ch = AC || inC.value.trim().slice(0, 14); rkSet('paul-rank-nm', n0); rkSet('paul-rank-bap', b0); rkSet('paul-rank-name', nm); if (!AC) rkSet('paul-rank-chapel', ch); go.disabled = true; go.textContent = '올리는 중…'; list.textContent = '올리는 중…';
+      rkPost({ name: nm, chapel: ch, sec: Math.round(sec * 10) / 10, falls: falls == null ? getMiss() : falls, pts: pts || 0 }).then((r) => { draw(r, '기록을 올리지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); if (r && r.ok) { go.textContent = r.mine ? `${r.mine}등으로 올렸어요` : '올렸어요'; if (r.overall && r.overall.mine) { ovl.style.display = ''; ovl.textContent = `🏆 이달의 전체 순위 ${r.overall.mine}등 · ${r.overall.s}점 (${r.overall.total}명 중)`; } if (r.newTop) { tone(784, .12); tone(1047, .2, 'triangle', .05, .12); } } else { go.disabled = false; go.textContent = '다시 올리기'; } }); };
     return wrap; };
   const rankLater = (sec, falls, pts) => setTimeout(() => { const c = getCtrl(); if (c && c.isConnected) c.appendChild(rankBox(sec, falls, pts)); }, 1700);
   return { box: rankBox, later: rankLater, get top() { return topR; } };
@@ -789,7 +798,7 @@ function play(p) {
         } catch (e) { st.textContent = '소리를 켤 수 없어요. 간단한 방식으로 할게요.'; p.song = null; setTimeout(() => close('again'), 900); return; }
         if (window.PaulMusic) PaulMusic.mute(true); if (window.PaulSFX) PaulSFX.only([]);
         setFull(true); SP = BASE[k] * SPF[opt.speed] * (H / 228);
-        notes = map[k].map(([t, l, d]) => ({ t, l, d: d > 0 ? d : 0, f: d < 0, st: 0 })); N = notes.length; HT = notes.filter((n) => n.d).length; combo = best = pf = gd = ms = hok = early = late = score = 0; light = 0; fever = false; ended = false; playing = true; st.textContent = ''; showCombo(); rj.className = 'rj';
+        const PERM = laneShuffle(); /* 할 때마다 줄 배치를 바꾼다(박자는 노래 그대로, 6가지 중 하나 · 지난번과 다르게) */ notes = map[k].map(([t, l, d]) => ({ t, l: PERM[l] != null ? PERM[l] : l, d: d > 0 ? d : 0, f: d < 0, st: 0 })); N = notes.length; HT = notes.filter((n) => n.d).length; combo = best = pf = gd = ms = hok = early = late = score = 0; light = 0; fever = false; ended = false; playing = true; st.textContent = ''; showCombo(); rj.className = 'rj';
         hud.innerHTML = '';
         last = performance.now(); done = false;
         loop((dt) => {
@@ -825,7 +834,7 @@ function play(p) {
     }
     else if (p.play === 'rhythm') {
       const pat = [0, 1, 2, 1, 0, 2, 1, 1, 0, 2, 0, 1, 2, 2, 1, 0, 1, 2], N = Math.min(pat.length, (p.n || 10) + 6), SPD = 46, HIT = 92;
-      const notes = pat.slice(0, N).map((l, i) => ({ l, t: 1.6 + i * .62 - (i > 9 ? (i - 9) * .05 : 0), st: 0 }));
+      const PERM = laneShuffle(); const notes = pat.slice(0, N).map((l, i) => ({ l: PERM[l], t: 1.6 + i * .62 - (i > 9 ? (i - 9) * .05 : 0), st: 0 }));
       let combo = 0, best = 0, perfect = 0, good2 = 0, miss = 0, light = 0, ct = 0, hold = 0;
       /* 잠깐 나갔다 오기: 자기 시계(ct)로 움직여 화면이 꺼진 동안 멈추고, 돌아오면 1.5초 '다시 시작' 뒤 이어서 */
       document.addEventListener('visibilitychange', function vs() { if (done) { document.removeEventListener('visibilitychange', vs); return; } if (!document.hidden) hold = Math.max(hold, 1.5); });
@@ -872,7 +881,7 @@ function play(p) {
       /* 가로 큰 화면(달리기·다리 놓기·보드판): 처음 누르면 화면 전체로, 휴대폰을 세워 들고 있으면 그림을 90° 돌려 그린다(옆으로 돌려 잡기).
          양옆 빈 곳에는 버튼을 그림으로 그린다. 게임마다 전용 음악(run / dusk / sneak). */
       const LS = ['dash', 'carry', 'sneak', 'leak'].includes(G), MUS = { dash: 'run', carry: 'dusk', sneak: 'sneak', leak: 'tempest' }[G] || '';
-      let FS = false, FW = W, FOX = 0, RDY = LS, cdT = 0; const fsB = [], fsHeld = {};
+      let FS = false, FW = W, FOX = 0, RDY = LS, cdT = 0, lvPick = null; const fsB = [], fsHeld = {};
       const fsSize = () => { if (!FS) { box.classList.remove('rot'); FW = W; FOX = 0; MS = 2; } else { const vw = innerWidth, vh = innerHeight, L = Math.max(vw, vh), S = Math.min(vw, vh); box.classList.toggle('rot', vh > vw); FW = Math.round(Math.max(W, Math.min(W + 110, H * L / S))); FOX = Math.floor((FW - W) / 2);
           MS = Math.max(2, Math.min(6, Math.round(S * (window.devicePixelRatio || 1) / H))); }
         cv.width = FW * MS; cv.height = H * MS; q.imageSmoothingEnabled = false; window.__popX = FS ? ((x) => (FOX + x / 100 * W) / FW * 100) : null; };
@@ -884,7 +893,7 @@ function play(p) {
       if (LS) addEventListener('resize', function rs() { if (done) { removeEventListener('resize', rs); return; } if (landView()) { FS = true; $('ovl').classList.add('lsfs'); box.classList.add('lsfs'); } if (FS) fsSize(); });
       const lp = (e) => { const r = cv.getBoundingClientRect(), rot = FS && box.classList.contains('rot'); const u = rot ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width, v = rot ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height; return { x: u * FW - FOX, y: v * H, sx: u * FW }; };
       if (landView()) { FS = true; setTimeout(() => { $('ovl').classList.add('lsfs'); box.classList.add('lsfs'); fsSize(); }, 0); }
-      const goStart = () => { if (!RDY) return; RDY = false; fsOn(true); cdT = 2.4; window.__mgMusic = MUS; };
+      const goStart = () => { if (!RDY) return; if (lvPick && !lvPick.done) { lvPick.pick(lvPick.cur()); lvPick.done = 1; } RDY = false; fsOn(true); cdT = 2.4; window.__mgMusic = MUS; };
       /* 놀이 도중 화면이 꺼지거나 다른 앱으로 갔다 오면: 돌아온 즉시 부딪히지 않게 '준비하세요 3·2·1' 을 다시 센다 */
       document.addEventListener('visibilitychange', function vh() { if (done) { document.removeEventListener('visibilitychange', vh); return; } if (!document.hidden && LS && !RDY && !over) cdT = Math.max(cdT, 2.4); });
       window.__mgFrz = () => RDY || cdT > 0;
@@ -894,7 +903,7 @@ function play(p) {
         else if (n === 2) { fsB[0].r = [L, H * .46, bw, H * .48]; fsB[1].r = [Rx, H * .46, bw, H * .48]; }
         else if (n >= 3) { fsB[0].r = [L, H * .46, bw, H * .48]; fsB[1].r = [Rx, H * .46, bw, H * .22]; fsB[2].r = [Rx, H * .72, bw, H * .22]; } };
       const fsHit = (x, y) => fsB.find((b) => b.r && x >= b.r[0] - 2 && x <= b.r[0] + b.r[2] + 2 && y >= b.r[1] - 2 && y <= b.r[1] + b.r[3] + 2);
-      if (LS) { cv.addEventListener('pointerdown', (e) => { if (RDY) { e.stopImmediatePropagation(); e.preventDefault(); goStart(); return; } if (!FS) return; const pt = lp(e), b = fsHit(pt.sx, pt.y); if (b) { e.stopImmediatePropagation(); e.preventDefault(); fsHeld[e.pointerId] = b; b.on = 1; if (cdT <= 0) b.down(); } });
+      if (LS) { cv.addEventListener('pointerdown', (e) => { if (RDY) { e.stopImmediatePropagation(); e.preventDefault(); if (lvPick && lvPick.boxes.length) { const pt = lp(e), i = lvPick.boxes.findIndex((b) => pt.sx >= b[0] - 3 && pt.sx <= b[0] + b[2] + 3 && pt.y >= b[1] - 3 && pt.y <= b[1] + b[3] + 3); if (i < 0) return; lvPick.pick(i); lvPick.done = 1; } goStart(); return; } if (!FS) return; const pt = lp(e), b = fsHit(pt.sx, pt.y); if (b) { e.stopImmediatePropagation(); e.preventDefault(); fsHeld[e.pointerId] = b; b.on = 1; if (cdT <= 0) b.down(); } });
         for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, (e) => { const b = fsHeld[e.pointerId]; if (b) { delete fsHeld[e.pointerId]; b.on = 0; if (b.up) b.up(); e.stopImmediatePropagation(); } }); }
       const rrW = (x, y, w, h, r) => { q.beginPath(); q.moveTo(x + r, y); q.arcTo(x + w, y, x + w, y + h, r); q.arcTo(x + w, y + h, x, y + h, r); q.arcTo(x, y + h, x, y, r); q.arcTo(x, y, x + w, y, r); q.closePath(); };
       let hudFS = null, sideFS = null; // 게임마다 { l: 왼쪽 글, r: 오른쪽 글, p: 진행 0~1, b: 숨(있으면) }
@@ -916,16 +925,31 @@ function play(p) {
           const words = String(b.label).split(' · ')[0].split(' '), icon = /^[▲▼◀▶⏸↺💡]/.test(words[0]) ? words.shift() : null; q.fillStyle = b.on ? '#1a1208' : '#fff4e0'; q.textAlign = 'center'; q.textBaseline = 'middle'; const cy = y + h / 2;
           if (icon) { q.font = '700 12px sans-serif'; q.fillText(icon.replace('⏸', '⏳'), x + w / 2, cy - (words.length ? 5 : 0)); } q.font = '700 6.5px sans-serif'; words.forEach((wd, i) => q.fillText(wd, x + w / 2, cy + (icon ? 6 : -(words.length - 1) * 4) + i * 8)); q.textAlign = 'left'; q.textBaseline = 'alphabetic'; } };
       const rdyDraw = (tt) => { const ww = FS ? FW : W; q.fillStyle = 'rgba(0,0,0,.55)'; q.fillRect(0, 0, ww, H); q.textAlign = 'center'; q.fillStyle = '#ffe2a8';
+        if (RDY && lvPick) { /* 달리기 단계 고르기: 세 칸 중 하나를 누르면 시작 */
+          q.font = '700 9px sans-serif'; q.fillText('단계를 골라 누르면 시작해요', ww / 2, 22); q.font = '700 7px sans-serif'; q.fillStyle = '#f4ecdd'; q.fillText(innerWidth > innerHeight ? '단계마다 순위가 따로 있어요' : '휴대폰을 옆으로 돌려 잡고 해요 · 단계마다 순위가 따로', ww / 2, 33);
+          const n = lvPick.list.length, bw = Math.min(56, (Math.min(ww, W + 40) - 16) / n - 6), gap = 6, tot = n * bw + (n - 1) * gap, x0 = ww / 2 - tot / 2, cur = lvPick.cur(), pa = .7 + .3 * Math.sin((tt || 0) * 3); lvPick.boxes = [];
+          lvPick.list.forEach((L, i) => { const x = x0 + i * (bw + gap), y = 42, h = 46; lvPick.boxes.push([x, y, bw, h]); rrW(x, y, bw, h, 6); q.fillStyle = i === cur ? 'rgba(70,52,22,.92)' : 'rgba(16,12,22,.88)'; q.fill(); q.strokeStyle = i === cur ? `rgba(255,214,120,${pa.toFixed(2)})` : 'rgba(226,182,92,.55)'; q.lineWidth = 1; q.stroke();
+            q.fillStyle = ['#9fd48a', '#ffe2a8', '#f4a07a'][i] || '#ffe2a8'; q.font = '700 10px sans-serif'; q.fillText(L.nm, x + bw / 2, y + 17); q.fillStyle = '#e9dcc0'; q.font = '600 5.6px sans-serif'; L.d.split(' · ').forEach((t, j) => q.fillText(t, x + bw / 2, y + 28 + j * 7.5)); });
+          q.textAlign = 'left'; return; }
         if (RDY) { { const t1 = innerWidth > innerHeight ? '화면을 누르면 시작해요' : '화면을 누르면 가로 큰 화면으로 시작해요'; q.font = '700 9px sans-serif'; const w1 = q.measureText(t1).width; q.font = '700 8px sans-serif'; const w2 = q.measureText(innerWidth > innerHeight ? '버튼은 화면 양옆에 있어요' : '휴대폰을 옆으로 돌려 잡고 해요').width; const pw = Math.min(ww - 12, Math.max(w1, w2) + 24), px = ww / 2 - pw / 2, py = H / 2 - 21, pa = .75 + .25 * Math.sin((tt || 0) * 3); rrW(px, py, pw, 33, 6); q.fillStyle = 'rgba(16,12,22,.86)'; q.fill(); q.strokeStyle = `rgba(226,182,92,${pa.toFixed(2)})`; q.lineWidth = 1; q.stroke(); q.fillStyle = '#ffe2a8'; } q.font = '700 9px sans-serif'; q.fillText(innerWidth > innerHeight ? '화면을 누르면 시작해요' : '화면을 누르면 가로 큰 화면으로 시작해요', ww / 2, H / 2 - 8); q.font = '700 8px sans-serif'; q.fillStyle = '#f4ecdd'; q.fillText(innerWidth > innerHeight ? '버튼은 화면 양옆에 있어요' : '휴대폰을 옆으로 돌려 잡고 해요', ww / 2, H / 2 + 6); }
         else { q.font = '700 9px sans-serif'; q.fillText(box.classList.contains('rot') ? '휴대폰을 옆으로 돌려 잡으세요' : '준비하세요', ww / 2, H / 2 - 12); q.font = '900 22px sans-serif'; q.fillStyle = '#fff4e0'; q.fillText(String(Math.ceil(cdT)), ww / 2, H / 2 + 16); }
         q.textAlign = 'left'; };
-      const RK = mkRank(G, () => miss, () => ctrl), rankBox = RK.box, rankLater = RK.later; let playT = 0;
+      let RK = mkRank(G, () => miss, () => ctrl), rankBox = RK.box, rankLater = RK.later; let playT = 0;
       const loopW = (fn) => loop((dt, tt) => { if (FS) { q.setTransform(MS, 0, 0, MS, FOX * MS, 0); q.imageSmoothingEnabled = false; } const frz = RDY || cdT > 0; if (cdT > 0 && !RDY) cdT -= dt;
         if (!frz && !over) playT += dt; fn(frz ? 0 : dt, tt); if (FS) { q.setTransform(MS, 0, 0, MS, 0, 0); fsSide(tt); } if (frz) rdyDraw(tt); });
       if (G === 'dash') {
         /* 리스트라: 쿠키런식 옆으로 달리기 — 누르면 점프(두 번 누르면 이단 점프), 꾹 누르거나 ▼ 로 숙이기.
            항아리·구경꾼은 뛰어넘고, 황소는 이단 점프, 화환 줄은 숙여서 지나간다. 숨(체력)은 줄어들고 물병으로 채운다. 빛 3개마다 성령의 바람(잠깐 질주·무적). */
-        const GY = 100, PX = 54, GOAL = 3800; let sec = 0, dist = 0, vy = 0, py = GY, air = 0, jumps = 0, slide = 0, holdSlide = false, breath = 1, lights = 0, chain = 0, wind = 0, inv = 0, spawn = 1.4, lastK = '', hurt = 0;
+        /* 세 단계: 쉬움·보통·어려움 — 시작 화면에서 고른다. 단계마다 순위가 따로(dashe·dash·dashh). 보통은 처음 만든 그대로. */
+        const DLV = [
+          { k: 'dashe', nm: '쉬움', d: '천천히 · 장애물 적게', goal: 3200, sp0: 1.8, spMin: 1.0, v0: 76, vAdd: 24, hb: .08, inv: 1.5, drain: .009, hx: 1, pools: [['jar', 'jar', 'garland'], ['jar', 'cart', 'garland', 'man'], ['jar', 'cart', 'man', 'garland', 'ox']] },
+          { k: 'dash', nm: '보통', d: '처음 만든 그대로', goal: 4600, sp0: 1.45, spMin: .75, v0: 84, vAdd: 34, hb: .14, inv: 1.1, drain: .013, hx: 3, pools: [['jar', 'jar', 'cart', 'garland'], ['jar', 'cart', 'man', 'garland', 'ox'], ['cart', 'man', 'ox', 'garland', 'jar', 'ox']] },
+          { k: 'dashh', nm: '어려움', d: '빠르게 · 황소 자주', goal: 5400, sp0: 1.25, spMin: .62, v0: 96, vAdd: 44, hb: .18, inv: .9, drain: .016, hx: 3, pools: [['jar', 'cart', 'man', 'garland'], ['cart', 'man', 'ox', 'garland', 'ox'], ['man', 'ox', 'garland', 'ox', 'cart', 'man']] }];
+        let LV = DLV[1]; try { const sv = localStorage.getItem('paul-dash-lv'); if (sv != null && DLV[+sv]) LV = DLV[+sv]; } catch (e) {}
+        const pickLv = (i) => { LV = DLV[i]; GOAL = LV.goal; try { localStorage.setItem('paul-dash-lv', String(i)); } catch (e) {} RK = mkRank(LV.k, () => miss, () => ctrl); rankBox = RK.box; rankLater = RK.later; };
+        window.__dashLv = (i) => pickLv(i);
+        lvPick = { list: DLV, cur: () => DLV.indexOf(LV), pick: pickLv, boxes: [] };
+        const GY = 100, PX = 54; let GOAL = LV.goal; let sec = 0, dist = 0, vy = 0, py = GY, air = 0, jumps = 0, slide = 0, holdSlide = false, breath = 1, lights = 0, chain = 0, wind = 0, inv = 0, spawn = 1.4, lastK = '', hurt = 0;
         const obs = [], items = [], dust = [];
         meF.x = meF.tx = PX; meF.y = GY; const pa = Object.assign({ x: 22, y: GY, tx: 23, dir: 1 }, PAUL), ba = Object.assign({ x: 34, y: GY, tx: 35, dir: 1 }, BARN);
         const KINDS = { jar: { w: 9, h: 11, how: 'jump' }, cart: { w: 20, h: 13, how: 'jump' }, man: { w: 10, h: 22, how: 'jump2' }, ox: { w: 24, h: 20, how: 'jump2' }, garland: { w: 26, h: 0, how: 'slide' } };
@@ -937,17 +961,17 @@ function play(p) {
         hud.innerHTML = '<span>누르면 점프 · ▼ 숙이기</span><span>빛 <b>0</b> · 부딪힘 <b>0</b></span>';
         const hudUp = () => { hud.innerHTML = `<span>${wind > 0 ? '<b style="color:#bfe6ff">성령의 바람!</b>' : '누르면 점프 · ▼ 숙이기'}</span><span>빛 <b>${lights}</b> · 부딪힘 <b>${miss}</b></span>`; };
         window.__runner = () => ({ py, air, slide, obs: obs.filter((o) => !o.hit && o.x > PX - 12).map((o) => ({ dx: o.x - PX, how: KINDS[o.k].how })), over });
-        const spawnSet = () => { const pool = dist < GOAL * .3 ? ['jar', 'jar', 'jar', 'garland'] : dist < GOAL * .62 ? ['jar', 'cart', 'man', 'garland', 'ox'] : ['cart', 'man', 'ox', 'garland', 'jar', 'ox'];
+        const spawnSet = () => { const pool = LV.pools[dist < GOAL * .3 ? 0 : dist < GOAL * .62 ? 1 : 2];
           let k = pool[Math.floor(Math.random() * pool.length)]; if (k === lastK && Math.random() < .6) k = pool[(pool.indexOf(k) + 1) % pool.length]; lastK = k; obs.push({ x: W + 20, k, hit: 0, ph: Math.random() * 6 });
           // 빛 줄: 장애물 위 아치 또는 땅 위 일렬
           const arc = KINDS[k].how !== 'slide'; for (let i = 0; i < 5; i++) items.push({ x: W + 20 + (i - 2) * 11, y: arc ? GY - 18 - Math.sin(i / 4 * Math.PI) * (k === 'ox' || k === 'man' ? 40 : 26) : GY - 6, t: 'light' });
-          if (breath < .75 && Math.random() < .85) items.push({ x: W + 70, y: GY - 10, t: 'water' }); if (Math.random() < .12) items.push({ x: W + 95, y: GY - 34, t: 'wind' });
-          spawn = Math.max(.95, 1.75 - T * .02) + Math.random() * .5; }; /* 쉽게: 장애물 간격 넓힘 */
-        const hit = (o) => { if (inv > 0 || wind > 0) { o.hit = 2; burst(o.x, GY - 10, '#bfe6ff', 10); sfx.ok(); return; } o.hit = 1; miss++; hurt = .45; inv = 1.5; breath = Math.max(0, breath - .08); shk = 1; buzz(40); sfx.no(); chain = 0; pop(['아야!', '비켜 주세요!', '잠깐만요!', '조심!'][miss % 4], 'ms', PX / W * 100, 30); hudUp(); };
+          if (breath < (LV.hb < .1 ? .75 : .65) && Math.random() < (LV.hb < .1 ? .85 : .7)) items.push({ x: W + 70, y: GY - 10, t: 'water' }); if (Math.random() < .12) items.push({ x: W + 95, y: GY - 34, t: 'wind' });
+          spawn = Math.max(LV.spMin, LV.sp0 - T * .02) + Math.random() * .5; };
+        const hit = (o) => { if (inv > 0 || wind > 0) { o.hit = 2; burst(o.x, GY - 10, '#bfe6ff', 10); sfx.ok(); return; } o.hit = 1; miss++; hurt = LV.hb < .1 ? .45 : .6; inv = LV.inv; breath = Math.max(0, breath - LV.hb); shk = 1; buzz(40); sfx.no(); chain = 0; pop(['아야!', '비켜 주세요!', '잠깐만요!', '조심!'][miss % 4], 'ms', PX / W * 100, 30); hudUp(); };
         loopW((dt, tt) => {
           T += dt; inv = Math.max(0, inv - dt); hurt = Math.max(0, hurt - dt); const wOn = wind > 0; wind = Math.max(0, wind - dt); if (wOn && wind <= 0) hudUp(); if (!holdSlide) slide = Math.max(0, slide - dt);
-          if (!over) breath = Math.max(0, breath - dt * .010);
-          const tired = breath <= 0, base = 84 + Math.min(34, T * 1.1), sp = over ? 0 : wind > 0 ? base * 1.6 : tired ? base * .55 : base * (hurt > 0 ? .7 : 1); dist += sp * dt;
+          if (!over) breath = Math.max(0, breath - dt * LV.drain);
+          const tired = breath <= 0, base = LV.v0 + Math.min(LV.vAdd, T * 1.1), sp = over ? 0 : wind > 0 ? base * 1.6 : tired ? base * .55 : base * (hurt > 0 ? .7 : 1); dist += sp * dt;
           // 물리
           vy += 620 * dt; py += vy * dt; if (py >= GY) { if (air && vy > 60) for (let i = 0; i < 4; i++) dust.push({ x: PX - 3 + i * 2, y: GY, vx: -30 + Math.random() * 20, vy: -15, l: .3 }); py = GY; vy = 0; air = 0; jumps = 0; }
           if (!over) { spawn -= dt; if (spawn <= 0 && dist < GOAL - 260) spawnSet(); }
@@ -966,16 +990,16 @@ function play(p) {
             else if (o.k === 'man') fig({ x: o.x, y: GY, tx: o.x - 1, dir: -1, c: ['#7a3a2a', '#3a5a7a', '#6a6a2a'][Math.floor(o.ph) % 3], hair: '#3a2a1a', walk: 1 }, tt);
             else if (o.k === 'ox') { const bob = Math.round(Math.sin(tt * 10 + o.ph)); P('#2a1a10', x - 13, GY - 19 + bob, 26, 13); P('#5a3a22', x - 12, GY - 18 + bob, 24, 11); P('#6a4a2a', x - 12, GY - 18 + bob, 24, 3); P('#5a3a22', x - 17, GY - 21 + bob, 7, 8); P('#e8e0cc', x - 18, GY - 24 + bob, 2, 4); P('#e8e0cc', x - 12, GY - 24 + bob, 2, 4); P('#e2b65c', x - 16, GY - 14 + bob, 6, 2); for (const lx of [-9, -4, 5, 10]) P('#3a2a1a', x + lx, GY - 7, 2, 7); P('#f4a8b8', x - 6, GY - 20 + bob, 3, 2); P('#f8e080', x - 2, GY - 21 + bob, 3, 2); }
             else if (o.k === 'garland') { P('#4a3020', x - 14, GY - 40, 2, 40); P('#4a3020', x + 12, GY - 40, 2, 40); for (let i = 0; i < 13; i++) { const gx = x - 12 + i * 2, gy = GY - 30 + Math.round(Math.sin(i / 12 * Math.PI) * 6); P(['#e8584a', '#f8e080', '#f4a8b8', '#7ac86a'][i % 4], gx, gy, 2, 3); } }
-            if (!o.hit && !over) { const ox = Math.abs(o.x - PX) < (K.w / 2 + 1);
+            if (!o.hit && !over) { const ox = Math.abs(o.x - PX) < (K.w / 2 + LV.hx);
               if (ox) { const top = slide > 0 ? GY - 9 : py - 18; if (K.how === 'slide') { if (slide <= 0 && py > GY - 22) hit(o); } else if (py > GY - K.h - 1) hit(o); }
               if (!o.hit && o.x < PX - K.w / 2 - 3 && !o.ok) { o.ok = 1; } } }
           for (let i = obs.length - 1; i >= 0; i--) if (obs[i].x < -30) obs.splice(i, 1);
           // 수집물
-          for (const it of items) { it.x -= sp * dt; if (it.got) continue; const yy = it.y + (it.t === 'light' ? Math.sin(tt * 6 + it.x * .1) : 0);
+          for (const it of items) { it.x -= sp * dt; if (it.got) continue; if (wind > 0 && it.t === 'light' && it.x < PX + 70 && it.x > PX - 6) { const ty = (slide > 0 ? GY - 6 : py - 10); it.x += (PX - it.x) * Math.min(1, dt * 9); it.y += (ty - it.y) * Math.min(1, dt * 9); } /* 성령의 바람: 빛을 끌어당겨 다 먹을 수 있게 */ const yy = it.y + (it.t === 'light' && wind <= 0 ? Math.sin(tt * 6 + it.x * .1) : 0);
             if (it.t === 'light') { P('rgba(255,226,168,.35)', it.x - 3, yy - 3, 7, 7); P('#ffe2a8', it.x - 2, yy - 2, 5, 5); P('#ffffff', it.x - 1, yy - 1, 2, 2); }
             else if (it.t === 'water') { P('#2a1a10', it.x - 4, yy - 7, 8, 10); P('#7ab8d8', it.x - 3, yy - 6, 6, 8); P('#d8f0ff', it.x - 2, yy - 5, 2, 4); P('#8a6a3a', it.x - 2, yy - 9, 4, 2); }
             else { P('rgba(191,230,255,.4)', it.x - 6, yy - 6, 13, 13); P('#bfe6ff', it.x - 4, yy - 1, 9, 2); P('#bfe6ff', it.x - 2, yy - 4, 7, 2); P('#ffffff', it.x, yy + 2, 6, 2); }
-            const ry = slide > 0 ? GY - 6 : py - 10; if (Math.abs(it.x - PX) < 7 && Math.abs(yy - ry) < (slide > 0 ? 8 : 14)) { it.got = 1;
+            const ry = slide > 0 ? GY - 6 : py - 10; if (Math.abs(it.x - PX) < 8 && Math.abs(yy - ry) < (slide > 0 ? 9 : 16)) { it.got = 1;
               if (it.t === 'light') { lights++; chain++; tone(880 + Math.min(8, chain) * 40, .05, 'triangle', .03); burst(it.x, yy, '#ffe2a8', 3); if (lights % 15 === 0) { wind = 3; pop('성령의 바람!', 'pf', 50, 24); tone(660, .1); tone(990, .2, 'triangle', .05, .1); } }
               else if (it.t === 'water') { breath = Math.min(1, breath + .4); pop('숨 돌리기', 'gd', PX / W * 100, 34); sfx.ok(); }
               else { wind = 3; pop('성령의 바람!', 'pf', 50, 24); tone(660, .1); tone(990, .2, 'triangle', .05, .1); }
