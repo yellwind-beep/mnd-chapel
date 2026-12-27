@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<meta name="robots" content="noindex">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6f3ec">
@@ -76,6 +77,10 @@
   .pick [hidden] { display: none !important; }
   .pick .tabs button { flex: none; font: 600 14px/1 var(--sans); color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 8px 13px; cursor: pointer; }
   .pick .tabs button[aria-pressed="true"] { background: #2f4a3a; border-color: #2f4a3a; color: #fff; }
+  .pick .tabs .cnt { margin-left: 3px; font-size: 11.5px; opacity: .7; }
+  .pick .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin: 0 0 12px; padding: 0; overflow: visible; }
+  .pick .tabs button { padding: 9px 0; font-size: 14px; white-space: nowrap; }
+  .pick .scroll { min-height: 150px; }
   .pick .grp { margin: 14px 2px 8px; font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--muted); }
   .pick .grp:first-child { margin-top: 0; }
   .pick .none { padding: 18px 4px; color: var(--muted); font-size: 14px; }
@@ -582,6 +587,7 @@
   html.over4 .next { padding-top: 9px; padding-bottom: 9px; }
   html.over4 .gospel blockquote { line-height: 1.4; margin-top: 4px; }
   html.over4 main > .wrap { row-gap: 5px; }
+.duo.six a[hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -636,9 +642,9 @@
           <span class="j-ic gm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20c-1.5 0-2.5-1-2.5-2.5S8 14 9 14s1.5 1 1.5 2.5S10.5 20 9 20z"/><path d="M15 12c-1.5 0-2.5-1-2.5-2.5S14 6 15 6s1.5 1 1.5 2.5S16.5 12 15 12z"/><path d="M7 11h.01M17 4h.01"/></svg></span>
           <span class="j-txt"><b>바오로의 길</b><small>도트 RPG 게임</small></span>
         </a>
-        <a class="jubo" id="prayersLink" href="/preview/prayers/" data-sub aria-label="기도: 평화 기도, 삼종기도, 식사 전후 기도">
+        <a class="jubo" id="prayersLink" href="/prayers/" data-sub aria-label="주요 기도: 삼종기도, 식사 전 후 기도">
           <span class="j-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/></svg></span>
-          <span class="j-txt"><b>기도</b><small>평화·삼종·식사</small></span>
+          <span class="j-txt"><b>주요 기도</b><small>삼종·식사 기도</small></span>
         </a>
         <a class="jubo" id="guideLink" href="https://maria.catholic.or.kr/mi_pr/missa/ordinary.asp" target="_blank" rel="noopener" aria-label="미사 안내: 굿뉴스 미사통상문 보기 (새 창)">
           <span class="j-ic ms" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.3 5.2 7.8 4.6 4 4.8v13.4c3.8-.2 6.3.4 8 1.8 1.7-1.4 4.2-2 8-1.8V4.8c-3.8-.2-6.3.4-8 1.7z"/><path d="M12 6.5V20"/></svg></span>
@@ -648,9 +654,13 @@
           <span class="j-ic fl" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12" rx="1.6"/><path d="M8 20h8M12 16.5V20"/><path d="M10 8.5l4 2-4 2z" fill="#f6f3ec"/></svg></span>
           <span class="j-txt"><b>미사 자료</b><small>PPT · PDF</small></span>
         </a>
-        <a class="jubo" id="questionLink" href="/preview/question/" data-sub aria-label="이번 주 질문 카드">
+        <a class="jubo" id="peaceLink" href="/peace/" data-sub aria-label="평화를 위한 밤 9시 기도">
+          <span class="j-ic pc" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7h.01"/><path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/><path d="m20 7 2 .5-2 .5"/><path d="M10 18v3"/><path d="M14 17.75V21"/><path d="M7 18a6 6 0 0 0 3.84-10.61"/></svg></span>
+          <span class="j-txt"><b>평화 기도</b><small>밤 9시 · 알림</small></span>
+        </a>
+        <a class="jubo" id="questionLink" href="/question/" data-sub aria-label="이번 주 질문 카드" hidden>
           <span class="j-ic pc" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f6f3ec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9.5 9a2.5 2.5 0 0 1 4.9.7c0 1.6-2.4 2.1-2.4 3.3"/><path d="M12 15.5h.01"/></svg></span>
-          <span class="j-txt"><b>이번 주 질문</b><small>묵상 · 신부님께 묻기</small></span>
+          <span class="j-txt"><b>이번 주 질문</b><small>묵상 · 묻기</small></span>
         </a>
       </div>
     </section>
@@ -737,10 +747,24 @@ let chapel = '';
   chapel = getSaved(CHAPEL_KEY) || '';
 })();
 let chapels = [];
+/* 성당마다 다른 첫 화면 메뉴 (지금은 충일공소: 주요 기도+평화 기도를 '기도'로 묶고 '이번 주 질문') */
+const LAYOUT = { chungil: { prayPeace: true, question: true } };
+function applyLayout() {
+  const L = LAYOUT[chapel] || {};
+  const p = $('#prayersLink');
+  if (p) {
+    p.querySelector('b').textContent = L.prayPeace ? '기도' : '주요 기도';
+    p.querySelector('small').textContent = L.prayPeace ? '평화·삼종·식사' : '삼종·식사 기도';
+    p.setAttribute('aria-label', L.prayPeace ? '기도: 평화 기도, 삼종기도, 식사 전후 기도' : '주요 기도: 삼종기도, 식사 전 후 기도');
+  }
+  if ($('#peaceLink')) $('#peaceLink').hidden = !!L.prayPeace;
+  if ($('#questionLink')) $('#questionLink').hidden = !L.question;
+}
 const cacheKey = () => 'church-data-v2-' + (chapel || 'default');
 const NOTICE_PAGE = matchMedia('(max-width: 480px)').matches ? 2 : 5;  // 휴대폰은 2개씩
 
 const $ = (s) => document.querySelector(s);
+applyLayout();
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* '일', '주일', '월,수,금', '평일', '매일' 등을 요일 번호 목록으로 */
@@ -1003,12 +1027,12 @@ const groupOf = (c) => (c.group && c.group.trim()) || '기타';
 function drawPick() {
   const cur = chapel || (chapels[0] && chapels[0].id);
   const q = ($('#pickFind').value || '').replace(/\s+/g, '').toLowerCase();
-  const list = chapels.filter((c) => (pickGroup === '전체' || groupOf(c) === pickGroup) &&
+  const list = chapels.filter((c) => (q ? true : groupOf(c) === pickGroup) &&
     (!q || c.name.replace(/\s+/g, '').toLowerCase().includes(q)));
   const order = GROUPS.concat([...new Set(chapels.map(groupOf))].filter((g) => !GROUPS.includes(g)));
-  const many = new Set(chapels.map(groupOf)).size > 1;
+  const many = !!q && new Set(list.map(groupOf)).size > 1;
   const btn = (c) => `<li><button type="button" class="c" data-id="${esc(c.id)}" aria-current="${!pickFirst && c.id === cur}"><span>${esc(c.name)}</span>${!pickFirst && c.id === cur ? '<small>지금 보는 성당</small>' : ''}</button></li>`;
-  $('#pickList').innerHTML = !list.length ? '<div class="none">찾는 성당이 없습니다.</div>'
+  $('#pickList').innerHTML = !list.length ? `<div class="none">${q ? '찾는 성당이 없습니다.' : esc(pickGroup) + '에서는 아직 함께하는 성당이 없습니다.'}</div>`
     : order.map((g) => {
       const items = list.filter((c) => groupOf(c) === g).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
       if (!items.length) return '';
@@ -1016,13 +1040,16 @@ function drawPick() {
     }).join('');
 }
 function openPick(first) {
-  pickFirst = !!first; pickGroup = '전체';
-  const groups = GROUPS.filter((g) => chapels.some((c) => groupOf(c) === g))
-    .concat([...new Set(chapels.map(groupOf))].filter((g) => !GROUPS.includes(g)));
-  const showTabs = groups.length > 1 && chapels.length > 6;
-  $('#pickTabs').hidden = !showTabs;
-  $('#pickTabs').innerHTML = ['전체'].concat(groups).map((g) => `<button type="button" data-g="${esc(g)}" aria-pressed="${g === '전체'}">${esc(g)}</button>`).join('');
-  $('#pickFind').hidden = chapels.length <= 6;
+  pickFirst = !!first;
+  // 육군·해군·공군·해병대·국직 단추를 늘 보여 주고, 누르면 그 군 성당만 보여 줌
+  const extra = [...new Set(chapels.map(groupOf))].filter((g) => !GROUPS.includes(g));
+  const groups = GROUPS.concat(extra);
+  const curC = chapels.find((c) => c.id === chapel);
+  pickGroup = (!pickFirst && curC && groupOf(curC)) || groups.find((g) => chapels.some((c) => groupOf(c) === g)) || groups[0];
+  $('#pickTabs').hidden = false;
+  $('#pickTabs').innerHTML = groups.map((g) => { const n = chapels.filter((c) => groupOf(c) === g).length;
+    return `<button type="button" data-g="${esc(g)}" aria-pressed="${g === pickGroup}">${esc(g)}<span class="cnt">${n}</span></button>`; }).join('');
+  $('#pickFind').hidden = chapels.length <= 12;
   $('#pickFind').value = '';
   drawPick();
   $('#pickClose').hidden = pickFirst;
@@ -1044,7 +1071,7 @@ $('#chapelPick').addEventListener('click', (ev) => {
   const b = ev.target.closest('button.c');
   if (b) {
     const id = b.dataset.id, same = id === chapel && getSaved(CHAPEL_KEY);
-    chapel = id; setSaved(CHAPEL_KEY, id); closePick();
+    chapel = id; setSaved(CHAPEL_KEY, id); closePick(); applyLayout();
     const nm = chapels.find((c) => c.id === id); if (nm) $('#chapelName').textContent = nm.name;
     if (!same) { window.scrollTo(0, 0); $('#nextWhen').textContent = '불러오는 중…'; $('#nextWhere').textContent = ''; load(); }
     return;
