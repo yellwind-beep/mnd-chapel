@@ -24,26 +24,7 @@
     return { bg, lp, txt, rr, man, btn, tap, bar, end, run, get over() { return over; }, get tt() { return tt; } };
   }
 
-  /* 1. 다마스쿠스 — 성벽에서 바구니 내리기 (사도 9,25): 누르고 있으면 내려가고, 등불이 비출 때는 멈춰야 한다 */
-  M.basket = (A) => { const K = kit(A), { W, H, P, q } = A; let y = 14, hold = false, miss = 0, T = 0, light = 0, warn = 0, next = R(2, 3.5), caught = 0, lx = 0;
-    K.btn('▼ 내리기 (누르고 있기)', () => { hold = true; }, () => { hold = false; });
-    K.tap(() => { hold = true; setTimeout(() => { hold = false; }, 250); });
-    A.cv.addEventListener('pointerup', () => { hold = false; });
-    K.run((dt, t) => { T += dt; next -= dt; if (next <= 0 && !light && !warn) { warn = 1; lx = R(40, 150); } if (warn) { warn -= dt * 1.1; if (warn <= 0) { warn = 0; light = 1.6; } } if (light) { light = Math.max(0, light - dt); if (!light) next = R(1.6, 3.2); }
-      if (hold && !caught) { y += dt * 20; if (light > 0) { miss++; caught = .9; y = Math.max(14, y - 12); A.pop('들켰어요! 멈춰요', 'ms', 50, 30); A.buzz(40); A.sfx.no(); } }
-      if (caught) caught = Math.max(0, caught - dt);
-      // 그림: 밤의 성벽
-      P('#0b1020', 0, 0, W, H); for (let i = 0; i < 24; i++) P('#d8e4ff', (i * 37) % W, (i * 23) % 40, 1, 1);
-      P('#3a3440', 60, 0, 72, H); for (let r = 0; r < H; r += 8) for (let c = (r / 8 % 2) * 6; c < 72; c += 12) P('#4a4250', 60 + c, r, 11, 7);
-      P('#2a2430', 56, 6, 80, 6); P('#ffd27a', 96, 4, 2, 2);
-      if (warn) K.txt('!', lx, 20, 12, '#ff9a6a');
-      if (light) { const g = q.createRadialGradient(lx, 10, 2, lx, 40, 70); g.addColorStop(0, 'rgba(255,220,140,.65)'); g.addColorStop(1, 'rgba(255,220,140,0)'); q.fillStyle = g; q.fillRect(0, 0, W, H); K.man('t_soldier', lx, 12, -1, 1.6); }
-      q.strokeStyle = '#c9a46a'; q.lineWidth = .7; q.beginPath(); q.moveTo(96, 8); q.lineTo(96, y); q.stroke();
-      K.rr(86, y, 20, 12, 3, caught ? '#8a4a3a' : '#9a7a4a', '#5a4a2a'); for (let i = 0; i < 4; i++) P('#7a5a32', 88 + i * 5, y + 3, 1, 8); K.man('saul', 96, y + 3, 1, 1.5);
-      P('#1a2a1a', 0, H - 8, W, 8); K.man('t_beard', 120, H - 8, -1, 1.7); K.man('t_young', 74, H - 8, 1, 1.7);
-      K.bar((y - 14) / 76); A.hud.innerHTML = `<span>남은 높이 <b>${Math.max(0, Math.round(90 - y))}</b></span><span>들킴 <b>${miss}</b></span>`;
-      if (y >= 90) K.end(1 - miss * .15 - Math.max(0, T - 22) * .01, ['한 번도 들키지 않고 성벽을 내려왔어요. 제자들이 사울을 받아 안아요.', '조마조마했지만 무사히 내려왔어요.', '여러 번 들킬 뻔했지만 끝내 성 밖으로 나왔어요.']);
-    }); };
+  /* 1. 다마스쿠스 — 성벽에서 바구니 내리기: 가로 큰 화면 놀이로 옮김(story.js 의 G === 'basket') */
 
   /* 2. 예루살렘 — 의심 풀기 (사도 9,26-27): 제자들 머리 위 '?'가 붉어지기 전에 눌러 바르나바의 말을 전한다 */
   M.doubt = (A) => { const K = kit(A), { W, H, P } = A; const S = [['peter', 30], ['t_beard', 56], ['t_woman', 82], ['t_old', 110], ['t_young', 136], ['t_cloth', 162]].map(([ai, x]) => ({ ai, x, q: 0, ok: 0, away: 0 })); let left = 22, done = 0, miss = 0, nx = .6;
@@ -229,7 +210,7 @@
 })();
 /* 새 놀이를 넣을 자리: 각 장의 어느 단계 앞에 넣을지 (verse: 말씀 카드 키 / place: 장면 이름 / idx: 순서). 이야기 데이터(chapters.js)는 그대로 두고 불러올 때 끼워 넣는다. */
 window.PAUL_MINI_AT = {
-  damascus: { before: { place: '여러 해 뒤' }, step: { play: 'basket', title: '성벽에서 바구니 내리기', desc: '등불이 비추면 멈추고, 어두울 때만 바구니를 내려요.', cite: '사도 9,23-25', bg: 'city' } },
+  damascus: { before: { place: '여러 해 뒤' }, step: { play: 'basket', title: '성벽에서 바구니 내리기', desc: '화면을 꾹 누르면 바구니가 내려가고, 떼면 멈춰요. 등불·창문·달빛이 비출 땐 손을 떼고 숨죽여요.', cite: '사도 9,23-25', bg: 'city' } },
   jerusalem: { before: { verse: 'barnabas' }, step: { play: 'doubt', title: '의심 풀기', desc: '머리 위에 ‘?’가 뜬 제자를 눌러 바르나바의 말을 전해요. 붉어지면 돌아서요.', cite: '사도 9,26-27', bg: 'room' } },
   split: { before: { place: '여러 해 뒤, 로마' }, step: { play: 'split2', title: '두 갈래 길', desc: '바르나바·마르코는 배로(왼쪽), 바오로·실라스는 길로(오른쪽) 보내요.', cite: '사도 15,39-41', bg: 'harbor' } },
   philippi: { before: { verse: 'here' }, step: { play: 'quake', title: '지진의 밤', desc: '땅이 가장 크게 흔들릴 때(금빛 칸) 눌러 사슬을 끊어요.', cite: '사도 16,26', bg: 'prison' } },
