@@ -1133,10 +1133,23 @@ function play(p) {
           { who: '천막 장인', map: ['G..H...', '. . . .', '...R..P', '.H. . .'], guards: [{ type: 'patrol', path: ['0,3', '1,3', '2,3'], range: 1, off: 4 }, { type: 'stand', at: '0,2', dir: 'D', range: 2 }, { type: 'turn', at: '4,1', dirs: ['U', 'R', 'D', 'L'], range: 2 }] },
           { who: '어린 목동', map: ['R..H..G', '. .  . ', '.....H.', '. . . .', 'P...H..'], guards: [{ type: 'patrol', path: ['3,4', '4,4', '5,4'], range: 1, off: 0 }, { type: 'turn', at: '6,4', dirs: ['U', 'R', 'D', 'L'], range: 2 }, { type: 'turn', at: '2,1', dirs: ['U', 'R', 'D', 'L'], range: 1 }] },
         ];
+        /* 판 바꾸기: 할 때마다 다섯 판을 조금씩 다르게 — 좌우·상하 뒤집기, 두루마리 자리, 경비병 출발 박자를 섞는다.
+           바꾼 판은 길찾기(solve)로 '데려올 수 있는지·두루마리까지 가능한지'와 걸음 수가 원래와 비슷한지 확인하고, 아니면 다시 뽑는다(안 되면 원래 판). */
+        const flipL = (L, hx, vy) => { const rows = L.map.length, cols = Math.max(...L.map.map((r) => r.length)); const fk = (k) => { let [x, y] = k.split(',').map(Number); if (hx) x = cols - 1 - x; if (vy) y = rows - 1 - y; return x + ',' + y; }; const fd = (d) => (hx && d === 'L' ? 'R' : hx && d === 'R' ? 'L' : vy && d === 'U' ? 'D' : vy && d === 'D' ? 'U' : d);
+          let map = L.map.map((r) => r.padEnd(cols, ' ')); if (hx) map = map.map((r) => [...r].reverse().join('')); if (vy) map = map.slice().reverse();
+          return { who: L.who, map, cut: (L.cut || []).map((c) => c.split('|').map(fk).join('|')), guards: L.guards.map((g) => Object.assign({}, g, g.at ? { at: fk(g.at) } : {}, g.dir ? { dir: fd(g.dir) } : {}, g.dirs ? { dirs: g.dirs.map(fd) } : {}, g.path ? { path: g.path.map(fk) } : {})) }; };
+        const plen = (L, sc) => { const B0 = parseLevel(L); const p0 = solve(B0, { p: B0.S, f: null, picked: false, t: 0, scroll: false }, sc); return p0 ? p0.length : -1; };
+        const varyL = (L0, seed) => { const base = plen(L0, false), baseS = plen(L0, true);
+          for (let tries = 0; tries < 24; tries++) { let L = flipL(L0, Math.random() < .5, Math.random() < .5);
+            /* 두루마리 자리: 빈 길(.) 가운데 하나로 */ if (Math.random() < .7) { const sp = []; L.map.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === '.') sp.push([x, y]); })); const pick = sp[Math.floor(Math.random() * sp.length)]; if (pick) L.map = L.map.map((r, y) => [...r].map((ch, x) => (ch === 'R' ? '.' : x === pick[0] && y === pick[1] ? 'R' : ch)).join('')); }
+            /* 경비병 출발 박자 */ L.guards = L.guards.map((g) => (g.type === 'stand' ? g : Object.assign({}, g, { off: (g.off || 0) + Math.floor(Math.random() * 4) })));
+            const a = plen(L, false), b = plen(L, true); if (a > 0 && b > 0 && a >= base - 1 && a <= base + 3 && b <= Math.max(baseS + 4, a + 6)) return L; }
+          return L0; };
+        let PLAY = LEVELS.map((L) => varyL(L)); window.__sneakPlay = () => PLAY;
         const WHO_AI = { '회당 서기': ['t_beard', '#5a6a8a'], '퇴역 백인대장': ['t_old', '#7a5a3a'], '포도밭 처녀': ['t_girl', '#8a4a6a'], '천막 장인': ['t_cloth', '#6a6a3a'], '어린 목동': ['t_boy', '#4a7a5a'] };
         let turnSum = 0, banT = 0, lv = 0, B = null, st = null, par = 0, hints = 0, caughtLv = 0, anim = 0, from = null, phase = 'play', phaseT = 0; const stars = [];
         let OX = 28, OY = 26, CS = 26, RS = 21; const SX = (k) => { const [x, y] = k.split(',').map(Number); return OX + x * CS + y * 5; }, SY = (k) => { const y = +k.split(',')[1]; return OY + y * RS; };
-        const startLv = () => { B = parseLevel(LEVELS[lv]); { const m = LEVELS[lv].map, cols = Math.max(...m.map((r) => r.length)), rows = m.length; CS = cols >= 7 ? 23 : 26; RS = rows >= 5 ? 18 : 21; OX = Math.round((W - ((cols - 1) * CS + (rows - 1) * 5)) / 2); OY = Math.round((H - (rows - 1) * RS) / 2) + 6; } st = { p: B.S, f: null, picked: false, t: 0, scroll: false }; from = null; anim = 1; phase = 'play'; banT = 1.8; caughtLv = 0; hints = 0; par = (solve(B, st, false) || []).length + 2; hudUp(); };
+        const startLv = () => { B = parseLevel(PLAY[lv]); { const m = PLAY[lv].map, cols = Math.max(...m.map((r) => r.length)), rows = m.length; CS = cols >= 7 ? 23 : 26; RS = rows >= 5 ? 18 : 21; OX = Math.round((W - ((cols - 1) * CS + (rows - 1) * 5)) / 2); OY = Math.round((H - (rows - 1) * RS) / 2) + 6; } st = { p: B.S, f: null, picked: false, t: 0, scroll: false }; from = null; anim = 1; phase = 'play'; banT = 1.8; caughtLv = 0; hints = 0; par = (solve(B, st, false) || []).length + 2; hudUp(); };
         const hudUp = () => { hud.innerHTML = `<span>${lv + 1}/${LEVELS.length}판 · ${LEVELS[lv].who}</span><span>차례 <b>${st ? st.t : 0}</b>/${par} · 들킴 <b>${miss}</b></span>`; };
         const move = (to) => { if (over || phase !== 'play' || anim < 1) return; const r = step(B, st, to); if (!r) { tone(220, .06, 'square', .03); return; }
           from = { p: st.p, f: st.f, t: st.t, picked: st.picked, sc: st.scroll }; st = r.st; anim = 0; tone(to === from.p ? 300 : 440 + (st.t % 4) * 30, .06, 'triangle', .04); buzz(6);
