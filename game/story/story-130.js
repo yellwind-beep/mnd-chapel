@@ -826,15 +826,18 @@ function play(p) {
     else if (p.play === 'rhythm') {
       const pat = [0, 1, 2, 1, 0, 2, 1, 1, 0, 2, 0, 1, 2, 2, 1, 0, 1, 2], N = Math.min(pat.length, (p.n || 10) + 6), SPD = 46, HIT = 92;
       const notes = pat.slice(0, N).map((l, i) => ({ l, t: 1.6 + i * .62 - (i > 9 ? (i - 9) * .05 : 0), st: 0 }));
-      let combo = 0, best = 0, perfect = 0, good2 = 0, miss = 0, light = 0;
+      let combo = 0, best = 0, perfect = 0, good2 = 0, miss = 0, light = 0, ct = 0, hold = 0;
+      /* 잠깐 나갔다 오기: 자기 시계(ct)로 움직여 화면이 꺼진 동안 멈추고, 돌아오면 1.5초 '다시 시작' 뒤 이어서 */
+      document.addEventListener('visibilitychange', function vs() { if (done) { document.removeEventListener('visibilitychange', vs); return; } if (!document.hidden) hold = Math.max(hold, 1.5); });
+      window.__mgFrz = () => hold > 0;
       const lanes = ['왼쪽', '가운데', '오른쪽'];
-      const tap = (l) => { if (done) return; const now = (performance.now() - t0) / 1000; const n = notes.filter((o) => !o.st && o.l === l).sort((a, b) => Math.abs(a.t - now) - Math.abs(b.t - now))[0]; const x = 20 + l * 60;
+      const tap = (l) => { if (done || hold > 0) return; const now = ct; const n = notes.filter((o) => !o.st && o.l === l).sort((a, b) => Math.abs(a.t - now) - Math.abs(b.t - now))[0]; const x = 20 + l * 60;
         if (n && Math.abs(n.t - now) < .2) { const pf = Math.abs(n.t - now) < .09; n.st = pf ? 2 : 1; combo++; best = Math.max(best, combo); if (pf) perfect++; else good2++; light = Math.min(1, light + (pf ? .07 : .045)); tone([523, 659, 784][l] * (pf ? 1 : .99), .18, 'triangle', .05); pop(pf ? '완벽!' : '좋아요', pf ? 'pf' : 'gd', 18 + l * 32, 62); burst(28 + l * 52, HIT, pf ? '#ffe2a8' : '#f4ecdd', pf ? 10 : 6); buzz(10); if (combo > 0 && combo % 5 === 0) pop(combo + ' 연속!', 'cb', 50, 18); }
         else { combo = 0; sfx.no(); pop('놓침', 'ms', 18 + l * 32, 62); } };
       const row = el('div', 'lanes'); for (let l = 0; l < 3; l++) { const b = el('button', 'lane', '♪'); b.setAttribute('aria-label', lanes[l] + ' 음 부르기'); b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 120); tap(l); }); row.appendChild(b); } ctrl.appendChild(row);
       cv.addEventListener('pointerdown', (e) => { const r = cv.getBoundingClientRect(); tap(Math.min(2, Math.floor((e.clientX - r.left) / r.width * 3))); });
       document.addEventListener('keydown', function kd(e) { if (done) { document.removeEventListener('keydown', kd); return; } const k = { a: 0, s: 1, d: 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 }[e.key]; if (k !== undefined) { e.preventDefault(); tap(k); } });
-      loop((dt, now) => {
+      loop((dt) => { if (document.hidden) hold = Math.max(hold, 1.5); else if (hold > 0) hold -= dt; else ct += dt; const now = ct;
         P('#0b0d12', 0, 0, 160, 112);
         for (let y = 0; y < 112; y += 7) for (let x = (y / 7 % 2) * 8; x < 160; x += 16) P('#161a22', x, y, 15, 6);
         const gr = q.createRadialGradient(80, 96, 4, 80, 96, 20 + light * 110); gr.addColorStop(0, `rgba(255,220,140,${.15 + light * .45})`); gr.addColorStop(1, 'rgba(255,220,140,0)'); q.fillStyle = gr; q.fillRect(0, 0, 160, 112);
@@ -844,6 +847,7 @@ function play(p) {
         const bob = Math.floor(now * 4) % 2; for (const [x, c] of [[66, '#8a5a3a'], [92, '#7a4a3a']]) { P(c, x - 4, 100 - bob, 8, 10); P('#d8a07a', x - 3, 94 - bob, 6, 6); P('#3a2a1a', x - 3, 98 - bob, 6, 2); P('#8a8a8a', x - 5, 108, 10, 2); }
         if (light > .5) for (let i = 0; i < 3; i++) { const yy = 80 - ((now * 20 + i * 12) % 40); P('#ffe2a8', 74 + Math.sin(now * 3 + i) * 10, yy, 2, 3); }
         drawParts(dt);
+        if (hold > 0) { P('rgba(11,13,18,.6)', 0, 40, 160, 30); q.fillStyle = '#ffe2a8'; q.font = 'bold 12px sans-serif'; q.textAlign = 'center'; q.fillText('다시 시작 ' + Math.ceil(hold), 80, 59); q.textAlign = 'left'; }
         hud.innerHTML = `<span>콤보 <b>${combo}</b></span><span>완벽 <b>${perfect}</b></span><span>남은 음 <b>${notes.filter((o) => !o.st).length}</b></span>`;
         if (notes.every((o) => o.st)) { const sc = (perfect + good2 * .7) / N; finish(sc, sc >= .5, sc >= .9 ? '어둠 속에 노래가 울려 퍼졌어요. 다른 수인들이 귀를 기울여요.' : sc >= .5 ? '떨렸지만 끝까지 불렀어요. 그 노래를 누군가 듣고 있어요.' : (p.ok || '목소리가 자꾸 끊겼어요. 그래도 노래는 멈추지 않았어요.')); }
       });
