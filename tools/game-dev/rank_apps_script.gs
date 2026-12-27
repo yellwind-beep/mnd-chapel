@@ -66,3 +66,4 @@ function 게임통계_(d) {
   return json_({ ok: true });
 }
 // doPost 안에(peace 줄 다음): if (d.type === 'rank') return 게임기록_(d);  if (d.type === 'stat') return 게임통계_(d);
+// v25~26 (2026-12-27): 진행읽기·진행저장(prog:달)·progOnly·act 'pdel' 추가, 전체순위_(읽기, 목록게임, 진행, 기기, 전부) — 실제 스크립트가 기준

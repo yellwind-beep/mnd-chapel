@@ -522,6 +522,17 @@ function verseCard(k) {
 /* 앱(mndchapel.kr)에서 고른 성당 이름: 같은 주소라 앱이 기기에 남긴 값을 읽는다. 없으면 '' */
 /* 리듬 놀이 줄 섞기: 세 줄(왼·가운데·오른)의 배치 6가지 중 하나를 고른다. 지난번과 같은 배치는 피한다. */
 function laneShuffle() { const P = [[0, 1, 2], [2, 1, 0], [1, 0, 2], [0, 2, 1], [1, 2, 0], [2, 0, 1]]; let last = -1; try { last = +(localStorage.getItem('paul-rhy-perm') ?? -1); } catch (e) {} let i = Math.floor(Math.random() * P.length); if (i === last) i = (i + 1 + Math.floor(Math.random() * (P.length - 1))) % P.length; try { localStorage.setItem('paul-rhy-perm', String(i)); } catch (e) {} return P[i]; }
+/* 이야기 진행 요약(전체 순위의 진행 점수용): 끝낸 장 · 금 배지 · 모은 말씀 카드 · 놀이 별. 서버가 장 ×20 · 금 ×6 · 카드 ×3 · 별 ×1.5 로 셈(최대 약 600). */
+function progSummary() { const g = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+  const P = g('paul-journey-v2', {}), M = g(MK, {}), eps = new Set(Object.keys((P && P.done) || {}));
+  try { (typeof STORY !== 'undefined' ? Object.keys(STORY) : []).forEach((ep) => { const s2 = g('paul-story-' + ep, null); if (s2 && s2.done) eps.add(ep); }); } catch (e) {}
+  const heard = (M && M.heard) || {}, cards = Object.keys(heard).reduce((a, ep) => a + Object.keys(heard[ep] || {}).length, 0);
+  const ST = g('paul-stars', {}), stars = Object.keys(ST || {}).reduce((a, ep) => a + Object.values(ST[ep] || {}).reduce((b, x) => b + (+x || 0), 0), 0);
+  return { ch: eps.size, gold: Object.keys((M && M.gold) || {}).length, cards, stars }; }
+/* 장을 끝낼 때: 이름을 한 번이라도 올린 휴대폰이면 진행 점수를 순위에 저절로 올린다(통계와 같은 조건: 실제 사이트에서만) */
+window.__progSummary = () => progSummary();
+function progPush() { try { if (!/(^|\.)mndchapel\.kr$/.test(location.hostname) || /\/preview\//.test(location.pathname) || navigator.webdriver) return; const nm = localStorage.getItem('paul-rank-name'), id = localStorage.getItem('paul-rank-id'); if (!nm || !id) return;
+  fetch('https://script.google.com/macros/s/AKfycbx-gFHU_phfT2KEgMIQEc4lPIZOSdz-cL_owQ6GxwQPAzwPcaYzNXo9fV_eUXAQ2n99/exec', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'rank', progOnly: 1, id, name: nm, chapel: appChapel() || localStorage.getItem('paul-rank-chapel') || '', prog: progSummary() }) }).catch(() => {}); } catch (e) {} }
 function appChapel() { try { const id = localStorage.getItem('chapel') || ''; const d = JSON.parse(localStorage.getItem('church-data-v2-' + (id || 'default')) || 'null'); if (!d || !Array.isArray(d.chapels)) return ''; const c = d.chapels.find((x) => x.id === (d.chapel || id)); return c && c.name ? String(c.name).slice(0, 14) : ''; } catch (e) { return ''; } }
 function mkRank(G, getMiss, getCtrl) {
   /* 기록 겨루기: 게임마다 이번 달 순위(매달 1일 새로 시작). 시간 게임(계단·짐 던지기)은 빠를수록, 점수 게임(달리기·다리·보드판)은 점수가 높을수록 위.
@@ -554,7 +565,7 @@ function mkRank(G, getMiss, getCtrl) {
       if (r.mine > 10) list.appendChild(el('div', 'rk-row me', `내 순위 ${r.mine}등`)); };
     load();
     go.onclick = () => { const n0 = inp.value.trim().slice(0, 8), b0 = inB.value.trim().slice(0, 8); if (!n0) { inp.focus(); inp.placeholder = '이름을 적어 주세요'; return; } const nm = b0 ? `${n0} ${b0}` : n0, ch = AC || inC.value.trim().slice(0, 14); rkSet('paul-rank-nm', n0); rkSet('paul-rank-bap', b0); rkSet('paul-rank-name', nm); if (!AC) rkSet('paul-rank-chapel', ch); go.disabled = true; go.textContent = '올리는 중…'; list.textContent = '올리는 중…';
-      rkPost({ name: nm, chapel: ch, sec: Math.round(sec * 10) / 10, falls: falls == null ? getMiss() : falls, pts: pts || 0 }).then((r) => { draw(r, '기록을 올리지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); if (r && r.ok) { go.textContent = r.mine ? `${r.mine}등으로 올렸어요` : '올렸어요'; if (r.overall && r.overall.mine) { ovl.style.display = ''; ovl.textContent = `🏆 이달의 전체 순위 ${r.overall.mine}등 · ${r.overall.s}점 (${r.overall.total}명 중)`; } if (r.newTop) { tone(784, .12); tone(1047, .2, 'triangle', .05, .12); } } else { go.disabled = false; go.textContent = '다시 올리기'; } }); };
+      rkPost({ prog: progSummary(), name: nm, chapel: ch, sec: Math.round(sec * 10) / 10, falls: falls == null ? getMiss() : falls, pts: pts || 0 }).then((r) => { draw(r, '기록을 올리지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); if (r && r.ok) { go.textContent = r.mine ? `${r.mine}등으로 올렸어요` : '올렸어요'; if (r.overall && r.overall.mine) { ovl.style.display = ''; ovl.textContent = `🏆 이달의 전체 순위 ${r.overall.mine}등 · ${r.overall.s}점 (${r.overall.total}명 중)`; } if (r.newTop) { tone(784, .12); tone(1047, .2, 'triangle', .05, .12); } } else { go.disabled = false; go.textContent = '다시 올리기'; } }); };
     return wrap; };
   const rankLater = (sec, falls, pts) => setTimeout(() => { const c = getCtrl(); if (c && c.isConnected) c.appendChild(rankBox(sec, falls, pts)); }, 1700);
   return { box: rankBox, later: rankLater, get top() { return topR; } };
@@ -1982,7 +1993,9 @@ function mgWordCard(cite) { /* 놀이 뒤에도 말씀 한 장: 이 장의 말�
 }
 function ending() {
   speaking = null; who.textContent = ''; txt.textContent = ''; chs.innerHTML = ''; $('por').style.display = 'none';
-  const M2 = get(MK, {}); M2.path = M2.path || {}; M2.path[ID] = C.badge; put(MK, M2);
+  const M2 = get(MK, {}); M2.path = M2.path || {}; M2.path[ID] = C.badge;
+  { const ch0 = S.ch || {}; const allD = GOALS.days.every((d) => (+ch0[d.key || 'hearts'] || 0) >= d.need), tOk = !GOALS.tn || GOALS.talks.filter((k) => ch0[k]).length >= GOALS.tn; if ((GOALS.days.length || GOALS.talks.length) && allD && tOk) { M2.gold = M2.gold || {}; M2.gold[ID] = 1; } }
+  put(MK, M2); setTimeout(progPush, 800);
   if (EMBED) parent.postMessage({ paul: 'clear', ep: ID }, '*');
   overlay((box, close) => {
     box.classList.add('endbox');
