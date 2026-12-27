@@ -37,6 +37,13 @@
   select { width: 100%; font: 16px var(--sans); padding: 12px 13px; border: 1px solid var(--line); border-radius: 12px; background: #fcfbf8; color: var(--ink); }
   input[type=password] { width: 100%; font: 22px/1.3 var(--sans); letter-spacing: .3em; text-align: center; color: var(--ink); background: #fcfbf8; border: 1px solid var(--line); border-radius: 12px; padding: 12px 13px; }
   .soon { border: 1.5px dashed var(--line); border-radius: 14px; padding: 12px 14px; font-size: 13.5px; color: var(--muted); }
+  .rq textarea { width: 100%; min-height: 96px; font: 16px/1.55 var(--sans); padding: 12px 13px; border: 1px solid var(--line); border-radius: 12px; background: #fcfbf8; color: var(--ink); resize: vertical; }
+  .rq .rqi { border-top: 1px solid var(--line); padding: 12px 0 2px; }
+  .rq .rqi:first-child { border-top: 0; }
+  .rq .rqt { margin: 6px 0 0; font-size: 15px; line-height: 1.55; white-space: pre-wrap; }
+  .rq .rqa { margin: 6px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--accent); background: var(--accent-soft); border-radius: 10px; padding: 8px 10px; }
+  .badge.wait { background: #f3f0e9; color: var(--muted); }
+  .badge.hard { background: #f6e3de; color: #a33a22; }
 </style>
 </head>
 <body>
@@ -75,6 +82,13 @@
       <span style="display:flex;gap:6px"><button type="button" class="small-btn" id="reload">새로 고침</button><button type="button" class="small-btn" id="logout" style="background:#f3f0e9;color:var(--muted)">나가기</button></span>
     </div>
     <div class="list" id="list" style="margin-top:10px"></div>
+    <section class="card rq" id="rqCard" style="margin-top:14px">
+      <h2>✍️ 홈페이지 요청사항</h2>
+      <p class="muted" style="margin:0 0 10px">고치거나 넣고 싶은 것을 편하게 적어 주세요. 하루 한 번 모아서 반영합니다. 공지·미사 시간·성당 소개 같은 내용은 바로 반영하고, 화면이나 기능을 바꾸는 일은 확인을 거쳐 반영합니다.</p>
+      <textarea id="rqText" maxlength="1000" placeholder="예: 1월부터 주일미사를 10시 30분으로 바꿔 주세요. / 첫 화면에 성가 연습 칸을 넣고 싶어요."></textarea>
+      <div class="btns" style="margin-top:10px"><button type="button" class="btn" id="rqSend">요청 보내기</button></div>
+      <div id="rqList" style="margin-top:12px"></div>
+    </section>
     <section class="card" id="pushCard" style="margin-top:14px">
       <h2>🔔 휴대폰 알림</h2>
       <p class="muted" id="pushState" style="margin:0 0 12px">새 기도 부탁·상담이 오면 이 휴대폰으로 알려 드립니다. 알림에는 이름·내용 없이 "새 기도 부탁이 왔다"는 것만 보입니다.</p>
@@ -132,6 +146,7 @@ function render(out) {
   $('#nConsult').textContent = newCons; $('#nConsult').classList.toggle('hot', newCons > 0);
   $('#stamp').textContent = new Date().toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }) + ' 기준';
   draw();
+  drawRq();
   pushUI();
 }
 function draw() {
@@ -187,6 +202,19 @@ document.addEventListener('click', async (ev) => {
   b.disabled = true;
   try { const out = await call({ action: 'qmark', row: Number(b.dataset.q), st: b.dataset.st }); if (out.ok) { render(out); toast(b.dataset.st === '답함' ? '답함으로 표시했습니다' : '새 질문으로 되돌렸습니다'); } else toast(out.error || '바꾸지 못했습니다'); } catch (e) { toast('연결에 실패했습니다'); }
   b.disabled = false;
+});
+function drawRq() {
+  const rs = (data && data.requests) || [];
+  const B = { '새 요청': ['wait', '접수'], '확인 중': ['', '확인 중'], '반영함': ['', '✓ 반영함'], '어려움': ['hard', '어려움'] };
+  $('#rqList').innerHTML = rs.length ? rs.map((r) => { const st = r['처리상태'] || '새 요청'; const b = B[st] || ['', st];
+    return `<div class="rqi"><div class="top2"><span class="badge ${b[0]}">${esc(b[1])}</span><span class="when">${esc(r['접수일시'])}</span></div>
+      <p class="rqt">${esc(r['요청'])}</p>${r['처리내용'] ? `<p class="rqa">${esc(r['처리내용'])}</p>` : ''}</div>`; }).join('') : '<p class="muted" style="margin:0">아직 보낸 요청이 없습니다.</p>';
+}
+$('#rqSend').addEventListener('click', async () => {
+  const t = $('#rqText').value.trim(); if (!t) { toast('요청 내용을 적어 주세요'); return; }
+  const b = $('#rqSend'); b.disabled = true; b.textContent = '보내는 중…';
+  try { const out = await call({ action: 'request', text: t }); if (out.ok) { $('#rqText').value = ''; render(out); toast('요청을 보냈습니다'); } else toast(out.error || '보내지 못했습니다'); } catch (e) { toast('연결에 실패했습니다'); }
+  b.disabled = false; b.textContent = '요청 보내기';
 });
 $('#reload').addEventListener('click', async () => { try { const out = await call(); if (out.ok) { render(out); toast('새로 고쳤습니다'); } else showLogin(out.error); } catch (e) { toast('연결에 실패했습니다'); } });
 $('#logout').addEventListener('click', () => { try { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); } catch (e) {} auth = null; data = null; showLogin(); });
