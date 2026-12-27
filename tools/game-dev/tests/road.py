@@ -9,7 +9,7 @@ async def main():
         await pg.goto(f"{base}?id=derbe&try=revisit"); await pg.wait_for_timeout(1800)
         await pg.screenshot(path='/tmp/rd0.png')
         await pg.touchscreen.tap(195,400); await pg.wait_for_timeout(1500); await pg.screenshot(path="/tmp/rd0.png"); await pg.evaluate("()=>window.__mgStart()"); await pg.wait_for_timeout(600)
-        shots=[50,112,179]; si=0
+        shots=[18,36,74,113]; si=0
         for step in range(2500):
             s=await pg.evaluate("()=>window.__revisit()")
             if s['finished']: break
@@ -28,5 +28,5 @@ async def main():
         await pg.wait_for_timeout(2500)
         s=await pg.evaluate("()=>window.__revisit()")
         res=await pg.evaluate("()=>{const r=document.querySelector('#ovl .result');return r?r.innerText.replace(/\\n/g,' ').slice(0,80):'none'}")
-        print(s, res, errs); await b.close()
+        print(s, res, errs, await pg.evaluate("()=>window.__rvLog")); await b.close()
 asyncio.run(main())

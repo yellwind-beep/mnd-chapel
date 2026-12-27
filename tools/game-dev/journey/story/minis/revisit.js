@@ -15,8 +15,8 @@
     addEventListener('resize', function rs() { if (X.done) { removeEventListener('resize', rs); return; } if (full) setFull(true); });
 
     /* ---------- 길 만들기: 줄(lane) 하나 = 한 칸 높이. 0번이 출발, 위로 갈수록 번호가 커진다 ---------- */
-    const TOWNS = [{ n: '데르베', at: 0 }, { n: '리스트라', at: 52 }, { n: '이코니온', at: 112 }, { n: '피시디아 안티오키아', at: 178 }];
-    const END = 182, lanes = []; /* 마지막 도시(178)의 다섯째 줄에 닿으면 끝 */
+    const TOWNS = [{ n: '데르베', at: 0 }, { n: '리스트라', at: 34 }, { n: '이코니온', at: 72 }, { n: '피시디아 안티오키아', at: 112 }];
+    const END = 116, lanes = []; /* 마지막 도시(112)의 다섯째 줄에 닿으면 끝 (약 1분 반~2분) */
     let safeCol = 4;
     const mkGrass = (i, d) => { const L = { t: 'grass', i, trees: new Set(), scroll: -1 }; const nT = ri(0, 2 + Math.round(d * 2)); for (let k = 0; k < nT; k++) { const c = ri(0, COLS - 1); if (Math.abs(c - safeCol) > 0) L.trees.add(c); } if (Math.random() < .28) { let c = ri(0, COLS - 1); if (!L.trees.has(c)) L.scroll = c; } safeCol = Math.max(0, Math.min(COLS - 1, safeCol + ri(-1, 1))); L.trees.delete(safeCol); return L; };
     const mkRoad = (i, d, kind) => { const dir = Math.random() < .5 ? 1 : -1; const k = kind || pick(['cart', 'cart', 'rider', 'rider', 'robber']); const sp = { cart: rnd(9, 13), rider: rnd(20, 28), robber: rnd(6, 9) }[k] * (1 + d * .55);
@@ -41,13 +41,14 @@
     const TOTD = DIS.length;
 
     /* ---------- 바오로 ---------- */
+    let dust = [];
     const pl = { col: 4, lane: 1, x: 4 * CW + CW / 2, y: 0, hop: 0, fx: 0, fy: 0, tx: 0, ty: 0, face: 1, inv: 0, dead: 0, ride: 0 };
     const laneY = (i) => -i * LH; pl.y = laneY(pl.lane); pl.tx = pl.x; pl.ty = pl.y;
     let best = pl.lane, cheered = 0, scrolls = 0, hits = 0, camY = laneY(1) - 112 / Z * .15, creep = 0, msgT = 0, msg = '', townShown = 0, finished = 0, elderOk = 0;
     const bar = (b) => { X.hud.innerHTML = `<span>${TOWNS[Math.min(3, townShown)].n}${townShown < 3 ? ' → ' + TOWNS[townShown + 1].n : ''}</span><span>격려 <b>${cheered}</b>/${TOTD} · 부딪힘 <b>${hits}</b></span>`; };
     bar();
     const say = (s, t) => { msg = s; msgT = t || 2.2; };
-    const scoreNow = () => Math.max(0, Math.round(best * 10 + cheered * 60 + scrolls * 25 + (finished ? Math.max(0, 900 - PT * 4) : 0) - hits * 90));
+    const scoreNow = () => Math.max(0, Math.round(best * 10 + cheered * 60 + scrolls * 25 + (finished ? Math.max(0, 800 - PT * 5) : 0) - hits * 90));
     window.__revisit = () => ({ lane: pl.lane, col: pl.col, best, cheered, hits, scrolls, state, finished, pts: scoreNow(), PT, lanes: lanes.length });
 
     const blocked = (lane, col) => { const L = lanes[lane]; if (!L) return true; if (col < 0 || col >= COLS) return true; if (L.t === 'grass' && L.trees.has(col)) return true; if (L.t === 'town' && L.row === 0 && lane > 0 && (col === 0 || col === COLS - 1)) return true; return false; };
@@ -57,7 +58,7 @@
       if (nl > best) { best = nl; } };
     /* 입력: 누르기 = 앞으로, 옆으로 밀기 = 옆으로, 아래로 밀기 = 뒤로. 화면 왼쪽·오른쪽 끝(1/5)을 누르면 옆으로 */
     let sx = 0, sy = 0, st = 0;
-    const begin = () => { if (state !== 'ready') return; setFull(true); state = 'play'; cd = 4.2; intro = 0; window.__mgMusic = 'road'; };
+    const begin = () => { if (state !== 'ready') return; setFull(true); state = 'play'; cd = 3.4; intro = 0; window.__mgMusic = 'road'; };
     X.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (state === 'ready') { begin(); return; } sx = e.clientX; sy = e.clientY; st = performance.now(); });
     X.cv.addEventListener('pointerup', (e) => { if (state !== 'play') return; const dx = e.clientX - sx, dy = e.clientY - sy, r = X.cv.getBoundingClientRect();
       if (Math.abs(dx) > 22 && Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 1 : -1, 0); else if (dy > 26 && Math.abs(dy) > Math.abs(dx)) move(0, -1);
@@ -78,12 +79,22 @@
 
     /* ---------- 그리기 도구 ---------- */
     const q = X.q, P = X.P;
-    const txt = (s, x, y, sz, col, al) => { q.font = `700 ${sz}px sans-serif`; q.textAlign = al || 'center'; q.fillStyle = 'rgba(0,0,0,.7)'; q.fillText(s, x + .5, y + .5); q.fillStyle = col; q.fillText(s, x, y); q.textAlign = 'left'; };
+    const FONT = "'Noto Sans KR','Apple SD Gothic Neo',sans-serif";
+    const txt = (s, x, y, sz, col, al, wt) => { q.font = `${wt || 700} ${sz}px ${FONT}`; q.textAlign = al || 'center'; q.fillStyle = 'rgba(0,0,0,.45)'; q.fillText(s, x + .4, y + .5); q.fillStyle = col; q.fillText(s, x, y); q.textAlign = 'left'; };
+    const rr = (x, y, w, h, r, fill, stroke, lw) => { q.beginPath(); q.moveTo(x + r, y); q.arcTo(x + w, y, x + w, y + h, r); q.arcTo(x + w, y + h, x, y + h, r); q.arcTo(x, y + h, x, y, r); q.arcTo(x, y, x + w, y, r); q.closePath(); if (fill) { q.fillStyle = fill; q.fill(); } if (stroke) { q.strokeStyle = stroke; q.lineWidth = lw || .5; q.stroke(); } };
+    const ell = (x, y, rx, ry, c) => { q.fillStyle = c; q.beginPath(); q.ellipse(x, y, rx, ry, 0, 0, 7); q.fill(); };
     const hh = (a, b) => { let n = (a * 374761393 + b * 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
-    const olive = (x, y, s) => { P('rgba(0,0,0,.18)', x - 5 * s, y + 1, 10 * s, 2); P('#5a4026', x - .7, y - 5 * s, 1.6, 5 * s); q.fillStyle = '#556b3a'; q.beginPath(); q.ellipse(x, y - 7 * s, 6 * s, 4.5 * s, 0, 0, 7); q.fill(); q.fillStyle = '#6f8a4c'; q.beginPath(); q.ellipse(x - 1.5 * s, y - 8 * s, 3.5 * s, 2.5 * s, 0, 0, 7); q.fill(); P('#8aa866', x - 2, y - 9.5 * s, 1, 1); };
-    const rock = (x, y) => { q.fillStyle = '#8a8070'; q.beginPath(); q.ellipse(x, y - 2, 5, 3.2, 0, 0, 7); q.fill(); P('#a89c88', x - 3, y - 4, 3, 1); };
-    const cart = (x, y, d) => { P('rgba(0,0,0,.2)', x - 10, y, 20, 2); P('#6a4a2a', x - 9, y - 7, 15, 5); P('#8a6a42', x - 9, y - 8, 15, 1.5); P('#3a2a1a', x - 7, y - 3, 3, 3); P('#3a2a1a', x + 2, y - 3, 3, 3); const ox = x + d * 9; P('#7a5a3a', ox - 4, y - 7, 8, 5); P('#6a4a2a', ox + d * 4 - 1.5, y - 9, 3, 4); P('#e8e0c8', ox + d * 5, y - 10, 1, 1.5); P('#3a2a1a', ox - 3, y - 2, 1.5, 2); P('#3a2a1a', ox + 2, y - 2, 1.5, 2); };
-    const rider = (x, y, d, tt) => { const b = Math.sin(tt * 18 + x) * .6; P('rgba(0,0,0,.2)', x - 7, y, 14, 2); P('#5a3a22', x - 6, y - 7 + b, 12, 5); P('#4a2a12', x + d * 6 - 1.5, y - 10 + b, 3, 5); P('#2a1a10', x - 5, y - 2, 1.4, 2); P('#2a1a10', x + 4, y - 2, 1.4, 2); P('#a03028', x - 2, y - 13 + b, 4, 6); P('#d8b08a', x - 1.5, y - 15 + b, 3, 2.5); P('#8a8a92', x - 2, y - 16 + b, 4, 1.2); };
+    /* 색: 저녁 햇살의 지중해 들판 */
+    const C = { gA: '#86a052', gB: '#7d984c', gSide: '#5f7738', gTuft: '#9cb764', road: '#cdb386', roadSide: '#a08660', rut: 'rgba(120,92,56,.22)', water: '#5a9bb4', waterD: '#43829c', bank: '#d8c696', pave: '#ddcaa0', pave2: '#d3be93', paveSide: '#a7916a', via: '#b2a382', viaJ: '#958668', bg: '#2c3822' };
+    const olive = (x, y) => { ell(x, y + .5, 6, 2, 'rgba(30,40,10,.28)'); q.fillStyle = '#5a4026'; q.fillRect(x - .8, y - 6, 1.6, 6); ell(x, y - 8.5, 6.4, 4.6, '#4f6834'); ell(x - 1.2, y - 9.6, 4.6, 3.2, '#67844a'); ell(x - 2.2, y - 10.6, 2, 1.3, '#86a462'); };
+    const cypress = (x, y) => { ell(x, y + .5, 4, 1.6, 'rgba(30,40,10,.28)'); q.fillStyle = '#3e5a30'; q.beginPath(); q.moveTo(x, y - 17); q.quadraticCurveTo(x + 4.2, y - 8, x + 2.4, y - 1); q.lineTo(x - 2.4, y - 1); q.quadraticCurveTo(x - 4.2, y - 8, x, y - 17); q.fill(); q.fillStyle = '#527444'; q.beginPath(); q.moveTo(x - .4, y - 15); q.quadraticCurveTo(x - 3, y - 8, x - 1.6, y - 2); q.lineTo(x - .2, y - 2); q.fill(); };
+    const rock = (x, y) => { ell(x, y + .5, 5.4, 1.8, 'rgba(30,40,10,.25)'); ell(x, y - 2.2, 5, 3.4, '#8f8573'); ell(x - 1, y - 3.2, 3.4, 2, '#aba08a'); };
+    const cart = (x, y, d) => { ell(x, y + .4, 11, 1.8, 'rgba(0,0,0,.22)'); rr(x - 9, y - 9, 15, 6, 1, '#7a5532'); q.fillStyle = '#9a7246'; q.fillRect(x - 9, y - 9, 15, 1.4); ['#e8d6a8', '#c9a86a'].forEach((c, k) => ell(x - 5 + k * 5, y - 10, 3, 1.8, c)); ell(x - 5.5, y - 2.2, 2.4, 2.4, '#3a2a1a'); ell(x - 5.5, y - 2.2, .8, .8, '#8a6a42'); ell(x + 3.5, y - 2.2, 2.4, 2.4, '#3a2a1a'); ell(x + 3.5, y - 2.2, .8, .8, '#8a6a42');
+      const ox = x + d * 10; rr(ox - 4.5, y - 8, 9, 5.5, 2, '#8a6440'); ell(ox + d * 5, y - 8.5, 2.2, 2, '#7a5634'); q.fillStyle = '#efe6cf'; q.fillRect(ox + d * 5 - .5, y - 11.5, 1, 2); q.fillStyle = '#3a2a1a'; q.fillRect(ox - 3, y - 2.5, 1.4, 2.5); q.fillRect(ox + 2, y - 2.5, 1.4, 2.5); };
+    const rider = (x, y, d, tt) => { const b = Math.sin(tt * 18 + x) * .6, g = Math.sin(tt * 18 + x); ell(x, y + .4, 8, 1.6, 'rgba(0,0,0,.22)'); q.fillStyle = '#2a1a10'; q.fillRect(x - 5 + g, y - 3, 1.4, 3); q.fillRect(x + 4 - g, y - 3, 1.4, 3); rr(x - 6.5, y - 8 + b, 13, 5.5, 2.5, '#6a4426'); rr(x + d * 5.5 - 2, y - 11.5 + b, 4, 6, 1.5, '#5a381e'); q.fillStyle = '#2a1a10'; q.fillRect(x - d * 7 - .5, y - 7 + b, 1.2, 4);
+      rr(x - 2.2, y - 14 + b, 4.4, 6.5, 1.5, '#a8342a'); ell(x, y - 15.5 + b, 1.7, 1.7, '#d8b08a'); q.fillStyle = '#9a9aa4'; q.fillRect(x - 2, y - 17.4 + b, 4, 1.4); q.fillStyle = '#c9a14e'; q.fillRect(x - .5, y - 19 + b, 1, 1.8); };
+    const logDraw = (x, y, len) => { ell(x + len / 2, y + 1.2, len / 2, 1.4, 'rgba(10,30,40,.3)'); rr(x, y - 6.5, len, 6, 3, '#7a5432'); q.fillStyle = '#946a42'; q.fillRect(x + 2, y - 6.5, len - 4, 1.4); q.fillStyle = 'rgba(60,40,20,.5)'; for (let k = 6; k < len - 4; k += 7) q.fillRect(x + k, y - 4.4, 3, .6); ell(x + len - 2.2, y - 3.5, 2, 2.8, '#c9a06c'); ell(x + len - 2.2, y - 3.5, .8, 1.2, '#8a6440'); };
+    const tower = (x, top) => { q.fillStyle = 'rgba(0,0,0,.22)'; q.fillRect(x, top + LH - 1, CW, 2); q.fillStyle = '#b39d74'; q.fillRect(x + .5, top - 7, CW - 1, LH + 6); q.fillStyle = '#c9b48a'; q.fillRect(x + .5, top - 7, CW - 1, 2); for (let k = 0; k < 3; k++) { q.fillStyle = '#c9b48a'; q.fillRect(x + 1 + k * 4.5, top - 10, 3, 3); } q.fillStyle = 'rgba(80,60,40,.35)'; for (let r = 0; r < 4; r++) q.fillRect(x + 1 + (r % 2) * 3, top - 3 + r * 3.5, 5, .6); q.fillStyle = '#3a2a1a'; rr(x + CW / 2 - 1.5, top - 1, 3, 4, 1.5, '#4a3626'); };
     const fig = (ai, x, y, d, sc, ex) => X.fig(Object.assign({ x, y, tx: x, dir: d, ai, sc: sc || 1.5 }, ex || {}), X.T);
 
     X.loop((dt0, tt) => {
@@ -94,7 +105,8 @@
         if (L.t === 'river') for (const o of L.logs) { o.x += L.dir * L.sp * dt; if (L.dir > 0 && o.x > W + 10) o.x -= L.wrapW; if (L.dir < 0 && o.x + L.len < -10) o.x += L.wrapW; }
         if (L.t === 'legion' && Math.abs(L.i - pl.lane) < 14) { if (L.x < -300 || L.x > W + 300) { L.cool -= dt; if (L.cool <= 0 && L.warn <= 0) { L.warn = 1.4; L.dir = Math.random() < .5 ? 1 : -1; if (Math.abs(L.i - pl.lane) < 6) X.tone(392, .25, 'square', .03); } if (L.warn > 0) { L.warn -= dt; if (L.warn <= 0) { L.x = L.dir > 0 ? -150 : W + 150; } } } else { L.x += L.dir * 120 * dt; if (L.x < -300 || L.x > W + 300) L.cool = rnd(3, 6); } } }
       // 바오로 움직임
-      if (pl.hop > 0) { pl.hop -= dt0; const u = Math.min(1, 1 - pl.hop / .14); pl.x = pl.fx + (pl.tx - pl.fx) * u; pl.y = pl.fy + (pl.ty - pl.fy) * u; if (pl.hop <= 0) { pl.x = pl.tx; pl.y = pl.ty; } }
+      if (pl.hop > 0) { pl.hop -= dt0; const u = Math.min(1, 1 - pl.hop / .14); const e = 1 - (1 - u) * (1 - u); pl.x = pl.fx + (pl.tx - pl.fx) * e; pl.y = pl.fy + (pl.ty - pl.fy) * e; if (pl.hop <= 0) { pl.x = pl.tx; pl.y = pl.ty; for (let k = 0; k < 4; k++) dust.push({ x: pl.x + rnd(-3, 3), y: pl.y, vx: rnd(-9, 9), vy: rnd(-5, -1), t: .35 }); } }
+      for (const p of dust) { p.t -= dt0; p.x += p.vx * dt0; p.y += p.vy * dt0; } dust = dust.filter((p) => p.t > 0);
       const L = lanes[pl.lane];
       if (pl.dead > 0) { pl.dead -= dt0; if (pl.dead <= 0) respawn(); }
       else if (play && pl.hop <= 0 && L && !finished) {
@@ -110,39 +122,58 @@
       }
       // 카메라: 천천히 앞으로 밀려 온다(머뭇거리면 뒤처짐)
       const target = pl.y - H * .15; const d = Math.min(1, best / END);
-      if (play && !finished && intro <= 0) creep += dt * (2.2 + d * 3.4);
+      if (play && !finished && intro <= 0) creep += dt * (2.6 + d * 4);
       const creepY = laneY(1) - creep, want = Math.min(target, creepY); camY = Math.min(camY, camY + (want - camY) * Math.min(1, dt0 * 4)); /* 카메라는 앞으로만 */
       if (play && pl.dead <= 0 && pl.inv <= 0 && !finished && pl.y > camY + H * .5 - 6) hit('뒤처졌어요! 조금 더 서둘러요', true);
       const S = (y) => y - camY + H * .5; // 세계 → 화면
 
       q.save(); q.scale(Z, Z); if (X.shk > 0) { q.translate((Math.random() - .5) * X.shk * 2.5, (Math.random() - .5) * X.shk); X.shk = Math.max(0, X.shk - dt0 * 2.5); }
-      P('#3a4a2a', 0, 0, W, H);
+      P(C.bg, 0, 0, W, H);
       const i0 = Math.max(0, Math.floor(-(camY + H * .5) / LH) - 1), i1 = Math.min(lanes.length - 1, Math.ceil(-(camY - H * .5) / LH) + 1);
-      const i1b = Math.ceil(-(camY - H * .5) / LH) + 1;
-      for (let i = END + 1; i <= i1b; i++) { const y = S(laneY(i)), top = y - LH; P('#6a5a48', 0, top, W, LH); for (let c = -1; c < 10; c++) P(((c + i) % 2) ? '#7a6a56' : '#625240', c * 16 + (i % 2) * 8, top + 1, 15, LH - 2); if (i === END + 1) { P('#3a2a1a', W / 2 - 9, top - 2, 18, LH + 2); P('#ffd27a', W / 2 - 7, top, 14, LH - 2); txt('안티오키아 성문', W / 2, top - 3, 5, '#ffe2a8'); } } /* 마지막 도시 위: 안티오키아 성벽과 열린 성문 */
-      for (let i = i0; i <= i1; i++) { const Ln = lanes[i]; if (!Ln) continue; const y = S(laneY(i)), top = y - LH;
-        if (Ln.t === 'grass') { P(i % 2 ? '#5f7a3c' : '#6a8644', 0, top, W, LH); for (let k = 0; k < 6; k++) { const gx = hh(i, k) * W; P('#7a9a52', gx, top + 3 + (k % 3) * 3, 1, 2); } }
-        else if (Ln.t === 'road') { P('#b49a72', 0, top, W, LH); P('#a08560', 0, top, W, 1); P('#c8b088', 0, top + LH - 1, W, 1); for (let k = 0; k < 8; k++) P('rgba(90,70,40,.25)', (hh(i, k) * W + tt * 0) % W, top + 4 + (k % 2) * 4, 4, 1); }
-        else if (Ln.t === 'river') { P('#3a6a8a', 0, top, W, LH); for (let k = 0; k < 7; k++) P('rgba(255,255,255,.18)', ((hh(i, k) * W + tt * 6 * Ln.dir) % W + W) % W, top + 3 + (k % 3) * 3, 5, .8); }
-        else if (Ln.t === 'legion') { P('#9a8a6a', 0, top, W, LH); for (let k = 0; k < W; k += 6) P('#7a6a4a', k, top + 5, 3, 1); if (Ln.warn > 0) { const a = .4 + .4 * Math.sin(tt * 20); P(`rgba(220,60,40,${a})`, 0, top, W, LH); txt('⚠ 로마 군단이 지나가요', W / 2, top + 8.5, 5.5, '#fff'); } }
-        else if (Ln.t === 'town') { P('#c9b48a', 0, top, W, LH); for (let k = 0; k < COLS; k++) P(((k + i) % 2) ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.05)', k * CW, top, CW, LH); if (Ln.row === 0 && i > 0) { P('#8a7350', 0, top + 2, CW, LH - 2); P('#8a7350', W - CW, top + 2, CW, LH - 2); } } }
+      const i1b = Math.ceil(-(camY - H * .5) / LH) + 2;
+      for (let i = Math.floor(-(camY + H * .5) / LH) - 1; i < 0; i++) { const top = S(laneY(i)) - LH; P(i % 2 ? C.pave : C.pave2, 0, top, W, LH); } /* 출발 도시 아래쪽 */
+      for (let i = END + 1; i <= i1b; i++) { const y = S(laneY(i)), top = y - LH; P('#b8a27a', 0, top, W, LH); q.fillStyle = 'rgba(80,60,40,.28)'; for (let c = -1; c < 10; c++) q.fillRect(c * 16 + (i % 2) * 8, top + LH - 1, 15, .6); q.fillRect(0, top + LH - 1, W, .5);
+        if (i === END + 1) { q.fillStyle = 'rgba(0,0,0,.25)'; q.fillRect(0, top + LH - 1, W, 2); rr(W / 2 - 10, top - 6, 20, LH + 6, 9, '#4a3626'); rr(W / 2 - 8, top - 4, 16, LH + 4, 7.5, '#ffd88a'); q.fillStyle = 'rgba(255,240,200,.5)'; q.fillRect(W / 2 - 1, top - 2, 2, LH + 2); txt('안티오키아', W / 2, top - 8, 5, '#ffe2a8'); } } /* 마지막 도시 위: 안티오키아 성벽과 열린 성문 */
+      for (let i = i0; i <= i1; i++) { const Ln = lanes[i]; if (!Ln) continue; const y = S(laneY(i)), top = y - LH, below = lanes[i - 1], above = lanes[i + 1];
+        if (Ln.t === 'grass') { P(i % 2 ? C.gA : C.gB, 0, top, W, LH); q.fillStyle = C.gTuft; for (let k = 0; k < 7; k++) { const gx = hh(i, k) * W, gy = top + 2 + hh(k, i) * (LH - 4); q.fillRect(gx, gy, .6, 1.6); q.fillRect(gx + 1, gy + .4, .6, 1.2); } if (hh(i, 9) < .5) { const fx = hh(i, 11) * W; q.fillStyle = hh(i, 12) < .5 ? '#f2e6c4' : '#e8a0a0'; q.fillRect(fx, top + 5, 1, 1); q.fillRect(fx + 5, top + 8, 1, 1); } }
+        else if (Ln.t === 'road') { P(C.road, 0, top, W, LH); q.fillStyle = C.rut; q.fillRect(0, top + 3, W, 1); q.fillRect(0, top + LH - 4, W, 1); for (let k = 0; k < 6; k++) { q.fillStyle = 'rgba(255,240,210,.18)'; q.fillRect(hh(i, k) * W, top + 5 + (k % 3), 2, .6); } if (above && above.t === 'road') { q.fillStyle = 'rgba(120,92,56,.35)'; for (let x = 2; x < W; x += 8) q.fillRect(x, top, 4, .5); } }
+        else if (Ln.t === 'river') { const g = q.createLinearGradient(0, top, 0, top + LH); g.addColorStop(0, C.waterD); g.addColorStop(1, C.water); q.fillStyle = g; q.fillRect(0, top, W, LH); for (let k = 0; k < 6; k++) { const wx = ((hh(i, k) * W + tt * 7 * Ln.dir) % W + W) % W; q.fillStyle = `rgba(255,255,255,${.12 + .1 * Math.sin(tt * 3 + k + i)})`; q.fillRect(wx, top + 3 + (k % 3) * 3, 4 + (k % 2) * 2, .5); }
+          if (!above || above.t !== 'river') { q.fillStyle = C.bank; q.fillRect(0, top, W, 1.2); q.fillStyle = 'rgba(255,255,255,.25)'; q.fillRect(0, top + 1.2, W, .5); } if (!below || below.t !== 'river') { q.fillStyle = 'rgba(20,50,60,.35)'; q.fillRect(0, top + LH - 1, W, 1); } }
+        else if (Ln.t === 'legion') { P(C.via, 0, top, W, LH); q.fillStyle = C.viaJ; for (let r = 0; r < 2; r++) { q.fillRect(0, top + r * 6, W, .5); for (let x = (r * 5) % 10; x < W; x += 10) q.fillRect(x, top + r * 6, .5, 6); } q.fillStyle = '#c9b48a'; q.fillRect(0, top, W, .8);
+          if (Ln.warn > 0) { const a = .35 + .3 * Math.sin(tt * 20); P(`rgba(214,64,44,${a})`, 0, top, W, LH); rr(W / 2 - 36, top + 2, 72, 8, 4, 'rgba(60,10,6,.75)'); txt('⚠ 로마 군단이 지나가요', W / 2, top + 7.8, 5, '#fff'); } }
+        else if (Ln.t === 'town') { P(i % 2 ? C.pave : C.pave2, 0, top, W, LH); q.fillStyle = 'rgba(120,96,62,.22)'; q.fillRect(0, top + LH - .5, W, .5); for (let k = 0; k < 7; k++) q.fillRect(((k * 19 + (i % 2) * 9) % W), top, .5, LH); }
+        /* 줄마다 앞면 그늘(블록처럼 보이게) */
+        if (below && below.t !== Ln.t && Ln.t !== 'river') { q.fillStyle = Ln.t === 'grass' ? C.gSide : Ln.t === 'town' ? C.paveSide : C.roadSide; q.fillRect(0, top + LH - 1.2, W, 1.2); }
+        if (Ln.t === 'town' && Ln.row === 0 && i > 0) { tower(0, top); tower(W - CW, top); } }
       // 물건·사람(아래 줄부터 그려야 겹침이 자연스럽다)
       for (let i = i1; i >= i0; i--) { const Ln = lanes[i]; if (!Ln) continue; const y = S(laneY(i)) - 1.5;
-        if (Ln.t === 'grass') { for (const c of Ln.trees) (hh(i, c) < .55 ? olive : rock)(c * CW + CW / 2, y, .9); if (Ln.scroll >= 0) { const sx2 = Ln.scroll * CW + CW / 2, b = Math.sin(tt * 4 + i) * 1; P('#efe2c4', sx2 - 3, y - 6 + b, 6, 4); P('#a07a4a', sx2 - 4, y - 6.5 + b, 1.5, 5); P('#a07a4a', sx2 + 2.5, y - 6.5 + b, 1.5, 5); } }
-        if (Ln.t === 'river') for (const o of Ln.logs) { P('#6a4a2a', o.x, y - 6, Ln.len, 5); P('#8a6a42', o.x, y - 6, Ln.len, 1.5); P('#4a321c', o.x, y - 6, 1.5, 5); P('#4a321c', o.x + Ln.len - 1.5, y - 6, 1.5, 5); }
+        if (Ln.t === 'grass') { for (const c of Ln.trees) { const h0 = hh(i, c); (h0 < .45 ? olive : h0 < .7 ? cypress : rock)(c * CW + CW / 2, y); } if (Ln.scroll >= 0) { const sx2 = Ln.scroll * CW + CW / 2, b = Math.sin(tt * 4 + i) * 1; const gl = .35 + .25 * Math.sin(tt * 5 + i); ell(sx2, y - 4 + b, 6, 4, `rgba(255,220,130,${gl * .45})`); ell(sx2, y + .3, 3.5, 1, 'rgba(0,0,0,.2)'); rr(sx2 - 3, y - 6.5 + b, 6, 4, .6, '#f3e7c8'); q.fillStyle = 'rgba(120,90,50,.5)'; q.fillRect(sx2 - 2, y - 5.2 + b, 4, .4); q.fillRect(sx2 - 2, y - 4 + b, 3, .4); rr(sx2 - 4.2, y - 7.2 + b, 1.8, 5.4, .9, '#a8763e'); rr(sx2 + 2.4, y - 7.2 + b, 1.8, 5.4, .9, '#a8763e'); } }
+        if (Ln.t === 'river') for (const o of Ln.logs) logDraw(o.x, y + .5, Ln.len);
         if (Ln.t === 'road') for (const o of Ln.obs) { if (Ln.k === 'cart') cart(o.x, y, Ln.dir); else if (Ln.k === 'rider') rider(o.x, y, Ln.dir, tt); else fig('t_cape', o.x, y, Ln.dir, 1.35, { tx: o.x - Ln.dir * 4 }); }
         if (Ln.t === 'legion' && Ln.x > -300 && Ln.x < W + 300) for (let k = -6; k <= 6; k++) { const lx = Ln.x - k * 13 * Ln.dir; if (lx > -12 && lx < W + 12) { fig('t_soldier', lx, y, Ln.dir, 1.4, { tx: lx - Ln.dir * 4 }); if (k === 0) P('#c9a14e', lx - .5, y - 26, 1, 10); } }
-        if (Ln.t === 'town' && Ln.row === 2) { const tw = TOWNS[Ln.tw]; P('rgba(40,26,14,.75)', W / 2 - 34, y - 32, 68, 10); txt(tw.n, W / 2, y - 24.5, 6.5, '#ffe2a8'); }
-        for (const dd of DIS) if (dd.lane === i) { const dx = dd.col * CW + CW / 2; fig(dd.ai, dx, y, -1, 1.45, dd.ok ? { pose: dd.elder ? 'arms' : 'kneel' } : {}); txt(dd.ok ? '♥' : (dd.elder ? '★' : '…'), dx, y - 22, 6.5, dd.ok ? '#e25a6a' : (dd.elder ? '#ffd27a' : '#fff4e0')); }
+        if (Ln.t === 'town' && Ln.row === 2) { const tw = TOWNS[Ln.tw]; q.font = `700 6px ${FONT}`; const tw2 = Math.max(44, q.measureText(tw.n).width + 16); rr(W / 2 - tw2 / 2, y - 33, tw2, 11, 5.5, 'rgba(36,24,14,.82)', 'rgba(226,182,92,.7)', .6); txt(tw.n, W / 2, y - 25.6, 6, '#ffe2a8'); }
+        for (const dd of DIS) if (dd.lane === i) { const dx = dd.col * CW + CW / 2; fig(dd.ai, dx, y, -1, 1.45, dd.ok ? { pose: dd.elder ? 'arms' : 'kneel' } : {}); const by = y - 25 + (dd.ok ? 0 : Math.sin(tt * 3 + dd.col) * .8); if (!dd.ok) { ell(dx, y + .3, 4, 1.2, 'rgba(0,0,0,.18)'); rr(dx - 4.5, by - 4.5, 9, 7, 3.5, dd.elder ? '#ffe7a6' : '#fff8ea', 'rgba(80,60,30,.5)', .4); q.fillStyle = dd.elder ? '#ffe7a6' : '#fff8ea'; q.beginPath(); q.moveTo(dx - 1, by + 2.3); q.lineTo(dx + 1.2, by + 2.3); q.lineTo(dx, by + 4); q.fill(); txt(dd.elder ? '★' : '…', dx, by + 1.2, 5, dd.elder ? '#b07a12' : '#6a5030'); } else txt('♥', dx, by, 6, '#e25a6a'); }
         if (i === pl.lane || (pl.hop > 0 && i === Math.round(-pl.fy / LH))) { if (i === pl.lane) { const jump = pl.hop > 0 ? Math.sin((1 - pl.hop / .14) * Math.PI) * 4 : 0, blink = pl.inv > 0 && Math.floor(pl.inv * 10) % 2; const py = S(pl.y) - 1.5 - jump;
+            const gy = S(pl.y) - 1; ell(pl.x - pl.face * 3, gy + .6, 7 - jump * .6, 1.8 - jump * .15, 'rgba(0,0,0,.25)'); for (const p of dust) { q.fillStyle = `rgba(240,225,190,${p.t * 2})`; q.fillRect(p.x, S(p.y) - 1.5, 1.2, 1.2); }
             if (pl.dead > 0) { txt('✕', pl.x, py - 14, 7, '#ff8a6a'); } else if (!blink) { fig('barn', pl.x - pl.face * 6, py + 1, pl.face, 1.35); fig('paul', pl.x, py, pl.face, 1.5); } } } }
+      /* 저녁 햇살과 가장자리 그늘 */
+      { const g = q.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(255,190,110,.10)'); g.addColorStop(.5, 'rgba(255,190,110,0)'); g.addColorStop(1, 'rgba(30,20,40,.18)'); q.fillStyle = g; q.fillRect(0, 0, W, H);
+        const v = q.createRadialGradient(W / 2, H * .55, H * .25, W / 2, H * .55, H * .8); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(10,6,4,.35)'); q.fillStyle = v; q.fillRect(0, 0, W, H); }
       // 위: 진행 막대(도시 표시)
-      P('rgba(10,8,14,.72)', 0, 0, W, 11); const pr = Math.min(1, best / END); P('#3a3a4a', 8, 6, W - 16, 2); P('#e2b65c', 8, 6, (W - 16) * pr, 2); TOWNS.forEach((tw, ti) => { const tx = 8 + (W - 16) * tw.at / END; P(ti <= townShown ? '#ffd27a' : '#6a6a7a', tx - 1.5, 4.5, 3, 5); }); txt(`${scoreNow()}점`, W - 4, 4.6, 4.2, '#ffe2a8', 'right'); txt(`♥ ${cheered}/${TOTD}`, 4, 4.6, 4.2, '#ffb0b0', 'left');
-      if (msgT > 0) { const a = Math.min(1, msgT * 2); q.globalAlpha = a; P('rgba(20,14,8,.78)', 6, H * .2, W - 12, 12); txt(msg, W / 2, H * .2 + 8.2, 5.6, '#ffe2a8'); q.globalAlpha = 1; }
-      if (state === 'ready') { P('rgba(6,4,10,.78)', 0, 0, W, H); txt('왔던 길로 다시', W / 2, H * .38, 10, '#ffe2a8'); txt('데르베 → 리스트라 → 이코니온 → 안티오키아', W / 2, H * .38 + 10, 4.6, '#cfc4ae'); txt('화면을 누르면 시작', W / 2, H * .38 + 24, 6.5, `rgba(255,214,120,${.6 + .4 * Math.sin(tt * 4)})`); }
-      else if (cd > 0) { P('rgba(6,4,10,.72)', 6, H * .26, W - 12, 78); txt('사도 14,21-23', W / 2, H * .26 + 9, 5, '#cfc4ae');
-        ['👆 누르면 한 칸 앞으로', '↔ 옆으로 밀거나 양끝을 누르면 옆으로', '수레·말·강도·로마 군단을 피하고', '강은 통나무를 밟고 건너요', '도시의 제자들(…)에게 가서 격려해요', '머뭇거리면 화면이 밀려 와요'].forEach((l, k) => txt(l, W / 2, H * .26 + 20 + k * 8, 5.2, '#f4ecdd'));
-        txt(cd > 1.2 ? '준비하세요' : String(Math.ceil(cd)), W / 2, H * .26 + 74, 7, '#ffe2a8'); }
+      { const g = q.createLinearGradient(0, 0, 0, 16); g.addColorStop(0, 'rgba(14,10,8,.85)'); g.addColorStop(1, 'rgba(14,10,8,0)'); q.fillStyle = g; q.fillRect(0, 0, W, 16);
+        rr(3, 2.5, 22, 7, 3.5, 'rgba(255,255,255,.08)', 'rgba(255,176,176,.35)', .4); txt(`♥ ${cheered}/${TOTD}`, 14, 7.6, 4.3, '#ffc0c0');
+        const sc = `${scoreNow()}`; rr(W - 25, 2.5, 22, 7, 3.5, 'rgba(255,255,255,.08)', 'rgba(255,214,120,.35)', .4); txt(sc, W - 14, 7.6, 4.5, '#ffe2a8');
+        const x0 = 30, x1 = W - 30, pr = Math.min(1, best / END), px = x0 + (x1 - x0) * Math.min(1, -pl.y / LH / END); rr(x0, 5.4, x1 - x0, 1.4, .7, 'rgba(255,255,255,.14)'); rr(x0, 5.4, Math.max(1.4, (x1 - x0) * pr), 1.4, .7, '#e2b65c');
+        TOWNS.forEach((tw, ti) => { const tx = x0 + (x1 - x0) * tw.at / END; ell(tx, 6.1, 1.9, 1.9, ti <= townShown ? '#ffd27a' : '#55505a'); ell(tx, 6.1, .8, .8, ti <= townShown ? '#fff4d0' : '#7a7480'); });
+        ell(px, 6.1, 2.6, 2.6, 'rgba(255,220,140,.35)'); ell(px, 6.1, 1.4, 1.4, '#fff'); txt(TOWNS[Math.min(3, townShown + (townShown < 3 ? 1 : 0))].n.replace('피시디아 ', ''), W / 2, 13.6, 3.6, 'rgba(255,236,200,.75)', 'center', 500); }
+      if (msgT > 0) { const a = Math.min(1, msgT * 2); q.globalAlpha = a; q.font = `700 5.4px ${FONT}`; const mw = Math.min(W - 10, q.measureText(msg).width + 14); rr(W / 2 - mw / 2, H * .2, mw, 11, 5.5, 'rgba(28,18,10,.84)', 'rgba(226,182,92,.6)', .5); txt(msg, W / 2, H * .2 + 7.6, 5.4, '#ffe2a8'); q.globalAlpha = 1; }
+      if (state === 'ready') { const g = q.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(10,6,4,.55)'); g.addColorStop(1, 'rgba(10,6,4,.85)'); q.fillStyle = g; q.fillRect(0, 0, W, H);
+        txt('사도 14,21-23', W / 2, H * .34, 4.4, '#cdbb98', 'center', 500); txt('왔던 길로 다시', W / 2, H * .34 + 13, 11, '#ffe2a8', 'center', 900);
+        q.fillStyle = 'rgba(226,182,92,.6)'; q.fillRect(W / 2 - 14, H * .34 + 18, 28, .5); txt('데르베 · 리스트라 · 이코니온 · 안티오키아', W / 2, H * .34 + 25, 4.3, '#e8dcc4', 'center', 500);
+        rr(W / 2 - 30, H * .34 + 34, 60, 11, 5.5, `rgba(226,182,92,${.75 + .2 * Math.sin(tt * 4)})`); txt('눌러서 시작', W / 2, H * .34 + 41.4, 5.4, '#2a1a0a', 'center', 800); }
+      else if (cd > 0) { const by = H * .3; rr(10, by, W - 20, 56, 6, 'rgba(20,13,8,.86)', 'rgba(226,182,92,.55)', .5);
+        [['누르기', '한 칸 앞으로'], ['옆으로 밀기', '옆으로 (양끝 눌러도)'], ['피하기', '수레 · 말 · 강도 · 로마 군단'], ['강', '통나무를 밟고 건너요'], ['도시', '제자( … )에게 가서 격려']].forEach(([k, v], n) => { txt(k, 40, by + 10 + n * 7.6, 4.4, '#e2b65c', 'right', 700); txt(v, 44, by + 10 + n * 7.6, 4.2, '#f4ecdd', 'left', 500); });
+        const n = cd > 2.4 ? '' : String(Math.ceil(cd)); txt(n || '머뭇거리면 화면이 밀려 와요', W / 2, by + 51, n ? 7 : 4.2, n ? '#ffe2a8' : '#cdbb98', 'center', n ? 900 : 500); }
       q.restore(); X.drawParts(dt0);
     });
   };
