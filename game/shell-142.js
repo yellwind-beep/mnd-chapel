@@ -212,7 +212,7 @@ function backupUI() {
 
 /* ---------- 미니게임 모음 (?mini=1): 리듬 말고 모든 놀이를 바로 해 보기 ---------- */
 const MNAME = { sort: '말씀 잇기', dash: '점프·숙이기 달리기', carry: '판자 다리 놓기', sneak: '한 칸씩 보드판', leak: '짐 내던지기', lamps: '좌우 계단 오르기' };
-const MINFO = { dash: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 40초' }, carry: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 1분' }, sneak: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 3분' }, lamps: { tag: ['큰 화면', '⏱ 이번 달 순위'], t: '약 1분' }, leak: { tag: ['가로 화면', '⏱ 이번 달 순위'], t: '약 1분 반' }, sort: { tag: ['손가락으로 잇기', '⏱ 이번 달 순위'], t: '약 1분' } };
+const MINFO = { doubt: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 1분' }, dash: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 40초' }, carry: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 1분' }, sneak: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 3분' }, lamps: { tag: ['큰 화면', '⏱ 이번 달 순위'], t: '약 1분' }, leak: { tag: ['가로 화면', '⏱ 이번 달 순위'], t: '약 1분 반' }, sort: { tag: ['손가락으로 잇기', '⏱ 이번 달 순위'], t: '약 1분' } };
 const MTHUMB = { dash: 'city_hd', leak: 'storm_hd' };
 function miniAlbum() {
   show('album'); stat('mini', 'list'); if (window.PaulSFX) PaulSFX.play('page', .4); if ($('alK')) $('alK').textContent = '바로 하는 놀이';
@@ -225,7 +225,7 @@ function miniAlbum() {
   CH.forEach((c, i) => { const seq = (STORY[c.ep] && STORY[c.ep].seq) || []; const cnt = {};
     seq.forEach((x) => { if (!x || !x.play || x.play === 'rhythm') return; const idx = cnt[x.play] = (cnt[x.play] === undefined ? 0 : cnt[x.play] + 1); all.push({ c, i, x, idx }); }); });
   // 명예의 전당: 게임별 이번 달 1등(매달 1일 새로)
-  const FG = [['dashe', '군중 달리기 · 쉬움'], ['dash', '군중 달리기 · 보통'], ['dashh', '군중 달리기 · 어려움'], ['carry', '바오로 부축하기'], ['sneak', '경비병 몰래'], ['lamps', '등불 계단'], ['leak', '폭풍 속 짐 던지기']];
+  const FG = [['dashe', '군중 달리기 · 쉬움'], ['dash', '군중 달리기 · 보통'], ['dashh', '군중 달리기 · 어려움'], ['doubt', '의심 풀기'], ['carry', '바오로 부축하기'], ['sneak', '경비병 몰래'], ['lamps', '등불 계단'], ['leak', '폭풍 속 짐 던지기']];
   const fame = el('div', 'fame'); fame.appendChild(el('b', 'fh', '🏆 이번 달 명예의 전당')); const fl = el('div', 'fl', '불러오는 중…'); fame.appendChild(fl); L.appendChild(fame);
   const fameFail = () => { fl.innerHTML = ''; fl.appendChild(el('div', 'fe', '지금은 불러올 수 없어요. 인터넷 연결을 확인해 주세요.')); const rb = el('button', 'frt', '명예의 전당 다시 불러오기'); rb.type = 'button'; rb.onclick = loadFame; fl.appendChild(rb); };
   function loadFame() { fl.textContent = '불러오는 중…'; const fn0 = fame.querySelector('.fn'); if (fn0) fn0.remove();
@@ -246,14 +246,16 @@ function miniAlbum() {
       fl.appendChild(row); });
     fame.appendChild(el('small', 'fn', `${r.reset}에 새로 시작해요`)); }).catch(fameFail); }
   loadFame();
-  const groups = [['몸으로 하는 놀이', '달리고, 다리를 놓고, 몰래 걷고, 계단을 올라요.', all.filter((g) => g.x.play !== 'sort')], ['말씀 잇기', '장마다 그날 들은 말씀을 이어 맞춰요.', all.filter((g) => g.x.play === 'sort')]];
+  /* 2026-12-27 새 놀이 15개(story/minis.js): 장마다 하나씩 — 맨 위에 따로 모음 */
+  const NEW = []; try { if (window.PAUL_MINI_AT) CH.forEach((c, i) => { const m = window.PAUL_MINI_AT[c.ep]; if (m) NEW.push({ c, i, x: m.step, idx: 0 }); }); } catch (e) {}
+  const groups = [['✨ 새 놀이 15개', '장마다 하나씩 새로 만든 놀이예요. 30초 안팎, 해 보고 느낌을 알려 주세요.', NEW], ['몸으로 하는 놀이', '달리고, 다리를 놓고, 몰래 걷고, 계단을 올라요.', all.filter((g) => g.x.play !== 'sort')], ['말씀 잇기', '장마다 그날 들은 말씀을 이어 맞춰요.', all.filter((g) => g.x.play === 'sort')]];
   for (const [ht, hs, list] of groups) { if (!list.length) continue;
     const h = el('div', 'alh'); h.appendChild(el('b', '', ht)); h.appendChild(el('small', '', hs)); L.appendChild(h);
     list.forEach(({ c, i, x, idx }, n) => {
       const b = el('button', 'al'); b.type = 'button'; const im = el('img'); const tb = MTHUMB[x.play] || (x.bg && /^[a-z0-9]+$/.test(x.bg) ? x.bg : (VBG[c.ep] || 'road')); im.src = `bg/${tb}.png`; im.onerror = () => { im.src = `bg/${VBG[c.ep] || 'road'}.png`; }; im.alt = ''; b.appendChild(im);
       const tx = el('span', 'tx'); const nm = x.play === 'sort' && (x.title || '') === '말씀 잇기' ? c.name : (x.title || MNAME[x.play] || '미니게임');
       tx.appendChild(el('b', '', `${n + 1}. ${nm}`)); tx.appendChild(el('small', '', `${i + 1}장 ${c.name}${x.cite ? ' · ' + x.cite : ''}`));
-      const inf = MINFO[x.play] || { tag: [] }; const gs = el('span', 'gs'); for (const t of inf.tag) gs.appendChild(el('span', '', t)); if (inf.t) gs.appendChild(el('span', '', inf.t)); tx.appendChild(gs);
+      const inf = MINFO[x.play] || (window.PaulMinis && window.PaulMinis[x.play] ? { tag: ['새 놀이'], t: '약 30초' } : { tag: [] }); const gs = el('span', 'gs'); for (const t of inf.tag) gs.appendChild(el('span', '', t)); if (inf.t) gs.appendChild(el('span', '', inf.t)); tx.appendChild(gs);
       const sv = (SS[c.ep] || {})[x.play] || 0; const sr = el('span', 'stars' + (sv ? '' : ' none'), sv ? '★'.repeat(sv) + '☆'.repeat(3 - sv) : '☆☆☆'); b.appendChild(tx); b.appendChild(sr);
       b.onclick = () => openFrame(`story/index.html?id=${c.ep}&embed=1&try=${x.play}&k=${idx}`);
       L.appendChild(b); }); }
@@ -594,7 +596,7 @@ async function finale() {
 /* ---------- 수첩 ---------- */
 const VOICED = new Set(["athens.near", "athens.some", "athens.unknown", "caesarea.chain", "caesarea.courage", "caesarea.good", "corinth.fear", "corinth.notgiveup", "corinth.tent", "damascus.brother", "damascus.grace", "damascus.who", "ephesus.idols", "ephesus.mob", "ephesus.renew", "jerusalem.barnabas", "jerusalem.christian", "jerusalem.setapart", "miletus.entrust", "miletus.give", "miletus.weep", "philippi.content", "philippi.here", "philippi.midnight", "rome.race", "rome.useful", "rome.welcome", "split.forgive", "split.mark", "split.split", "storm.bread", "storm.kind", "storm.takeheart"]);
 const SRC = (c) => (/^사도/.test(c) ? '사도행전' : /^(1|2)?(코린|테살|티모|로마|갈라|에페|필리|콜로)/.test(c) ? '바오로의 편지' : /^(마태|마르|루카|요한)/.test(c) ? '복음서' : '성경');
-function notebookData() { const M = get(MK, {}), P = prog(); const H = M.heard || {}, K = M.keep || {}; return CH.map((c, i) => ({ i, ep: c.ep, name: c.name, keep: K[c.ep], ans: P.ans[c.ep], act: P.acts[c.ep], my: P.my && P.my[c.ep] && P.my[c.ep].t, words: Object.entries(H[c.ep] || {}) })).filter((x) => x.words.length || x.act); }
+function notebookData() { const M = get(MK, {}), P = prog(); const H = M.heard || {}, K = M.keep || {}; const AP = M.apply || {}; return CH.map((c, i) => ({ i, ep: c.ep, name: c.name, keep: K[c.ep], ans: P.ans[c.ep], act: P.acts[c.ep] || (AP[c.ep] && AP[c.ep].a), my: P.my && P.my[c.ep] && P.my[c.ep].t, words: Object.entries(H[c.ep] || {}) })).filter((x) => x.words.length || x.act); }
 function notebook() {
   show('notebook'); if (window.PaulSFX) PaulSFX.play('page', .45); const D = notebookData(); const n = D.reduce((a, x) => a + x.words.length, 0);
   $('nbSub').textContent = D.length ? `${D.length}개 장에서 들은 말씀 ${n}개 · 별표는 간직한 말씀, 노란 줄은 내 다짐이에요.` : '아직 기록이 없어요. 길을 걸으며 말씀을 들어 보세요.';
