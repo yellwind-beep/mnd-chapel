@@ -148,6 +148,7 @@ function render(out) {
   draw();
   drawRq();
   pushUI();
+  resyncPush();
 }
 function draw() {
   document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === tab)));
@@ -255,24 +256,39 @@ function pushUI() {
     $('#pushState').textContent = '✅ 이 휴대폰으로 알림을 받고 있습니다.';
   }
 }
+const devName = () => (navigator.userAgentData && navigator.userAgentData.platform) || (/Android/.test(navigator.userAgent) ? 'Android' : /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : 'PC');
+async function resubscribe() {
+  const token = await fbToken();
+  const out = await call({ action: 'subscribe', token, device: devName() });
+  if (!out.ok) throw new Error(out.error);
+  try { localStorage.setItem(PUSH_KEY, auth.chapel); localStorage.setItem(PUSH_KEY + '-token', token); } catch (e) {}
+  return out;
+}
+// 알림을 켜 둔 휴대폰은 화면을 열 때마다 조용히 다시 등록 (토큰이 바뀌었거나 서버 목록에서 빠졌을 때 대비)
+let resynced = false;
+function resyncPush() {
+  if (resynced || !pushSupported || Notification.permission !== 'granted' || getSaved(PUSH_KEY) !== (auth && auth.chapel)) return;
+  resynced = true; resubscribe().catch(() => {});
+}
 $('#pushOn').addEventListener('click', async () => {
   const b = $('#pushOn'); b.disabled = true; b.textContent = '설정 중…';
   try {
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') throw new Error('알림 허용이 필요합니다.');
-    const token = await fbToken();
-    const out = await call({ action: 'subscribe', token, device: (navigator.userAgentData && navigator.userAgentData.platform) || (/Android/.test(navigator.userAgent) ? 'Android' : /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : 'PC') });
-    if (!out.ok) throw new Error(out.error);
-    try { localStorage.setItem(PUSH_KEY, auth.chapel); localStorage.setItem(PUSH_KEY + '-token', token); } catch (e) {}
+    await resubscribe(); resynced = true;
     toast('알림을 켰습니다');
   } catch (e) { toast(e.message || '알림을 켜지 못했습니다'); $('#pushState').textContent = '알림을 켜지 못했습니다: ' + (e.message || ''); }
   b.disabled = false; b.textContent = '이 휴대폰으로 알림 받기';
   pushUI();
 });
 $('#pushTest').addEventListener('click', async () => {
-  const b = $('#pushTest'); b.disabled = true;
-  try { const out = await call({ action: 'testpush' }); toast(out.ok && out.pushed ? '시험 알림을 보냈습니다' : '보내지 못했습니다. 알림을 다시 켜 주세요'); } catch (e) { toast('연결에 실패했습니다'); }
-  b.disabled = false;
+  const b = $('#pushTest'); b.disabled = true; b.textContent = '보내는 중…';
+  try {
+    let out = await call({ action: 'testpush' });
+    if (!(out.ok && out.pushed)) { await resubscribe(); out = await call({ action: 'testpush' }); }
+    toast(out.ok && out.pushed ? '시험 알림을 보냈습니다' : '보내지 못했습니다. 알림 그만 받기 → 다시 알림 받기를 눌러 주세요');
+  } catch (e) { toast((e && e.message) || '연결에 실패했습니다'); }
+  b.disabled = false; b.textContent = '시험 알림 보내기';
 });
 $('#pushOff').addEventListener('click', async () => {
   try { const token = getSaved(PUSH_KEY + '-token'); if (token) await call({ action: 'unsubscribe', token }); } catch (e) {}
