@@ -72,15 +72,21 @@
     E.move((pt) => { if (!drag || S.over || boss) return; drag.d += Math.hypot(pt.x - drag.a.x, pt.y - drag.a.y); if (drag.d > 5) cut(drag.a, pt); drag.a = pt; });
     E.up(() => { if (drag && drag.wait && drag.d <= 5 && !S.over && !boss) block(drag.l); drag = null; });
 
-    const spawn = () => { const p2 = S.t >= T1, free = [0, 1, 2].filter((l) => !ox.some((o) => o.l === l && !o.back && !o.gone && o.x > 150)); if (!free.length) { sp = .4; return; }
-      const l = pick(free), n = S.t < 6 ? 1 : p2 ? pick([1, 2, 2, 3]) : pick([1, 2, 2]), v = 30 + Math.min(17, S.t * .42) + R(-2, 2), g0 = p2 && (S.t < T1 + 3 || Math.random() < .42); /* 2구간 첫 황소는 꼭 화환 */
-      for (let i = 0; i < n; i++) ox.push({ l, x: W + 4 + i * 27, v0: v, v, c: (seed++) % 3, gar: g0 && i === 0 ? 1 : 0, ph: R(0, 4), st: 0, stop: 0 });
-      sp = Math.max(1.35, (p2 ? 2.35 : 2.5) - S.t * .024) + n * .22 + R(0, .3); };
+    const spawn = () => { const p2 = S.t >= T1, free = [0, 1, 2].filter((l) => !ox.some((o) => o.l === l && !o.back && !o.gone && o.x > W - 40)); if (!free.length) { sp = .3; return; }
+      /* 동시에 여러 길: 시간이 갈수록 두 길·세 길 동시 돌진이 잦아진다 */
+      const multi = S.t < 4 ? 1 : Math.random() < Math.min(.75, .3 + S.t * .012) ? (p2 && free.length === 3 && Math.random() < .35 ? 3 : 2) : 1;
+      const ls = shufL(free).slice(0, multi); if (multi >= 3) { say('세 길 동시 돌진!', W / 2 + 20, 24, '#ffb07a', 8); E.tone(180, .2, 'sawtooth', .05); E.buzz(25); } else if (multi === 2 && Math.random() < .3) say('두 길에서 와요!', W / 2 + 20, 24, '#ffd0a0', 7);
+      const base = 34 + Math.min(28, S.t * .7);
+      ls.forEach((l, j) => { const n = S.t < 6 ? 1 : multi >= 2 ? pick([1, 1, 2]) : p2 ? pick([1, 2, 2, 3]) : pick([1, 2, 2]), rush = S.t > 8 && Math.random() < Math.min(.3, .08 + S.t * .005), v = (base + R(-3, 3)) * (rush ? 1.6 : 1), g0 = p2 && j === 0 && !rush && (S.t < T1 + 3 || Math.random() < .42);
+        for (let i = 0; i < n; i++) ox.push({ l, x: W + 4 + i * 27 + j * R(0, 14), v0: v, v, c: (seed++) % 3, gar: g0 && i === 0 ? 1 : 0, ph: R(0, 4), st: 0, stop: 0, rush: rush ? 1 : 0 });
+        if (rush) say('성난 황소!', W - 30, LY[l] - 24, '#ff9a7a', 6.5); });
+      sp = Math.max(.85, (p2 ? 1.9 : 2.1) - S.t * .03) + multi * .35 + R(0, .3); };
+    const shufL = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const reach = () => { S.fire++; S.combo = 0; shk = .7; E.buzz(60); E.sfx.no(); say(['제단 불이 커졌어요!', '한 번만 더 닿으면 끝!', '제물이…'][S.fire - 1] || '', 58, 26, '#ff9a7a', 8); };
     const finish = (lost) => { if (S.over) return; S.over = 1; const bonus = lost ? 0 : (3 - S.fire) * 100; add(bonus);
       const rate = S.perf / Math.max(1, S.back + S.fire), sc = lost ? .4 : S.fire === 0 ? (rate >= .3 ? 1 : .88) : S.fire === 1 ? .78 : .62;
       E.fin({ sc, pts: S.pts, fires: S.fire, msgs: [`${S.pts}점 · 황소를 모두 돌려보냈어요. 사도들은 군중이 제물을 바치지 못하게 가까스로 말렸어요. (사도 14,18 참조)`, `${S.pts}점 · 몇 번 뚫렸지만 가까스로 군중을 말렸어요. (사도 14,18 참조)`, `${S.pts}점 · 군중을 말리기는 쉽지 않았어요. 그래도 사도들은 끝까지 외쳤어요.`] }); };
-    window.__oxen = () => ({ S: Object.assign({}, S), ox: ox.map((o) => ({ l: o.l, x: o.x, gar: o.gar, back: !!o.back, gone: !!o.gone })), kid: kid && { x: kid.x, y: kid.y }, boss: boss && { x: boss.x, g: boss.g, done: boss.done, wait: boss.wait }, LY, PZ0, PZ1 });
+    window.__oxen = () => ({ S: Object.assign({}, S), ox: ox.map((o) => ({ l: o.l, x: o.x, gar: o.gar, back: !!o.back, gone: !!o.gone })), kid: kid && { x: kid.x, y: kid.y }, boss: boss && { x: boss.x, g: boss.g, done: boss.done, wait: boss.wait }, LY, PZ0, PZ1, W, H });
 
     const drawOx = (o, x, y, sc, tt, dir) => { const moving = !(o.stop > 0), fr = moving ? Math.floor(tt * (o.back ? 14 : 7) + o.ph) % 4 : 1, hot = !o.back && !o.big && !o.gar && !o.gone && o.x <= PZ1 && o.x >= GX, s = oxSpr(o.c, fr, o.gar, hot || (o.hit > 0)), k = sc / 3; q.fillStyle = 'rgba(30,16,8,.3)'; q.beginPath(); q.ellipse(x + 16 * sc, y - .2, 14 * sc, 1.8 * sc, 0, 0, 7); q.fill();
       q.save(); q.imageSmoothingEnabled = false; const bob = moving && fr % 2 ? -.4 : 0; if (dir > 0) { q.translate(x + 30 * sc, y - 21.3 * sc + bob); q.scale(-1, 1); } else q.translate(x, y - 21.3 * sc + bob); q.drawImage(s, 0, 0, 90 * k, 66 * k); q.restore(); };
@@ -127,7 +133,7 @@
       /* 사람과 황소: 뒤쪽 길부터 */
       const G3 = [{ ai: 'barn' }, { ai: 'paul' }, { ai: 't_young', c: '#4a7a8a' }];
       for (let l = 0; l < 3; l++) { E.fig({ x: GX - 5, y: LY[l] + 1, tx: GX - 5, dir: 1, ai: G3[l].ai, c: G3[l].c, sc: 2.1 * FK, pose: arm[l] > 0 ? 'arms' : null }, tt);
-        for (const o of ox.filter((o) => o.l === l).sort((a, b) => b.x - a.x)) { drawOx(o, o.x, LY[l] + 2, 1, tt, o.back ? 1 : -1); if (o.stop > 0) E.txt('!', o.x + 6, LY[l] - 22, 9, '#fff4c0');
+        for (const o of ox.filter((o) => o.l === l).sort((a, b) => b.x - a.x)) { if (o.rush && !o.back && !o.gone) { for (let k = 0; k < 4; k++) { const f = (tt * 3 + k * .25 + o.ph) % 1; q.fillStyle = `rgba(214,190,150,${.5 * (1 - f)})`; q.beginPath(); q.ellipse(o.x + 26 + f * 14, LY[l] - 1 - f * 4, 2 + f * 3, 1.4 + f * 2, 0, 0, 7); q.fill(); } q.fillStyle = 'rgba(255,80,40,.18)'; q.beginPath(); q.ellipse(o.x + 15, LY[l] - 9, 17, 10, 0, 0, 7); q.fill(); } drawOx(o, o.x, LY[l] + 2, 1, tt, o.back ? 1 : -1); if (o.stop > 0) E.txt('!', o.x + 6, LY[l] - 22, 9, '#fff4c0');
           if (o.gar && !o.back && o.x < W - 24) { const k = (tt * 1.4) % 1; q.strokeStyle = `rgba(255,255,255,${.9 - k * .6})`; q.lineWidth = 1.2; q.beginPath(); q.moveTo(o.x + 4, LY[l] - 22 + 2); q.lineTo(o.x + 4 + 16 * k, LY[l] - 20 + 18 * k); q.stroke(); } }
         if (boss && l === 1) { drawOx(boss, boss.x, 100, 2.1, tt, boss.done === 1 ? 1 : -1); E.fig({ x: boss.x + (boss.done === 1 ? -4 : 70), y: 100, tx: boss.x, dir: boss.done === 1 ? 1 : -1, ai: 'priest', sc: 2.6 * FK, walk: 1 }, tt); }
         if (kid && Math.abs(kid.y - LY[l]) <= 13) E.fig({ x: kid.x, y: kid.y, tx: kid.x, dir: 1, ai: kid.ai, c: '#5a9ab0', sc: 1.7 * FK, walk: 1, mark: 1, markC: '#9fe4ff' }, tt); }

@@ -8,7 +8,7 @@ const 관리열쇠_ = '(신부님께 따로 알려 드린 관리 열쇠 — 저�
 const 시간게임_ = ['lamps', 'leak', 'wjerusalem', 'wsplit', 'wathens', 'wmiletus', 'wrome', 'wreturn'], 점수게임_ = ['dash', 'carry', 'sneak', 'dashe', 'dashh', 'doubt', 'revisit', 'oxen', 'quake'];
 function 이달_(d) { return d && /^\d{4}-\d{2}$/.test(String(d.month || '')) ? String(d.month) : Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM'); }
 function 게임기록_(d) {
-  const 목록게임 = 시간게임_.concat(점수게임_), 최소초 = { lamps: 20, leak: 15, dash: 10, dashe: 10, dashh: 10, carry: 15, sneak: 20, doubt: 20, revisit: 25, oxen: 20, quake: 40 }, 최대점 = { dash: 4000, dashe: 4000, dashh: 6000, doubt: 6000, revisit: 6000, oxen: 9000, quake: 9000, carry: 2400, sneak: 1400 };
+  const 목록게임 = 시간게임_.concat(점수게임_), 최소초 = { lamps: 20, leak: 15, dash: 10, dashe: 10, dashh: 10, carry: 15, sneak: 20, doubt: 20, revisit: 25, oxen: 20, quake: 40 }, 최대점 = { dash: 4000, dashe: 4000, dashh: 6000, doubt: 6000, revisit: 6000, oxen: 20000, quake: 9000, carry: 2400, sneak: 1400 };
   const 달 = 이달_(d), p = PropertiesService.getScriptProperties();
   const 새로 = Utilities.formatDate(new Date(Number(달.slice(0, 4)), Number(달.slice(5, 7)), 1), 'Asia/Seoul', 'M월 d일');
   const 읽기 = (g) => { try { return JSON.parse(p.getProperty('rank:' + g + ':' + 달) || '[]'); } catch (err) { return []; } };
