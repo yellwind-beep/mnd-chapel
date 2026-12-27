@@ -1034,7 +1034,7 @@ function drawPick() {
   const btn = (c) => `<li><button type="button" class="c" data-id="${esc(c.id)}" aria-current="${!pickFirst && c.id === cur}"><span>${esc(c.name)}</span>${!pickFirst && c.id === cur ? '<small>지금 보는 성당</small>' : ''}</button></li>`;
   $('#pickList').innerHTML = !list.length ? `<div class="none">${q ? '찾는 성당이 없습니다.' : esc(pickGroup) + '에서는 아직 함께하는 성당이 없습니다.'}</div>`
     : order.map((g) => {
-      const items = list.filter((c) => groupOf(c) === g).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+      const items = list.filter((c) => groupOf(c) === g).sort((a, b) => (b.id === 'mnd') - (a.id === 'mnd') || a.name.localeCompare(b.name, 'ko'));
       if (!items.length) return '';
       return (many ? `<div class="grp">${esc(g)}</div>` : '') + `<ul>${items.map(btn).join('')}</ul>`;
     }).join('');
@@ -1045,7 +1045,9 @@ function openPick(first) {
   const extra = [...new Set(chapels.map(groupOf))].filter((g) => !GROUPS.includes(g));
   const groups = GROUPS.concat(extra);
   const curC = chapels.find((c) => c.id === chapel);
-  pickGroup = (!pickFirst && curC && groupOf(curC)) || groups.find((g) => chapels.some((c) => groupOf(c) === g)) || groups[0];
+  // 처음 오신 분은 국방부 성당이 있는 군(국직)부터, 그 뒤로는 지금 보는 성당의 군부터
+  const home = chapels.find((c) => c.id === 'mnd');
+  pickGroup = (!pickFirst && curC && groupOf(curC)) || (home && groupOf(home)) || groups.find((g) => chapels.some((c) => groupOf(c) === g)) || groups[0];
   $('#pickTabs').hidden = false;
   $('#pickTabs').innerHTML = groups.map((g) => { const n = chapels.filter((c) => groupOf(c) === g).length;
     return `<button type="button" data-g="${esc(g)}" aria-pressed="${g === pickGroup}">${esc(g)}<span class="cnt">${n}</span></button>`; }).join('');
