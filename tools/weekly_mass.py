@@ -124,6 +124,11 @@ def render(day, m, out, four=True, pdf_only=False):
         for f in glob.glob(f'{W}/art/x{mmdd}[ah]/project/slides/*.html'):
             t = open(f, encoding='utf-8').read()
             if '밑줄에서 고개를 숙이며' in t: open(f, 'w', encoding='utf-8').write(t.replace('밑줄에서 고개를 숙이며', '밑줄에서 무릎을 꿇으며'))
+    for f in glob.glob(f'{W}/art/x{mmdd}[ah]/project/slides/*.html'):   # 영성체 후 묵상: 1분 묵상 안내
+        t = open(f, encoding='utf-8').read()
+        if '<p class="label">영성체 후 묵상</p>' in t and '1분 동안' not in t:
+            t = re.sub(r'(<p class="big"[^>]*>영성체 후 묵상</p>)', r'\1\n<p class="notice">1분 동안 침묵 중에 묵상합니다</p>', t, count=1)
+            open(f, 'w', encoding='utf-8').write(t)
     if str(m.get('대영광송', '')).strip() == '예':   # 반주판: 대영광송을 신상옥 대영광송 악보로
         add_gloria_score(mmdd)
     files = []
