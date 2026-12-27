@@ -60,6 +60,34 @@ def add_gloria_score(mmdd):
     json.dump(o, open(f'{art}/order.json', 'w'), ensure_ascii=False)
 
 
+def add_meditation(mmdd):
+    """영성체 후 묵상 제목 쪽 뒤에 '1분 묵상' 안내 두 쪽을 넣음 (청년 묵상 1분)"""
+    T = '<p style="margin:0;font-size:60px;font-weight:700;color:var(--ink);line-height:1.45">'
+    G = '<p style="margin:{m};font-size:124px;font-weight:800;color:var(--gold);line-height:1.15">'
+    pages = {
+        'smed1': T + '지금부터 1분, 조용히 머무르겠습니다.</p>'
+                 + G.format(m='40px 0 44px') + '하느님,<br>저 요즘 이렇습니다.</p>'
+                 + T + '속으로 한마디만, 있는 그대로 해 보세요.<br>그냥 쉬어도, 세례를 받지 않았어도,<br>하느님이 계신지 잘 몰라도 괜찮습니다.</p>',
+        'smed2': '<p style="margin:0;font-size:124px;font-weight:800;color:var(--ink);line-height:1.15">방금 여러분이 한 것이<br><span style="color:var(--gold)">기도입니다.</span></p>'
+                 + '<p style="margin:44px 0 0;font-size:60px;font-weight:700;color:var(--ink)">하느님께서는 다 듣고 계십니다.</p>',
+    }
+    for ver in 'ah':
+        art = f'{W}/art/x{mmdd}{ver}/project'
+        o = json.load(open(f'{art}/order.json'))
+        hid = set(o.get('hidden', []))
+        tid = next((x for x in o['order'] if x not in hid and os.path.exists(f'{art}/slides/{x}.html')
+                    and '<p class="label">영성체 후 묵상</p>' in open(f'{art}/slides/{x}.html', encoding='utf-8').read()), None)
+        if not tid or 'smed1' in o['order']: continue
+        mark = re.search(r'<div class="mark">.*?</div>', open(f'{art}/slides/{tid}.html', encoding='utf-8').read(), re.S)
+        for sid, body in pages.items():
+            open(f'{art}/slides/{sid}.html', 'w', encoding='utf-8').write(
+                f'<section id="{sid}" class="slide">\n{mark.group(0) if mark else ""}\n<p class="label">영성체 후 묵상</p>\n'
+                f'<div style="position:absolute;left:120px;top:150px;width:1680px">{body}</div>\n</section>\n')
+        at = o['order'].index(tid) + 1
+        o['order'][at:at] = list(pages)
+        json.dump(o, open(f'{art}/order.json', 'w'), ensure_ascii=False)
+
+
 def use_short(iso, m):
     """굿뉴스에 '짧은 독서'(같은 책의 짧은 판)가 있으면 그것으로 바꿈"""
     try:
@@ -124,11 +152,7 @@ def render(day, m, out, four=True, pdf_only=False):
         for f in glob.glob(f'{W}/art/x{mmdd}[ah]/project/slides/*.html'):
             t = open(f, encoding='utf-8').read()
             if '밑줄에서 고개를 숙이며' in t: open(f, 'w', encoding='utf-8').write(t.replace('밑줄에서 고개를 숙이며', '밑줄에서 무릎을 꿇으며'))
-    for f in glob.glob(f'{W}/art/x{mmdd}[ah]/project/slides/*.html'):   # 영성체 후 묵상: 1분 묵상 안내
-        t = open(f, encoding='utf-8').read()
-        if '<p class="label">영성체 후 묵상</p>' in t and '1분 동안' not in t:
-            t = re.sub(r'(<p class="big"[^>]*>영성체 후 묵상</p>)', r'\1\n<p class="notice">1분 동안 침묵 중에 묵상합니다</p>', t, count=1)
-            open(f, 'w', encoding='utf-8').write(t)
+    add_meditation(mmdd)                              # 영성체 후 묵상: 청년 1분 묵상 안내 두 쪽
     if str(m.get('대영광송', '')).strip() == '예':   # 반주판: 대영광송을 신상옥 대영광송 악보로
         add_gloria_score(mmdd)
     files = []
