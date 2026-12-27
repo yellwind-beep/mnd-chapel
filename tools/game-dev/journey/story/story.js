@@ -520,6 +520,8 @@ function verseCard(k) {
 /* ---------- 작은 놀이 ---------- */
 /* 기록 겨루기 공통(미니게임 7종 + 말씀 잇기 6판): 게임마다 이번 달 순위, 매달 1일 새로. 서버는 성당 홈페이지 구글 스크립트(type:'rank'). */
 /* 앱(mndchapel.kr)에서 고른 성당 이름: 같은 주소라 앱이 기기에 남긴 값을 읽는다. 없으면 '' */
+/* 리듬 놀이 줄 섞기: 세 줄(왼·가운데·오른)의 배치 6가지 중 하나를 고른다. 지난번과 같은 배치는 피한다. */
+function laneShuffle() { const P = [[0, 1, 2], [2, 1, 0], [1, 0, 2], [0, 2, 1], [1, 2, 0], [2, 0, 1]]; let last = -1; try { last = +(localStorage.getItem('paul-rhy-perm') ?? -1); } catch (e) {} let i = Math.floor(Math.random() * P.length); if (i === last) i = (i + 1 + Math.floor(Math.random() * (P.length - 1))) % P.length; try { localStorage.setItem('paul-rhy-perm', String(i)); } catch (e) {} return P[i]; }
 function appChapel() { try { const id = localStorage.getItem('chapel') || ''; const d = JSON.parse(localStorage.getItem('church-data-v2-' + (id || 'default')) || 'null'); if (!d || !Array.isArray(d.chapels)) return ''; const c = d.chapels.find((x) => x.id === (d.chapel || id)); return c && c.name ? String(c.name).slice(0, 14) : ''; } catch (e) { return ''; } }
 function mkRank(G, getMiss, getCtrl) {
   /* 기록 겨루기: 게임마다 이번 달 순위(매달 1일 새로 시작). 시간 게임(계단·짐 던지기)은 빠를수록, 점수 게임(달리기·다리·보드판)은 점수가 높을수록 위.
@@ -796,7 +798,7 @@ function play(p) {
         } catch (e) { st.textContent = '소리를 켤 수 없어요. 간단한 방식으로 할게요.'; p.song = null; setTimeout(() => close('again'), 900); return; }
         if (window.PaulMusic) PaulMusic.mute(true); if (window.PaulSFX) PaulSFX.only([]);
         setFull(true); SP = BASE[k] * SPF[opt.speed] * (H / 228);
-        notes = map[k].map(([t, l, d]) => ({ t, l, d: d > 0 ? d : 0, f: d < 0, st: 0 })); N = notes.length; HT = notes.filter((n) => n.d).length; combo = best = pf = gd = ms = hok = early = late = score = 0; light = 0; fever = false; ended = false; playing = true; st.textContent = ''; showCombo(); rj.className = 'rj';
+        const PERM = laneShuffle(); /* 할 때마다 줄 배치를 바꾼다(박자는 노래 그대로, 6가지 중 하나 · 지난번과 다르게) */ notes = map[k].map(([t, l, d]) => ({ t, l: PERM[l] != null ? PERM[l] : l, d: d > 0 ? d : 0, f: d < 0, st: 0 })); N = notes.length; HT = notes.filter((n) => n.d).length; combo = best = pf = gd = ms = hok = early = late = score = 0; light = 0; fever = false; ended = false; playing = true; st.textContent = ''; showCombo(); rj.className = 'rj';
         hud.innerHTML = '';
         last = performance.now(); done = false;
         loop((dt) => {
@@ -832,7 +834,7 @@ function play(p) {
     }
     else if (p.play === 'rhythm') {
       const pat = [0, 1, 2, 1, 0, 2, 1, 1, 0, 2, 0, 1, 2, 2, 1, 0, 1, 2], N = Math.min(pat.length, (p.n || 10) + 6), SPD = 46, HIT = 92;
-      const notes = pat.slice(0, N).map((l, i) => ({ l, t: 1.6 + i * .62 - (i > 9 ? (i - 9) * .05 : 0), st: 0 }));
+      const PERM = laneShuffle(); const notes = pat.slice(0, N).map((l, i) => ({ l: PERM[l], t: 1.6 + i * .62 - (i > 9 ? (i - 9) * .05 : 0), st: 0 }));
       let combo = 0, best = 0, perfect = 0, good2 = 0, miss = 0, light = 0, ct = 0, hold = 0;
       /* 잠깐 나갔다 오기: 자기 시계(ct)로 움직여 화면이 꺼진 동안 멈추고, 돌아오면 1.5초 '다시 시작' 뒤 이어서 */
       document.addEventListener('visibilitychange', function vs() { if (done) { document.removeEventListener('visibilitychange', vs); return; } if (!document.hidden) hold = Math.max(hold, 1.5); });
