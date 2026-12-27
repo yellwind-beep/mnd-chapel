@@ -1062,19 +1062,19 @@ function play(p) {
         const lerpC = (c1, c2, t) => { const a2 = parseInt(c1.slice(1), 16), b2 = parseInt(c2.slice(1), 16); const r = Math.round((a2 >> 16) + ((b2 >> 16) - (a2 >> 16)) * t), g3 = Math.round(((a2 >> 8) & 255) + (((b2 >> 8) & 255) - ((a2 >> 8) & 255)) * t), bl = Math.round((a2 & 255) + ((b2 & 255) - (a2 & 255)) * t); return `rgb(${r},${g3},${bl})`; };
         const SKY = [[0, ['#3a2448', '#e8784a', '#f8c070']], [.35, ['#1a1430', '#6a3a5a', '#c86a4a']], [.55, ['#070a1c', '#141c3a', '#2a2a4a']], [.8, ['#0a1030', '#2a3060', '#5a4a6a']], [1, ['#3a4a7a', '#f4a070', '#ffe2a8']]];
         const skyAt = (k) => { let i = 0; while (i < SKY.length - 2 && k > SKY[i + 1][0]) i++; const [k0, c0] = SKY[i], [k1, c1] = SKY[i + 1], t = Math.max(0, Math.min(1, (k - k0) / (k1 - k0))); return c0.map((c, j) => lerpC(c, c1[j], t)); };
-        let prog = 0;
+        let prog = 0, accPts = 0;
         loopW((dt, tt) => {
           T += dt; prog += ((crossed / NG) - prog) * Math.min(1, dt * 1.5);
           const P0 = pillars[cur], N1 = pillars[cur + 1], pr = P0.x + P0.w;
           if (state === 'grow') { len = Math.min(170, len + dt * 64); if (Math.floor(len / 6) !== Math.floor((len - dt * 64) / 6)) tone(380 + len * 2, .03, 'sine', .015); }
-          if (state === 'fall') { ang = Math.min(0, ang + dt * 6.2); if (ang >= 0) { const end2 = pr + len, ok = N1 && end2 >= N1.x && end2 <= N1.x + N1.w, pf = N1 && Math.abs(end2 - (N1.x + N1.w / 2)) <= 2.2;
-              if (ok) { if (pf) { perf++; combo++; pop(combo >= 3 ? `완벽 ×${combo}` : '완벽!', 'pf', 50, 26); burst(N1.x + N1.w / 2 - camX, TOP - 2, '#ffe2a8', 14); tone(660, .1, 'triangle', .05); tone(990, .16, 'triangle', .05, .1); } else { combo = 0; tone(520, .08, 'triangle', .04); } planks.push({ x: pr, len, pf }); state = 'walk'; }
+          if (state === 'fall') { ang = Math.min(0, ang + dt * 6.2); if (ang >= 0) { const end2 = pr + len, ok = N1 && end2 >= N1.x && end2 <= N1.x + N1.w, pf = N1 && Math.abs(end2 - (N1.x + N1.w / 2)) <= 2.2; if (ok) { const a = Math.max(0, 1 - Math.abs(end2 - (N1.x + N1.w / 2)) / (N1.w / 2)); accPts += Math.round(50 * a * a); } /* 가운데에 가까울수록 점수: 정확도² × 50 */
+              if (ok) { if (pf) { perf++; combo++; if (combo >= 2) accPts += combo * 3; pop(combo >= 3 ? `완벽 ×${combo}` : '완벽!', 'pf', 50, 26); burst(N1.x + N1.w / 2 - camX, TOP - 2, '#ffe2a8', 14); tone(660, .1, 'triangle', .05); tone(990, .16, 'triangle', .05, .1); } else { combo = 0; tone(520, .08, 'triangle', .04); } planks.push({ x: pr, len, pf }); state = 'walk'; }
               else { miss++; combo = 0; stumble = .8; shk = .8; buzz(40); sfx.no(); pop(end2 < (N1 ? N1.x : 0) ? '짧아요! 휘청…' : '길어요! 휘청…', 'ms', 50, 26); fixT = .55; state = 'fix'; }
               hudUp(); } }
           if (state === 'fix') { fixT -= dt; const want = N1.x + N1.w / 2 - pr; len += (want - len) * Math.min(1, dt * 8); if (fixT <= 0) { len = want; planks.push({ x: pr, len, fixed: 1 }); if (msg++ === 0) pop('바르나바가 판자를 고쳐 놓았어요', 'gd', 50, 40); state = 'walk'; } }
           if (state === 'walk') { const tgt = N1.x + N1.w - 6; walkX = Math.min(tgt, walkX + dt * 42); if (walkX >= tgt) { crossed++; cur++; hudUp(); if (crossed === 6 || crossed === 12) { pop(crossed === 6 ? '2구간 · 별밤 길' : '3구간 · 새벽 길', 'pf', 50, 22); tone(660, .1); tone(880, .14, 'triangle', .05, .1); } if (cur + 1 < NG + 1 && pillars.length < NG + 1) addP(); state = pillars[cur + 1] ? 'scroll' : 'arrive'; len = 0; } }
           if (state === 'scroll') { const goal = pillars[cur].x + pillars[cur].w - 46; camX += (goal - camX) * Math.min(1, dt * 5); if (Math.abs(goal - camX) < .6) { camX = goal; state = 'idle'; } }
-          if (state === 'arrive' && !over) { camX += ((pillars[cur].x - 40) - camX) * Math.min(1, dt * 3); if (Math.abs((pillars[cur].x - 40) - camX) < 1) { pop('데르베에 닿았어요!', 'pf', 50, 22); { const pts = Math.max(10, crossed * 30 + perf * 40 - miss * 50 + Math.max(0, Math.round(240 - playT * 2))); pop(`${pts}점`, 'gd', 50, 34); rankLater(playT, miss, pts); } end(['한 번도 휘청이지 않고 데르베에 닿았어요. 새벽빛이 두 사람을 비춰요.', '몇 번 휘청였지만 무사히 데르베에 닿았어요.', '여러 번 휘청였지만 끝내 데르베에 닿았어요.']); } }
+          if (state === 'arrive' && !over) { camX += ((pillars[cur].x - 40) - camX) * Math.min(1, dt * 3); if (Math.abs((pillars[cur].x - 40) - camX) < 1) { pop('데르베에 닿았어요!', 'pf', 50, 22); { const pts = Math.max(10, crossed * 10 + accPts + perf * 15 - miss * 50 + Math.max(0, Math.round(120 - playT * 1.5))); pop(`${pts}점`, 'gd', 50, 34); rankLater(playT, miss, pts); } end(['한 번도 휘청이지 않고 데르베에 닿았어요. 새벽빛이 두 사람을 비춰요.', '몇 번 휘청였지만 무사히 데르베에 닿았어요.', '여러 번 휘청였지만 끝내 데르베에 닿았어요.']); } }
           stumble = Math.max(0, stumble - dt);
           // 하늘
           const [c0, c1, c2] = skyAt(prog), sg = q.createLinearGradient(0, 0, 0, H); sg.addColorStop(0, c0); sg.addColorStop(.55, c1); sg.addColorStop(1, c2); q.fillStyle = sg; q.fillRect(0, 0, W, H);
@@ -1158,7 +1158,7 @@ function play(p) {
           return L0; };
         let PLAY = LEVELS.map((L) => varyL(L)); window.__sneakPlay = () => PLAY;
         const WHO_AI = { '회당 서기': ['t_beard', '#5a6a8a'], '퇴역 백인대장': ['t_old', '#7a5a3a'], '포도밭 처녀': ['t_girl', '#8a4a6a'], '천막 장인': ['t_cloth', '#6a6a3a'], '어린 목동': ['t_boy', '#4a7a5a'] };
-        let turnSum = 0, banT = 0, lv = 0, B = null, st = null, par = 0, hints = 0, caughtLv = 0, anim = 0, from = null, phase = 'play', phaseT = 0; const stars = [];
+        let turnSum = 0, hintSum = 0, banT = 0, lv = 0, B = null, st = null, par = 0, hints = 0, caughtLv = 0, anim = 0, from = null, phase = 'play', phaseT = 0; const stars = [];
         let OX = 28, OY = 26, CS = 26, RS = 21; const SX = (k) => { const [x, y] = k.split(',').map(Number); return OX + x * CS + y * 5; }, SY = (k) => { const y = +k.split(',')[1]; return OY + y * RS; };
         const startLv = () => { B = parseLevel(PLAY[lv]); { const m = PLAY[lv].map, cols = Math.max(...m.map((r) => r.length)), rows = m.length; CS = cols >= 7 ? 23 : 26; RS = rows >= 5 ? 18 : 21; OX = Math.round((W - ((cols - 1) * CS + (rows - 1) * 5)) / 2); OY = Math.round((H - (rows - 1) * RS) / 2) + 6; } st = { p: B.S, f: null, picked: false, t: 0, scroll: false }; from = null; anim = 1; phase = 'play'; banT = 1.8; caughtLv = 0; hints = 0; par = (solve(B, st, false) || []).length + 2; hudUp(); };
         const hudUp = () => { hud.innerHTML = `<span>${lv + 1}/${LEVELS.length}판 · ${LEVELS[lv].who}</span><span>차례 <b>${st ? st.t : 0}</b>/${par} · 들킴 <b>${miss}</b></span>`; };
@@ -1170,7 +1170,7 @@ function play(p) {
           else if (st.picked && st.p === B.S) { phase = 'clear'; phaseT = 1.6; turnSum += st.t; const s3 = [caughtLv === 0, st.t <= par && hints === 0, st.scroll]; stars[lv] = s3; const n = s3.filter(Boolean).length;
             pop(`${LEVELS[lv].who}를 데려왔어요 ${'★'.repeat(n)}${'☆'.repeat(3 - n)}`, 'pf', 50, 24); tone(660, .1); tone(880, .12, 'triangle', .05, .1); tone(1175, .2, 'triangle', .05, .2); }
           hudUp(); };
-        const hint = () => { if (phase !== 'play' || anim < 1) return; const sol = solve(B, st, !st.scroll && false); if (sol && sol.length) { hints++; hintK = sol[0]; hintT = 1.6; pop('반짝이는 칸으로 가 보세요', 'gd', 50, 30); } else pop('이 판을 다시 해 보세요', 'ms', 50, 30); };
+        const hint = () => { if (phase !== 'play' || anim < 1) return; const sol = solve(B, st, !st.scroll && false); if (sol && sol.length) { hints++; hintSum++; hintK = sol[0]; hintT = 1.6; pop('반짝이는 칸으로 가 보세요 · 도움 −60점', 'gd', 50, 30); } else pop('이 판을 다시 해 보세요', 'ms', 50, 30); };
         let hintK = null, hintT = 0;
         btnRow.style.gridTemplateColumns = '1.3fr 1fr 1fr'; mkBtn('⏸ 기다리기', () => move(st.p)); mkBtn('💡 도움', hint); mkBtn('↺ 다시', () => { if (phase === 'play') startLv(); });
         cv.addEventListener('pointerdown', (e) => { const pt = lp(e), mx = pt.x, my = pt.y + 4; let best = null, bd = 13; for (const k in B.nodes) { const d = Math.hypot(SX(k) - mx, SY(k) - my); if (d < bd) { bd = d; best = k; } }
@@ -1184,7 +1184,7 @@ function play(p) {
         loopW((dt, tt) => {
           T += dt; anim = Math.min(1, anim + dt * 5.5); hintT = Math.max(0, hintT - dt);
           if (phase === 'caught') { phaseT -= dt; if (phaseT <= 0) { const keep = miss, cl = caughtLv; startLv(); caughtLv = cl; hudUp(); } }
-          if (phase === 'clear') { phaseT -= dt; if (phaseT <= 0) { if (lv < LEVELS.length - 1) { lv++; startLv(); } else if (!over) { phase = 'done'; const tot = stars.flat().filter(Boolean).length; pop(`다섯 사람이 모두 모였어요 ★${tot}/${LEVELS.length * 3}`, 'pf', 50, 22); { const pts = Math.max(10, tot * 60 - miss * 40 + Math.max(0, 400 - turnSum * 4)); pop(`${pts}점`, 'gd', 50, 34); rankLater(playT, miss, pts); } end(['한 번도 들키지 않고 다섯 사람을 모두 데려왔어요. 율리아의 집 창에 불이 켜져요.', '몇 번 들켰지만 다섯 사람을 모두 데려왔어요.', '여러 번 들켰지만 끝내 다섯 사람을 모두 데려왔어요.']); } } }
+          if (phase === 'clear') { phaseT -= dt; if (phaseT <= 0) { if (lv < LEVELS.length - 1) { lv++; startLv(); } else if (!over) { phase = 'done'; const tot = stars.flat().filter(Boolean).length; pop(`다섯 사람이 모두 모였어요 ★${tot}/${LEVELS.length * 3}`, 'pf', 50, 22); { const pts = Math.max(10, tot * 60 - miss * 40 - hintSum * 60 + Math.max(0, 400 - turnSum * 4)); pop(hintSum ? `${pts}점 · 도움 ${hintSum}번 −${hintSum * 60}` : `${pts}점 · 도움 없이!`, 'gd', 50, 34); rankLater(playT, miss, pts); } end(['한 번도 들키지 않고 다섯 사람을 모두 데려왔어요. 율리아의 집 창에 불이 켜져요.', '몇 번 들켰지만 다섯 사람을 모두 데려왔어요.', '여러 번 들켰지만 끝내 다섯 사람을 모두 데려왔어요.']); } } }
           // 밤하늘 · 달 · 먼 지붕 (디오라마 뒤쪽)
           const sk = q.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#060a1c'); sk.addColorStop(.55, '#121836'); sk.addColorStop(1, '#1c1828'); q.fillStyle = sk; q.fillRect(-60, 0, W + 120, H);
           for (let i = 0; i < 46; i++) { const sx = (i * 47.3) % (W + 100) - 50, sy = (i * 19.7) % 58; P(`rgba(255,250,230,${.2 + .4 * Math.abs(Math.sin(tt * 1.3 + i * 1.7))})`, sx, sy, 1, 1); }
