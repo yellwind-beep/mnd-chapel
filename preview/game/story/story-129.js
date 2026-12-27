@@ -881,6 +881,9 @@ function play(p) {
       const lp = (e) => { const r = cv.getBoundingClientRect(), rot = FS && box.classList.contains('rot'); const u = rot ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width, v = rot ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height; return { x: u * FW - FOX, y: v * H, sx: u * FW }; };
       if (landView()) { FS = true; setTimeout(() => { $('ovl').classList.add('lsfs'); box.classList.add('lsfs'); fsSize(); }, 0); }
       const goStart = () => { if (!RDY) return; RDY = false; fsOn(true); cdT = 2.4; window.__mgMusic = MUS; };
+      /* 놀이 도중 화면이 꺼지거나 다른 앱으로 갔다 오면: 돌아온 즉시 부딪히지 않게 '준비하세요 3·2·1' 을 다시 센다 */
+      document.addEventListener('visibilitychange', function vh() { if (done) { document.removeEventListener('visibilitychange', vh); return; } if (!document.hidden && LS && !RDY && !over) cdT = Math.max(cdT, 2.4); });
+      window.__mgFrz = () => RDY || cdT > 0;
       window.__mgStart = () => { goStart(); cdT = 0; }; window.__fsInfo = () => ({ FW, FOX, FS, rot: box.classList.contains('rot') });
       const fsLay = () => { const n = fsB.length; if (!n) return; const bw = Math.max(30, FOX - 4), L = 2, Rx = FW - bw - 2;
         if (n === 1) fsB[0].r = [Rx, H * .46, bw, H * .48];
