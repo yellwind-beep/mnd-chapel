@@ -6,6 +6,8 @@ mkdir -p /home/claude/journey
 cp -r $D/journey/. /home/claude/journey/
 # 무거운 소리 파일은 배포본(game/)에 있는 것을 그대로 쓴다
 for d in audio voice sfx; do rm -rf /home/claude/journey/$d; cp -r $R/game/$d /home/claude/journey/$d; done
+# 미리보기에만 있는 곡(예: wall.mp3)도 받아 둔다(없으면 미리보기 배포 때 빠짐)
+for d in audio voice sfx; do [ -d $R/preview/game/$d ] && cp -rn $R/preview/game/$d/. /home/claude/journey/$d/; done
 cp $D/scripts/deploy_preview.py $D/scripts/srv.sh /home/claude/; cp $D/tests/shell_e2e.py /home/claude/
 mkdir -p /home/claude/newch /home/claude/rhythm; cp $D/scripts/newch/*.py /home/claude/newch/; cp $D/scripts/rhythm/*.py /home/claude/rhythm/
 cp $D/tests/*.py /tmp/

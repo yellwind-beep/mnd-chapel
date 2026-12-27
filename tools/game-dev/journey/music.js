@@ -1,4 +1,4 @@
-/* 바오로의 길 — 장면별 배경음악 (Suno로 제작). 'paul-bgm' 이 'off'면 끔. 첫 터치 뒤에 재생. */
+/* 바오로의 길 — 장면별 배경음악 (Suno로 제작. wall 은 tools/game-dev/music/wall.py 로 직접 합성). 'paul-bgm' 이 'off'면 끔. 첫 터치 뒤에 재생. */
 /* 아이폰은 audio.volume 을 바꿀 수 없어서 Web Audio 의 gain 으로 소리 크기를 맞춤 */
 window.PaulVol = window.PaulVol || (() => {
   let fixed = false; try { const t = new Audio(); t.volume = .5; fixed = Math.abs(t.volume - .5) > .01; } catch (e) {}
@@ -16,7 +16,7 @@ window.PaulMusic = (() => {
   const mv = () => { try { const v = parseFloat(localStorage.getItem('paul-vol-m')); return isNaN(v) ? 1 : Math.max(0, Math.min(1, v)); } catch (e) { return 1; } };
   const A = {}; let want = '', started = false, muted = false, vol = .3;
   /* 곡마다 녹음 크기가 달라(평균 -16.4~-22.2dB) 바뀔 때 갑자기 커지거나 작아지지 않게 -18.5dB 쪽으로 맞춤(±3dB 안, ffmpeg volumedetect 기준) */
-  const TRIM = { dusk: .89, ending: 1.22, hymn: 1.16, reflect: 1.41, road: .9, sea: 1.24, sneak: .87, storm: .86, surround: .79, tense: 1.35, theme: 1.27, town: 1.36, wait: .94, work: .85 };
+  const TRIM = { dusk: .89, ending: 1.22, hymn: 1.16, reflect: 1.41, road: .9, sea: 1.24, sneak: .87, storm: .86, surround: .79, tense: 1.35, theme: 1.27, town: 1.36, wait: .94, wall: 1.02, work: .85 };
   const get = (n) => { if (!A[n]) { const a = new Audio(base + n + '.mp3'); a.loop = true; a.preload = 'none'; a.volume = 0; a._v = 0; a._raf = 0; A[n] = a; } return A[n]; };
   const fade = (a, to, ms, done) => { cancelAnimationFrame(a._raf); const from = PaulVol.get(a), t0 = performance.now(); const f = (now) => { const k = Math.min(1, (now - t0) / ms); PaulVol.set(a, from + (to - from) * k); if (k < 1) a._raf = requestAnimationFrame(f); else if (done) done(); }; a._raf = requestAnimationFrame(f); };
   const target = () => (started && !muted && isOn() && document.visibilityState === 'visible') ? want : '';
