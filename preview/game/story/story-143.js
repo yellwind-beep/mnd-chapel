@@ -537,7 +537,7 @@ function appChapel() { try { const id = localStorage.getItem('chapel') || ''; co
 function mkRank(G, getMiss, getCtrl) {
   /* 기록 겨루기: 게임마다 이번 달 순위(매달 1일 새로 시작). 시간 게임(계단·짐 던지기)은 빠를수록, 점수 게임(달리기·다리·보드판)은 점수가 높을수록 위.
      올릴 때 '성당 · 별명'을 적는다. 서버는 성당 홈페이지 구글 스크립트(type:'rank'). */
-  const RKP = /^dash/.test(G) || ['carry', 'sneak', 'doubt'].includes(G);
+  const RKP = /^dash/.test(G) || ['carry', 'sneak', 'doubt', 'revisit'].includes(G);
   const RK_URL = 'https://script.google.com/macros/s/AKfycbx-gFHU_phfT2KEgMIQEc4lPIZOSdz-cL_owQ6GxwQPAzwPcaYzNXo9fV_eUXAQ2n99/exec', rkId = (() => { try { let v = localStorage.getItem('paul-rank-id'); if (!v) { v = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-6); localStorage.setItem('paul-rank-id', v); } return v; } catch (e) { return ''; } })();
   const rkGet = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, rkSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   /* 부대 와이파이가 약해 응답이 오지 않으면 12초 뒤 실패로 보고 '다시' 단추를 보여 준다(서버는 한 사람의 가장 좋은 기록만 두므로 다시 올려도 겹치지 않음). */
@@ -877,7 +877,7 @@ function play(p) {
       const W = 192, H = 112; MS = 3; SPR = 3; cv.width = W * MS; cv.height = H * MS; cv.classList.add('wide'); q.imageSmoothingEnabled = false;
       window.PaulMinis[p.play]({ p, W, H, cv, q, P, pop, burst, drawParts, fig, hud, ctrl, el, finish, loop, buzz, sfx, tone });
     }
-    else if (['dash', 'carry', 'sneak', 'leak', 'lamps', 'doubt', 'basket'].includes(p.play)) { window.__mgMusic = '';
+    else if (['dash', 'carry', 'sneak', 'leak', 'lamps', 'doubt', 'basket', 'revisit'].includes(p.play)) { window.__mgMusic = '';
       /* 3~6장 미니게임: 군중 헤치고 달리기 / 바오로 부축하기 / 경비병 피해 걷기 */
       const W = 192, H = 112, G = p.play; MS = 2; SPR = 2; cv.width = W * MS; cv.height = H * MS; cv.classList.add('wide'); q.imageSmoothingEnabled = false;
       const bgI = new Image(); bgI.src = '../bg/' + (p.bg || 'city') + '.png'; const bgHD = new Image(); if (p.play === 'dash') bgHD.src = '../bg/city_hd.png';
@@ -960,6 +960,7 @@ function play(p) {
       if (G === 'doubt') { if (!(window.PaulBig && window.PaulBig.doubt)) { pop('놀이를 불러오지 못했어요. 새로고침해 주세요', 'ms', 50, 40); return; } window.PaulBig.doubt(X); }
       if (G === 'leak') { if (!(window.PaulBig && window.PaulBig.leak)) { pop('놀이를 불러오지 못했어요. 새로고침해 주세요', 'ms', 50, 40); return; } window.PaulBig.leak(X); }
       if (G === 'basket') { if (!(window.PaulBig && window.PaulBig.basket)) { pop('놀이를 불러오지 못했어요. 새로고침해 주세요', 'ms', 50, 40); return; } window.PaulBig.basket(X); }
+      if (G === 'revisit') { if (!(window.PaulBig && window.PaulBig.revisit)) { pop('놀이를 불러오지 못했어요. 새로고침해 주세요', 'ms', 50, 40); return; } window.PaulBig.revisit(X); }
       if (G === 'lamps') { if (!(window.PaulBig && window.PaulBig.lamps)) { pop('놀이를 불러오지 못했어요. 새로고침해 주세요', 'ms', 50, 40); return; } window.PaulBig.lamps(X); }
     }
     else if (p.play === 'sort') {
