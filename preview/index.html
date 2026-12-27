@@ -67,7 +67,9 @@
   .pick button.c { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 600 17px/1.3 var(--sans); color: var(--ink);
     text-align: left; background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 16px 18px; cursor: pointer; }
   .pick button.c[aria-current="true"] { border-color: #2f4a3a; background: #eef3ef; }
-  .pick button.c small { font-weight: 500; font-size: 13px; color: #2f4a3a; }
+  .pick button.c small { font-weight: 500; font-size: 13px; color: #2f4a3a; flex: none; }
+  .pick button.c .nm { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; min-width: 0; }
+  .pick button.c .nm em { font-style: normal; font-weight: 500; font-size: 13.5px; color: var(--muted); }
   .pick .sheet { display: flex; flex-direction: column; max-height: 86vh; max-height: 86dvh; }
   .pick .scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; margin: 0 -18px; padding: 0 18px; flex: 1 1 auto; min-height: 0; }
   .pick .find { width: 100%; font: 500 16px var(--sans); color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
@@ -608,7 +610,7 @@
   <div class="sheet">
     <h2 id="pickTitle">다니는 성당을 골라 주세요</h2>
     <p>고른 성당의 미사 시간·공지가 첫 화면에 나옵니다. 위쪽 성당 이름을 눌러 언제든 바꿀 수 있습니다.</p>
-    <input type="search" class="find" id="pickFind" placeholder="성당 이름으로 찾기" aria-label="성당 이름으로 찾기" autocomplete="off" hidden>
+    <input type="search" class="find" id="pickFind" placeholder="성당·부대 이름으로 찾기" aria-label="성당 이름으로 찾기" autocomplete="off" hidden>
     <div class="tabs" id="pickTabs" role="group" aria-label="군별 보기" hidden></div>
     <div class="scroll"><div id="pickList"></div></div>
     <button type="button" class="close" id="pickClose" hidden>닫기</button>
@@ -1028,10 +1030,10 @@ function drawPick() {
   const cur = chapel || (chapels[0] && chapels[0].id);
   const q = ($('#pickFind').value || '').replace(/\s+/g, '').toLowerCase();
   const list = chapels.filter((c) => (q ? true : groupOf(c) === pickGroup) &&
-    (!q || c.name.replace(/\s+/g, '').toLowerCase().includes(q)));
+    (!q || (c.name + (c.unit || '')).replace(/\s+/g, '').toLowerCase().includes(q)));
   const order = GROUPS.concat([...new Set(chapels.map(groupOf))].filter((g) => !GROUPS.includes(g)));
   const many = !!q && new Set(list.map(groupOf)).size > 1;
-  const btn = (c) => `<li><button type="button" class="c" data-id="${esc(c.id)}" aria-current="${!pickFirst && c.id === cur}"><span>${esc(c.name)}</span>${!pickFirst && c.id === cur ? '<small>지금 보는 성당</small>' : ''}</button></li>`;
+  const btn = (c) => `<li><button type="button" class="c" data-id="${esc(c.id)}" aria-current="${!pickFirst && c.id === cur}"><span class="nm">${esc(c.name)}${c.unit ? `<em>${esc(c.unit)}</em>` : ''}</span>${!pickFirst && c.id === cur ? '<small>지금 보는 성당</small>' : ''}</button></li>`;
   $('#pickList').innerHTML = !list.length ? `<div class="none">${q ? '찾는 성당이 없습니다.' : esc(pickGroup) + '에서는 아직 함께하는 성당이 없습니다.'}</div>`
     : order.map((g) => {
       const items = list.filter((c) => groupOf(c) === g).sort((a, b) => (b.id === 'mnd') - (a.id === 'mnd') || a.name.localeCompare(b.name, 'ko'));
