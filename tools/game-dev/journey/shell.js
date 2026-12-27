@@ -246,14 +246,16 @@ function miniAlbum() {
       fl.appendChild(row); });
     fame.appendChild(el('small', 'fn', `${r.reset}에 새로 시작해요`)); }).catch(fameFail); }
   loadFame();
-  const groups = [['몸으로 하는 놀이', '달리고, 다리를 놓고, 몰래 걷고, 계단을 올라요.', all.filter((g) => g.x.play !== 'sort')], ['말씀 잇기', '장마다 그날 들은 말씀을 이어 맞춰요.', all.filter((g) => g.x.play === 'sort')]];
+  /* 2026-12-27 새 놀이 15개(story/minis.js): 장마다 하나씩 — 맨 위에 따로 모음 */
+  const NEW = []; try { if (window.PAUL_MINI_AT) CH.forEach((c, i) => { const m = window.PAUL_MINI_AT[c.ep]; if (m) NEW.push({ c, i, x: m.step, idx: 0 }); }); } catch (e) {}
+  const groups = [['✨ 새 놀이 15개', '장마다 하나씩 새로 만든 놀이예요. 30초 안팎, 해 보고 느낌을 알려 주세요.', NEW], ['몸으로 하는 놀이', '달리고, 다리를 놓고, 몰래 걷고, 계단을 올라요.', all.filter((g) => g.x.play !== 'sort')], ['말씀 잇기', '장마다 그날 들은 말씀을 이어 맞춰요.', all.filter((g) => g.x.play === 'sort')]];
   for (const [ht, hs, list] of groups) { if (!list.length) continue;
     const h = el('div', 'alh'); h.appendChild(el('b', '', ht)); h.appendChild(el('small', '', hs)); L.appendChild(h);
     list.forEach(({ c, i, x, idx }, n) => {
       const b = el('button', 'al'); b.type = 'button'; const im = el('img'); const tb = MTHUMB[x.play] || (x.bg && /^[a-z0-9]+$/.test(x.bg) ? x.bg : (VBG[c.ep] || 'road')); im.src = `bg/${tb}.png`; im.onerror = () => { im.src = `bg/${VBG[c.ep] || 'road'}.png`; }; im.alt = ''; b.appendChild(im);
       const tx = el('span', 'tx'); const nm = x.play === 'sort' && (x.title || '') === '말씀 잇기' ? c.name : (x.title || MNAME[x.play] || '미니게임');
       tx.appendChild(el('b', '', `${n + 1}. ${nm}`)); tx.appendChild(el('small', '', `${i + 1}장 ${c.name}${x.cite ? ' · ' + x.cite : ''}`));
-      const inf = MINFO[x.play] || { tag: [] }; const gs = el('span', 'gs'); for (const t of inf.tag) gs.appendChild(el('span', '', t)); if (inf.t) gs.appendChild(el('span', '', inf.t)); tx.appendChild(gs);
+      const inf = MINFO[x.play] || (window.PaulMinis && window.PaulMinis[x.play] ? { tag: ['새 놀이'], t: '약 30초' } : { tag: [] }); const gs = el('span', 'gs'); for (const t of inf.tag) gs.appendChild(el('span', '', t)); if (inf.t) gs.appendChild(el('span', '', inf.t)); tx.appendChild(gs);
       const sv = (SS[c.ep] || {})[x.play] || 0; const sr = el('span', 'stars' + (sv ? '' : ' none'), sv ? '★'.repeat(sv) + '☆'.repeat(3 - sv) : '☆☆☆'); b.appendChild(tx); b.appendChild(sr);
       b.onclick = () => openFrame(`story/index.html?id=${c.ep}&embed=1&try=${x.play}&k=${idx}`);
       L.appendChild(b); }); }
