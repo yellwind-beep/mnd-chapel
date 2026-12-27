@@ -1,0 +1,71 @@
+/* 바오로의 길 큰 화면 놀이 'doubt' — story.js 에서 옮겨 옴(동작 같음). 이 파일만 고치면 된다(작업 창: game/doubt 브랜치).
+   X: story.js 큰 화면 놀이 틀이 넘기는 살아 있는 값(X.miss, X.FS, X.loopW …). 읽고 쓰면 story.js 의 그 변수를 바로 읽고 쓴다. */
+(function () {
+  window.PaulBig = window.PaulBig || {};
+  window.PAUL_MINI_AT = window.PAUL_MINI_AT || {}; window.PAUL_MINI_AT.jerusalem = { before: { verse: 'barnabas' }, step: { play: 'doubt', title: '의심 풀기', desc: '의심하는 제자를 눌러 말을 듣고, 바르나바가 전할 알맞은 이야기를 골라 주세요. 하트가 다 닳으면 돌아서요.', cite: '사도 9,26-27', bg: 'room' } };
+  window.PaulBig.doubt = (X) => {
+        /* 예루살렘(사도 9,26-27): '의심 풀기' — 다이너 대시·굿 피자식. 제자들이 문으로 들어와 자리에서 의심하는 말을 하고, 하트(기다림)가 닳는다.
+           제자를 눌러 말을 듣고, 바르나바가 전할 알맞은 이야기 카드 3장 중 하나를 고른다. 맞으면 마음이 열려 식탁에 앉고, 틀리면 하트가 깎인다.
+           점수 겨루기(이번 달 순위 'doubt'). 가로 큰 화면, 음악 'barnabas'. */
+        const PAIRS = [['그는 스테파노가 죽을 때 거기 있던 사람이오!', '다마스쿠스 길에서 주님을 뵙고 완전히 바뀌었소', '사도 9,3-6'],
+          ['우리를 잡으러 온 첩자 아니오?', '다마스쿠스 회당에서 예수님을 담대히 전했소', '사도 9,20.27'],
+          ['대사제의 편지를 들고 다니던 자요.', '그 일로 이제는 자기가 쫓기는 몸이 되었소', '사도 9,23'],
+          ['말로만 바뀐 척하는 거겠지.', '예수님을 전하다 목숨까지 위협받았소', '사도 9,23-24'],
+          ['왜 하필 그런 사람을 믿어야 하오?', '주님께서 그를 당신의 그릇으로 고르셨소', '사도 9,15'],
+          ['그가 눈이 멀었다던데?', '아나니아스가 안수하자 다시 보게 되었소', '사도 9,17-18'],
+          ['밤에 성을 빠져나왔다던데?', '제자들이 바구니에 태워 성벽으로 내려 주었소', '사도 9,25'],
+          ['그를 아는 사람이 하나도 없잖소.', '내가 그를 보증하겠소. 내 손을 잡으시오', '사도 9,27'],
+          ['세례는 받았소?', '아나니아스에게서 세례를 받았소', '사도 9,18'],
+          ['예수님을 무엇이라 전하오?', '“예수님은 하느님의 아드님이시다” 하고 전하오', '사도 9,20']];
+        /* 헷갈리지 않게: 이 질문에도 그럴듯한 다른 대답(번호)은 틀린 카드로 내지 않는다 */
+        const ALSO = { 0: [4], 1: [2, 3, 7, 9], 2: [1, 3], 3: [1, 2], 4: [0, 7], 7: [4], 9: [1] };
+        const WHO = ['peter', 't_beard', 't_woman', 't_old', 't_young', 't_cloth', 't_girl', 't_beard', 't_old', 't_woman'];
+        const SLOT = [[126, 98]]; const TOT = 10; /* 차분하게: 한 사람씩, 들어와 말하면 카드가 저절로 열림 */
+        let made = 0, ok = 0, wrong = 0, left = 0, combo = 0, pts = 0, sel = -1, nextT = .6, runT = 0, cards = null, flashBad = 0; const ppl = [];
+        const comeIn = () => { const free = SLOT.map((_, i) => i).filter((i) => !ppl.some((p2) => p2.s === i && !p2.gone)); if (!free.length || made >= TOT) return; const s2 = free[Math.floor(Math.random() * free.length)]; const pi = Math.floor(Math.random() * PAIRS.length);
+          const used = ppl.map((x) => x.pi); let pj = pi; for (let k = 0; k < PAIRS.length && used.includes(pj); k++) pj = (pj + 1) % PAIRS.length; ppl.push({ s: s2, x: 200, ai: WHO[made % WHO.length], pi: pj, pat: 1, rate: 1 / Math.max(7, 12 - made * .5), st: 'walk', t: 0, gone: 0 }); made++; };
+        const pickP = (i) => { const p2 = ppl[i]; if (!p2 || p2.st !== 'wait') return; sel = i; const right = PAIRS[p2.pi][1]; const bad = [p2.pi].concat(ALSO[p2.pi] || []); const pool = PAIRS.filter((_, k) => !bad.includes(k)).map((x) => x[1]); for (let k = pool.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [pool[k], pool[j]] = [pool[j], pool[k]]; }
+          const opts = [right, pool[0], pool[1]]; for (let k = 2; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [opts[k], opts[j]] = [opts[j], opts[k]]; } cards = opts.map((t2) => ({ t: t2, ok: t2 === right })); X.tone(520, .04); };
+        const answer = (k) => { const p2 = ppl[sel]; if (!p2 || !cards) return; const c = cards[k]; if (!c) return;
+          if (c.ok) { ok++; combo++; const g = Math.round(100 + p2.pat * 120 + Math.min(combo, 8) * 15); pts += g; p2.st = 'happy'; p2.t = 0; X.burst(SLOT[p2.s][0], SLOT[p2.s][1] - 26, '#ffd27a', 12); X.tone(660, .08); X.tone(880, .1); X.pop(combo >= 3 ? `${combo}연속! +${g}` : `마음이 열렸어요 +${g}`, 'pf', SLOT[p2.s][0] / X.W * 100, 26); sel = -1; cards = null; }
+          else { wrong++; X.miss++; combo = 0; pts = Math.max(0, pts - 40); p2.pat = Math.max(0, p2.pat - .3); flashBad = .12; X.buzz(25); X.sfx.no(); X.pop('다른 이야기를 골라 봐요 −40', 'ms', 50, 30); cards.splice(k, 1); } };
+        const cardBox = (k, n) => { const y0 = X.H - 2 - n * 12.5, w2 = X.W - 16; return { x: 8, y: y0 + k * 12.5, w: w2, h: 11.5 }; };
+        X.cv.addEventListener('pointerdown', (e) => { if (X.RDY || X.cdT > 0 || X.over) return; const pt = X.lp(e);
+          if (cards) { for (let k = 0; k < cards.length; k++) { const b = cardBox(k, cards.length); if (pt.x >= b.x && pt.x <= b.x + b.w && pt.y >= b.y && pt.y <= b.y + b.h) { answer(k); return; } } }
+          let best = -1, bd = 20; ppl.forEach((p2, i) => { if (p2.st !== 'wait') return; const d = Math.hypot(pt.x - SLOT[p2.s][0], (pt.y - (SLOT[p2.s][1] - 14)) * .7); if (d < bd) { bd = d; best = i; } }); if (best >= 0) pickP(best); else if (cards && pt.y < X.H - 50) { sel = -1; cards = null; } });
+        window.__doubt = () => ({ ppl: ppl.map((p2, i) => ({ i, st: p2.st, pat: p2.pat, right: PAIRS[p2.pi][1] })), cards: cards && cards.map((c) => c.t), sel, ok, wrong, left, made, pts });
+        window.__doubtPick = pickP; window.__doubtAns = answer;
+        X.hud.innerHTML = '<span>제자를 눌러 말을 듣고, 알맞은 이야기를 골라요</span><span></span>';
+        X.hudFS = () => ({ l: '의심 풀기 (사도 9,26-27)', r: `${pts}점 · ${Math.min(made, TOT)}/${TOT}번째 제자`, p: (ok + left) / TOT });
+        X.sideFS = () => { const rx = X.FOX + X.W + 6; X.q.fillStyle = 'rgba(255,226,168,.9)'; X.q.font = '700 5.5px sans-serif'; X.q.textAlign = 'center'; X.q.fillText('점수', rx + 6.5, 22); X.q.font = '800 8px sans-serif'; X.q.fillText(String(pts), rx + 6.5, 32); X.q.font = '700 5px sans-serif'; X.q.fillText('연속', rx + 6.5, 44); X.q.font = '800 8px sans-serif'; X.q.fillText(String(combo), rx + 6.5, 54);
+          const lx = X.FOX - 19; X.q.font = '700 5px sans-serif'; X.q.fillText('돌아섬', lx + 6.5, 22); X.q.font = '800 8px sans-serif'; X.q.fillStyle = left ? '#ff9a7a' : '#ffe2a8'; X.q.fillText(String(left), lx + 6.5, 32); X.q.textAlign = 'left'; };
+        const bgR = new Image(); bgR.src = '../bg/room.png';
+        const heart = (x, y, f) => { X.q.fillStyle = 'rgba(0,0,0,.55)'; X.q.fillRect(x - 1, y - 1, 26, 6); for (let k = 0; k < 4; k++) { const v = Math.max(0, Math.min(1, f * 4 - k)); X.q.fillStyle = '#4a2a2a'; X.q.fillRect(x + k * 6.4, y, 5, 4); X.q.fillStyle = f > .5 ? '#e25a6a' : f > .25 ? '#e8a04a' : '#ff5a4a'; X.q.fillRect(x + k * 6.4, y, 5 * v, 4); } };
+        const bubble = (x, y, t2, hot) => { X.q.font = '700 5.4px sans-serif'; const lines = []; let cur2 = ''; for (const ch of t2) { if (X.q.measureText(cur2 + ch).width > 60) { lines.push(cur2); cur2 = ch; } else cur2 += ch; } lines.push(cur2); const bw = Math.min(66, Math.max(...lines.map((l) => X.q.measureText(l).width)) + 8), bh = lines.length * 7 + 4, bx = Math.max(2, Math.min(X.W - bw - 2, x - bw / 2));
+          X.rrW(bx, y - bh, bw, bh, 3); X.q.fillStyle = hot ? 'rgba(255,236,226,.97)' : 'rgba(255,250,238,.95)'; X.q.fill(); X.q.strokeStyle = hot ? '#e2725a' : '#8a6a42'; X.q.lineWidth = .6; X.q.stroke(); X.q.fillStyle = '#2a1a10'; X.q.textAlign = 'center'; lines.forEach((l, i) => X.q.fillText(l, bx + bw / 2, y - bh + 7 + i * 7)); X.q.textAlign = 'left'; };
+        X.loopW((dt, tt) => {
+          if (!X.over && dt > 0) { runT += dt; const busy = ppl.some((p2) => !p2.gone); if (!busy && made < TOT) { nextT -= dt; if (nextT <= 0) { comeIn(); nextT = .7; } } }
+          for (let i = 0; i < ppl.length; i++) { const p2 = ppl[i]; if (p2.gone) continue; p2.t += dt; const [sx] = SLOT[p2.s];
+            if (p2.st === 'walk') { p2.x += (sx - p2.x) * Math.min(1, dt * 3.2); if (Math.abs(p2.x - sx) < 1) { p2.x = sx; p2.st = 'wait'; p2.t = 0; } }
+            else if (p2.st === 'wait') { if (sel !== i && p2.t > .7) pickP(i); if (p2.t > .7) p2.pat -= p2.rate * dt; if (p2.pat <= 0) { p2.st = 'leave'; left++; X.miss++; combo = 0; if (sel === i) { sel = -1; cards = null; } X.pop('돌아서 나갔어요', 'ms', sx / X.W * 100, 30); X.buzz(30); } }
+            else if (p2.st === 'happy') { p2.x -= dt * 26; if (p2.t > 1.3) { p2.st = 'sit'; p2.gone = 1; } }
+            else if (p2.st === 'leave') { p2.x += dt * 70; if (p2.x > 210) p2.gone = 1; } }
+          if (!X.over && made >= TOT && ppl.every((p2) => p2.gone)) { const fin = runT; X.end([`${pts}점 · 한 사람도 돌아서지 않고 모두 마음을 열었어요. 사울이 공동체에 받아들여져요. (사도 9,28)`, `${pts}점 · 몇 사람은 돌아섰지만 많은 이가 마음을 열었어요.`, `${pts}점 · 의심이 깊었지만 바르나바는 끝까지 사울 곁에 있었어요.`]); X.rankLater(fin, X.miss, pts); }
+          // 그리기 — 사도들이 모인 집
+          if (bgR.complete && bgR.naturalWidth) { X.q.imageSmoothingEnabled = false; X.q.drawImage(bgR, 0, 0, X.W, X.H); } else X.P('#2a1e18', 0, 0, X.W, X.H); X.P('rgba(10,6,4,.18)', 0, 0, X.W, X.H);
+          for (let k = 0; k < Math.min(ok, 7); k++) X.fig({ x: 100 + k * 10, y: 84, tx: 100 + k * 10, dir: k % 2 ? -1 : 1, ai: WHO[k % WHO.length], sc: 1.6 }, tt); /* 마음 연 제자들이 식탁에 둘러앉음 */
+          X.P('#6a4a2a', 92, 78, 74, 5); X.P('#4a321c', 96, 83, 3, 14); X.P('#4a321c', 158, 83, 3, 14); for (let k = 0; k < Math.min(ok, 10); k++) X.P('#e9dcc0', 96 + k * 7, 75, 4, 3);
+          X.fig({ x: 24, y: 100, tx: 24, dir: 1, ai: 'saul', sc: 2 }, tt); X.fig({ x: 44, y: 100, tx: 44, dir: 1, ai: 'barn', sc: 2, pose: cards ? 'arms' : null }, tt);
+          X.P('#3a2616', 186, 50, 8, 50); X.P('#5a3a22', 187, 52, 6, 46);
+          ppl.forEach((p2, i) => { if (p2.gone) return; const [sx, sy] = SLOT[p2.s]; X.fig({ x: p2.x, y: sy, tx: p2.st === 'walk' || p2.st === 'leave' ? p2.x - 5 : p2.x, dir: p2.st === 'leave' ? 1 : -1, ai: p2.ai, sc: 2 }, tt);
+            if (p2.st === 'wait') { heart(sx - 12, sy - 62 - (p2.s % 2) * 16, p2.pat); if (sel !== i) bubble(sx, sy - 37 - (p2.s % 2) * 16, PAIRS[p2.pi][0], p2.pat < .3); if (sel === i) { X.q.strokeStyle = `rgba(255,214,120,${.6 + .4 * Math.sin(tt * 8)})`; X.q.lineWidth = .8; X.q.beginPath(); X.q.ellipse(sx, sy + 1, 9, 3, 0, 0, 7); X.q.stroke(); } }
+            if (p2.st === 'happy') { X.q.font = '700 9px sans-serif'; X.q.textAlign = 'center'; X.q.fillStyle = '#e25a6a'; X.q.fillText('♥', sx, sy - 30 - p2.t * 8); X.q.textAlign = 'left'; } });
+          if (cards) { const p2 = ppl[sel]; if (p2) bubble(SLOT[p2.s][0], SLOT[p2.s][1] - 37 - (p2.s % 2) * 16, PAIRS[p2.pi][0], p2.pat < .3); X.P('rgba(8,6,12,.6)', 0, X.H - 10 - cards.length * 12.5, X.W, cards.length * 12.5 + 10); X.q.font = '700 5.2px sans-serif'; X.q.fillStyle = '#ffe2a8'; X.q.fillText('바르나바가 전할 이야기를 고르세요', 8, X.H - 4.5 - cards.length * 12.5);
+            cards.forEach((c, k) => { const b = cardBox(k, cards.length); X.rrW(b.x, b.y, b.w, b.h, 3); X.q.fillStyle = 'rgba(255,248,232,.96)'; X.q.fill(); X.q.strokeStyle = '#c9a14e'; X.q.lineWidth = .6; X.q.stroke(); X.q.fillStyle = '#8a3a2a'; X.q.font = '800 6px sans-serif'; X.q.fillText(['①', '②', '③'][k], b.x + 4, b.y + 8); X.q.fillStyle = '#2a1a10'; X.q.font = '700 5.8px sans-serif'; X.q.fillText(c.t, b.x + 13, b.y + 8); }); }
+          else if (!X.over && ppl.some((p2) => p2.st === 'wait')) { X.q.font = '700 5.6px sans-serif'; X.q.fillStyle = 'rgba(255,240,210,.85)'; X.q.textAlign = 'center'; X.q.fillText('제자의 말을 들어 보세요…', X.W / 2, X.H - 4); X.q.textAlign = 'left'; }
+          if (flashBad > 0) { flashBad -= dt; X.q.fillStyle = `rgba(220,60,40,${flashBad * .6})`; X.q.fillRect(0, 0, X.W, X.H); }
+          X.drawParts(dt);
+          if (!X.FS) X.hud.innerHTML = `<span>마음 연 사람 <b>${ok}</b>/${TOT} · 돌아섬 ${left}</span><span><b>${pts}</b>점</span>`;
+        });
+  };
+})();

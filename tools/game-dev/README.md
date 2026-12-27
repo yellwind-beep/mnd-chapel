@@ -6,7 +6,8 @@
 
 ## 구조
 - `journey/story/chapters.js`: 15장 이야기 데이터(`const STORY` JSON + 뒤쪽 `Object.assign(STORY, …)` 블록에 3~6장). 편집은 `scripts/newch/stj.py`(load/save/find/talk).
-- `journey/story/story.js`: 이야기 엔진(장면, 하루 일과 dayStep, 말씀 카드 talkStep, 엔딩 recallStep, 미니게임 play: rhythm·sort·dash·carry·sneak·leak·lamps).
+- `journey/story/story.js`: 이야기 엔진(장면, 하루 일과 dayStep, 말씀 카드 talkStep, 엔딩 recallStep, 미니게임 틀 play: rhythm·sort 는 안에, 나머지는 놀이 파일).
+- `journey/story/minis/`: 놀이 하나 = 파일 하나. `_kit.js`(공통 도구·끼워 넣기, 총괄만), 작은 놀이 `PaulMinis.<이름>`, 큰 화면 놀이 `PaulBig.<이름>(X)`. 여러 창 작업 규칙은 저장소 CLAUDE.md '여러 창에서 동시에 작업하기'.
 - `journey/shell.js`: 첫 화면, 오늘의 친구, 이동 화면, 여정 배지(badges/tierOf), 앨범, 기록 옮기기.
 - 리듬 악보: `journey/rhythm/*.json` (map5.py 로 생성, demucs 스템 필요).
 

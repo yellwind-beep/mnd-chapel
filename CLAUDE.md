@@ -43,3 +43,17 @@
 ## 바오로의 길 게임 (game/)
 - 원본과 도구는 `tools/game-dev/` (배포 제외, `.vercelignore`). 새 세션은 `bash tools/game-dev/bootstrap.sh` 부터. 자세한 절차는 `tools/game-dev/README.md`.
 - 고친 뒤에는 `tools/game-dev/sync.sh` 로 원본을 저장소에 되돌려 놓고 함께 커밋한다.
+
+### 여러 창에서 동시에 작업하기 (놀이 하나 = 파일 하나)
+- 놀이마다 파일 하나: 원본 `tools/game-dev/journey/story/minis/<놀이이름>.js` → 배포되면 `preview/game/story/minis/<놀이이름>.js`, `game/story/minis/<놀이이름>.js`.
+  - 작은 놀이는 `PaulMinis.<이름> = (A) => …`(공통 도구 `minis/_kit.js` 의 `PaulKit`), 큰 화면 놀이(dash·carry·sneak·leak·lamps·doubt·basket)는 `PaulBig.<이름> = (X) => …`(X = story.js 큰 화면 틀이 넘기는 살아 있는 값: `X.miss`, `X.FS`, `X.loopW` …).
+  - 이야기 속 넣을 자리는 그 놀이 파일 안의 `PAUL_MINI_AT.<장>` 에 적는다.
+  - 놀이 파일 이름에는 버전 번호를 넣지 않는다. 불러올 때 `?v=번호` 로 붙인다(`deploy_preview.py` 가 바꿔 씀).
+- **작업 창**(놀이 하나를 맡은 창):
+  - 최신 main 에서 새 브랜치 `game/<놀이이름>` 을 만들어 맡은 놀이 파일만 고친다. 고친 원본을 미리 보이고 싶으면 같은 파일을 `preview/game/story/minis/<놀이이름>.js` 에도 복사할 수 있다(그 파일 하나만).
+  - main 에 직접 push 하지 않는다. 브랜치를 push 하고 총괄 창(또는 신부님)에게 알린다.
+  - 공통 파일(story.js, chapters.js, short*.js, shell.js, index.html, minis/_kit.js, sw.js, LOG.md)과 버전 번호는 건드리지 않는다. 공통 파일을 바꿔야 하면 총괄 창에 부탁한다.
+- **총괄 창**(공통 파일·배포 담당):
+  - 공통 파일(story.js, chapters, sw.js 등)과 버전 번호는 총괄 창만 고친다. 새 놀이를 더하면 `story/index.html`·`index.html` 의 놀이 파일 목록에 한 줄 넣는다.
+  - 합치기 전에 최신 main 을 받는다(`git pull --rebase origin main`). 브랜치를 합친 뒤 전체 놀이가 열리는지 확인한다: `python3 /tmp/mt3.py`(새 놀이 15개), 큰 화면 봇(`/tmp/run.py`·`bridge2.py`·`board2.py`·`stairs.py`·`leakbot.py`·`doubt.py`), `python3 /tmp/gd4.py <장>`(15장), `python3 /tmp/allpages.py`.
+  - 확인한 뒤에만 `deploy_preview.py` → sw.js 번호 → sync.sh → 커밋 → main 에 push 한다.
