@@ -212,7 +212,7 @@ function backupUI() {
 
 /* ---------- 미니게임 모음 (?mini=1): 리듬 말고 모든 놀이를 바로 해 보기 ---------- */
 const MNAME = { sort: '말씀 잇기', dash: '점프·숙이기 달리기', carry: '판자 다리 놓기', sneak: '한 칸씩 보드판', leak: '짐 내던지기', lamps: '좌우 계단 오르기' };
-const MINFO = { dash: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 40초' }, carry: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 1분' }, sneak: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 3분' }, lamps: { tag: ['큰 화면', '⏱ 이번 달 순위'], t: '약 1분' }, leak: { tag: ['가로 화면', '⏱ 이번 달 순위'], t: '약 1분 반' }, sort: { tag: ['손가락으로 잇기', '⏱ 이번 달 순위'], t: '약 1분' } };
+const MINFO = { doubt: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 1분' }, dash: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 40초' }, carry: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 1분' }, sneak: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 3분' }, lamps: { tag: ['큰 화면', '⏱ 이번 달 순위'], t: '약 1분' }, leak: { tag: ['가로 화면', '⏱ 이번 달 순위'], t: '약 1분 반' }, sort: { tag: ['손가락으로 잇기', '⏱ 이번 달 순위'], t: '약 1분' } };
 const MTHUMB = { dash: 'city_hd', leak: 'storm_hd' };
 function miniAlbum() {
   show('album'); stat('mini', 'list'); if (window.PaulSFX) PaulSFX.play('page', .4); if ($('alK')) $('alK').textContent = '바로 하는 놀이';
@@ -225,7 +225,7 @@ function miniAlbum() {
   CH.forEach((c, i) => { const seq = (STORY[c.ep] && STORY[c.ep].seq) || []; const cnt = {};
     seq.forEach((x) => { if (!x || !x.play || x.play === 'rhythm') return; const idx = cnt[x.play] = (cnt[x.play] === undefined ? 0 : cnt[x.play] + 1); all.push({ c, i, x, idx }); }); });
   // 명예의 전당: 게임별 이번 달 1등(매달 1일 새로)
-  const FG = [['dashe', '군중 달리기 · 쉬움'], ['dash', '군중 달리기 · 보통'], ['dashh', '군중 달리기 · 어려움'], ['carry', '바오로 부축하기'], ['sneak', '경비병 몰래'], ['lamps', '등불 계단'], ['leak', '폭풍 속 짐 던지기']];
+  const FG = [['dashe', '군중 달리기 · 쉬움'], ['dash', '군중 달리기 · 보통'], ['dashh', '군중 달리기 · 어려움'], ['doubt', '의심 풀기'], ['carry', '바오로 부축하기'], ['sneak', '경비병 몰래'], ['lamps', '등불 계단'], ['leak', '폭풍 속 짐 던지기']];
   const fame = el('div', 'fame'); fame.appendChild(el('b', 'fh', '🏆 이번 달 명예의 전당')); const fl = el('div', 'fl', '불러오는 중…'); fame.appendChild(fl); L.appendChild(fame);
   const fameFail = () => { fl.innerHTML = ''; fl.appendChild(el('div', 'fe', '지금은 불러올 수 없어요. 인터넷 연결을 확인해 주세요.')); const rb = el('button', 'frt', '명예의 전당 다시 불러오기'); rb.type = 'button'; rb.onclick = loadFame; fl.appendChild(rb); };
   function loadFame() { fl.textContent = '불러오는 중…'; const fn0 = fame.querySelector('.fn'); if (fn0) fn0.remove();

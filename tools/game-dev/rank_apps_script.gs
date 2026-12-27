@@ -5,10 +5,10 @@
  *       { type:'rank', admin:열쇠, act:'list'|'del'|'stats', game?, id?, month? } 신부님 관리 · { type:'stat', ev, k } 통계(이름 없음)
  */
 const 관리열쇠_ = '(신부님께 따로 알려 드린 관리 열쇠 — 저장소에는 적지 않음)';
-const 시간게임_ = ['lamps', 'leak', 'wjerusalem', 'wsplit', 'wathens', 'wmiletus', 'wrome', 'wreturn'], 점수게임_ = ['dash', 'carry', 'sneak', 'dashe', 'dashh'];
+const 시간게임_ = ['lamps', 'leak', 'wjerusalem', 'wsplit', 'wathens', 'wmiletus', 'wrome', 'wreturn'], 점수게임_ = ['dash', 'carry', 'sneak', 'dashe', 'dashh', 'doubt'];
 function 이달_(d) { return d && /^\d{4}-\d{2}$/.test(String(d.month || '')) ? String(d.month) : Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM'); }
 function 게임기록_(d) {
-  const 목록게임 = 시간게임_.concat(점수게임_), 최소초 = { lamps: 20, leak: 15, dash: 10, dashe: 10, dashh: 10, carry: 15, sneak: 20 }, 최대점 = { dash: 4000, dashe: 4000, dashh: 6000, carry: 2400, sneak: 1400 };
+  const 목록게임 = 시간게임_.concat(점수게임_), 최소초 = { lamps: 20, leak: 15, dash: 10, dashe: 10, dashh: 10, carry: 15, sneak: 20, doubt: 20 }, 최대점 = { dash: 4000, dashe: 4000, dashh: 6000, doubt: 6000, carry: 2400, sneak: 1400 };
   const 달 = 이달_(d), p = PropertiesService.getScriptProperties();
   const 새로 = Utilities.formatDate(new Date(Number(달.slice(0, 4)), Number(달.slice(5, 7)), 1), 'Asia/Seoul', 'M월 d일');
   const 읽기 = (g) => { try { return JSON.parse(p.getProperty('rank:' + g + ':' + 달) || '[]'); } catch (err) { return []; } };
