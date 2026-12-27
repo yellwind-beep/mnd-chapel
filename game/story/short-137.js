@@ -41,18 +41,13 @@
     const fix = (t, a, b) => (typeof t === 'string' && W[a] && W[b] ? t.replace(new RegExp(W[a] + '\\s?(명|가지|곳|사람|번|군데|분)', 'g'), W[b] + ' $1').replace(new RegExp('(^|[^0-9])' + a + '\\s?(명|가지|곳|사람|번)', 'g'), '$1' + b + ' $2') : t);
     D.goal = fix(D.goal, N0, D.need); D.intro = fix(D.intro, A0, D.acts); return D; }
   /* 구조 줄이기 (신부님 선택 2026-12-26): 하루 탐색 한 번 덜 · 말씀 카드 3장 → 2장(가운데 장은 대사에 이미 나오므로 수첩에만 담기) */
-  function structure(seq, id) {
+  function structure(seq) {
     const vi = []; seq.forEach((x, i) => { if (x && !Array.isArray(x) && typeof x === 'object' && x.verse) vi.push(i); });
-    const core = ((root.PAUL_CORE || {})[id] || {}).k;
-    if (core && vi.some((i) => seq[i].verse === core)) { vi.forEach((i) => { if (seq[i].verse !== core) seq[i] = { nop: 1 }; }); } /* 핵심 말씀 하나만 카드로 */
-    else if (vi.length >= 3) { const m = vi[Math.floor(vi.length / 2)]; seq[m] = { verseQuiet: seq[m].verse }; }
-    /* 마음 나누기: 한 마디만(가장 중요한 첫 질문) */
-    const talks = (o) => { if (Array.isArray(o)) return o.forEach(talks); if (!o || typeof o !== 'object') return; if (o.talk && Array.isArray(o.talk.rounds) && o.talk.rounds.length > 1) { o.talk.rounds = o.talk.rounds.slice(0, 1); o.talk.need = Math.min(o.talk.need || 3, 2); delete o.talk.adj; } for (const k in o) if (k !== 'talk' && typeof o[k] === 'object') talks(o[k]); };
-    talks(seq);
+    if (vi.length >= 3) { const m = vi[Math.floor(vi.length / 2)]; seq[m] = { verseQuiet: seq[m].verse }; }
     const days = (o) => { if (Array.isArray(o)) return o.forEach(days); if (!o || typeof o !== 'object') return; if (o.day && o.day.acts > 1) Object.assign(o.day, dayShort(o.day)); for (const k in o) if (k !== 'day') days(o[k]); };
     days(seq); return seq;
   }
-  function shorten(C, id) { EDIT = {}; for (const [k, v] of ((root.PAUL_SHORT_EDIT || {})[id] || [])) EDIT[KEY(k)] = v; const c = JSON.parse(JSON.stringify(C)); if (c.prologue) { const pd = (root.PAUL_SHORT_PROLOGUE || {})[id] || []; c.prologue = walk(c.prologue.filter((x, i) => !pd.includes(i)), 'main'); } c.seq = structure(walk(c.seq || [], 'main', true), id); return c; }
+  function shorten(C, id) { EDIT = {}; for (const [k, v] of ((root.PAUL_SHORT_EDIT || {})[id] || [])) EDIT[KEY(k)] = v; const c = JSON.parse(JSON.stringify(C)); if (c.prologue) { const pd = (root.PAUL_SHORT_PROLOGUE || {})[id] || []; c.prologue = walk(c.prologue.filter((x, i) => !pd.includes(i)), 'main'); } c.seq = structure(walk(c.seq || [], 'main', true)); return c; }
   /* 말씀 카드 해설: 마지막 한 문장(삶에 닿는 말)만 */
   function lastSentence(t) { if (!t) return t; const s = String(t).match(/[^.!?。]+[.!?。]+["”’)]*\s*/g); return s && s.length > 1 ? s[s.length - 1].trim() : t; }
   const api = { shorten, lastSentence, isLine, dayShort };

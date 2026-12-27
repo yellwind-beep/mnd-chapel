@@ -2,7 +2,7 @@
 (() => {
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search), ID = Q.get('id') || Object.keys(STORY)[0], EMBED = Q.get('embed') === '1';
-const C = STORY[ID]; if (!C) { document.body.textContent = '이야기를 찾을 수 없어요.'; return; } try { if (window.paulMiniInsert) window.paulMiniInsert(C, ID); } catch (e) {}
+const C = STORY[ID]; if (!C) { document.body.textContent = '이야기를 찾을 수 없어요.'; return; }
 const MK = 'paul-lystra-rpg-v1-meta', SK = 'paul-story-' + ID;
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
 /* 저장이 막힌 브라우저(사생활 보호 모드·일부 앱 안 브라우저·저장 공간 가득): 한 번만 아래에 알림 */
@@ -879,10 +879,6 @@ function play(p) {
       });
     }
     /* ---- 4. 말씀 잇기: 두루마리 ---- */
-    else if (window.PaulMinis && window.PaulMinis[p.play]) { /* 장마다 하나씩 더한 새 놀이(minis.js) */ window.__mgMusic = '';
-      const W = 192, H = 112; MS = 3; SPR = 3; cv.width = W * MS; cv.height = H * MS; cv.classList.add('wide'); q.imageSmoothingEnabled = false;
-      window.PaulMinis[p.play]({ p, W, H, cv, q, P, pop, burst, drawParts, fig, hud, ctrl, el, finish, loop, buzz, sfx, tone });
-    }
     else if (['dash', 'carry', 'sneak', 'leak', 'lamps'].includes(p.play)) { window.__mgMusic = '';
       /* 3~6장 미니게임: 군중 헤치고 달리기 / 바오로 부축하기 / 경비병 피해 걷기 */
       const W = 192, H = 112, G = p.play; MS = 2; SPR = 2; cv.width = W * MS; cv.height = H * MS; cv.classList.add('wide'); q.imageSmoothingEnabled = false;
@@ -2012,20 +2008,10 @@ function ending() {
     box.appendChild(el('div', 'kick', `${C.title} · 다 걸었어요`)); box.appendChild(el('h2', '', C.lesson));
     if (GOALS.days.length || GOALS.talks.length) { const ch = S.ch || {}, miss = GOALS.days.filter((d) => (+ch[d.key || 'hearts'] || 0) < d.need).map((d) => `◇ ${d.title}: ${d.goal}`), tw = GOALS.talks.filter((k) => ch[k]).length; if (GOALS.tn && tw < GOALS.tn) miss.push(`◇ 말씀 카드 대화 ${GOALS.tn}번 성공 (이번에 ${tw}번)`);
       const eg = el('div', 'endgoal' + (miss.length ? '' : ' ok')); eg.appendChild(el('b', '', miss.length ? '🥈 은 배지를 받았어요' : '🥇 금 배지를 받았어요!')); if (miss.length) { eg.appendChild(el('small', '', '다시 걸으면 금 배지까지 —')); miss.forEach((m) => eg.appendChild(el('span', '', m))); } box.appendChild(eg); }
-    const CORE = SHORT && window.PAUL_CORE && window.PAUL_CORE[ID]; const M3 = get(MK, {}); let keep = (M3.keep || {})[ID]; const cards = [];
-    if (CORE && C.words[CORE.k]) { /* 짧게 보기: 핵심 말씀 하나 + '오늘 나에게' 질문 */
-      const [t0, full0, cite0] = C.words[CORE.k]; heardSave(CORE.k); M3.keep = M3.keep || {}; M3.keep[ID] = CORE.k; put(MK, M3);
-      const vc = el('div', 'card corev'); vc.appendChild(el('small', 'corek', '이 장의 말씀')); vc.appendChild(el('b', '', t0)); vc.appendChild(el('p', '', full0)); vc.appendChild(el('small', 'corec', cite0)); box.appendChild(vc);
-      const qa = el('div', 'applyq'); qa.appendChild(el('b', 'applyh', '🙏 오늘 나에게')); qa.appendChild(el('p', '', CORE.q)); const ans = el('div', 'applya'); const resp = el('p', 'applyr'); resp.style.display = 'none';
-      const AP = (get(MK, {}).apply || {})[ID];
-      CORE.a.forEach((txt, i) => { const bt = el('button', 'applyb' + (AP && AP.i === i ? ' on' : ''), txt); bt.type = 'button'; bt.onclick = () => { ans.querySelectorAll('.applyb').forEach((x) => x.classList.remove('on')); bt.classList.add('on'); resp.style.display = ''; resp.textContent = CORE.r[i] || ''; const M4 = get(MK, {}); M4.apply = M4.apply || {}; M4.apply[ID] = { i, a: txt, q: CORE.q }; put(MK, M4); try { sfx.ok(); } catch (e) {} }; ans.appendChild(bt); });
-      if (AP && CORE.r[AP.i]) { resp.style.display = ''; resp.textContent = CORE.r[AP.i]; }
-      qa.append(ans, resp); qa.appendChild(el('small', 'applyn', '고른 다짐은 말씀 수첩에 남아요.')); box.appendChild(qa);
-    } else {
     box.appendChild(el('p', 'mut', '이 장에서 들은 말씀이에요. 가장 마음에 남는 하나에 별을 달아 간직하세요.'));
+    const M3 = get(MK, {}); let keep = (M3.keep || {})[ID]; const cards = [];
     for (const k of Object.keys(C.words)) { const [t, full, cite] = C.words[k]; const c = el('button', 'card' + (keep === k ? ' keep' : '')); c.style.textAlign = 'left'; c.style.width = '100%'; c.appendChild(el('b', '', (keep === k ? '★ ' : '') + t)).style.cssText = "display:block;font-family:'Noto Serif KR',serif;color:#8a3a2a"; c.appendChild(el('p', '', full)).style.fontSize = '15px'; c.appendChild(el('small', '', cite)); c.onclick = () => { keep = k; const M4 = get(MK, {}); M4.keep = M4.keep || {}; M4.keep[ID] = k; put(MK, M4); heardSave(k); cards.forEach(([kk, cc]) => { cc.classList.toggle('keep', kk === k); cc.firstChild.textContent = (kk === k ? '★ ' : '') + C.words[kk][0]; }); sfx.ok(); }; cards.push([k, c]); box.appendChild(c); }
     for (const k of Object.keys(C.words)) heardSave(k);
-    }
     const b = el('button', 'btn', EMBED ? '오늘로 돌아가기' : '처음부터 다시 보기'); b.onclick = () => { if (EMBED) parent.postMessage({ paul: 'next', ep: ID }, '*'); else { put(SK, null); location.reload(); } }; box.appendChild(b);
   });
 }
