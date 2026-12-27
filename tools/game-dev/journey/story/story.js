@@ -445,7 +445,7 @@ function show(id, text) { meet(id);
 /* 긴 대사는 작은 화면에서 3줄이 넘지 않게 문장 단위로 나눠 차례로 보여 준다(글은 그대로) */
 let pgMeas = null;
 function pagesOf(text) {
-  if (text.length < 56 || !txt.clientWidth) return [text];
+  if (text.length < 36 || !txt.clientWidth) return [text];
   const sents = []; let cur = '', dq = 0, sq = 0;
   for (let i = 0; i < text.length; i++) { const c = text[i]; cur += c;
     if (c === '“') dq++; else if (c === '”') dq = Math.max(0, dq - 1); else if (c === '‘') sq++; else if (c === '’') sq = Math.max(0, sq - 1);
@@ -460,7 +460,13 @@ function pagesOf(text) {
   const lines = (t) => { pgMeas.textContent = t; return Math.round(pgMeas.scrollHeight / lh); };
   if (lines(text) <= 3) return [text];
   /* 한 문장이 3줄을 넘으면 쉼표 뒤에서 나눈다(글자는 그대로) */
-  const parts = []; for (const s of sents) { if (lines(s.trim()) <= 3) { parts.push(s); continue; } const cl = s.split(/(?<=,\s)/); if (cl.length < 2) { parts.push(s); continue; } parts.push(...cl); }
+  /* 쉼표도 없이 3줄을 넘는 조각(좁은 화면·글꼴 크게)은 띄어쓰기에서 고르게 나눈다(글자는 그대로) */
+  const wsplit = (s) => { if (lines(s.trim()) <= 3) return [s]; const w = s.split(/(?<=\s)/); if (w.length < 2) return [s];
+    let n = 1, c = ''; for (const x of w) { if (c && lines((c + x).trim()) > 3) { n++; c = x; } else c += x; }
+    const L = s.length / n, o = []; let cur = '', k = 1, acc = 0; for (const x of w) { if (cur && k < n && acc + cur.length + x.length / 2 > L * k) { o.push(cur); acc += cur.length; cur = ''; k++; } cur += x; } if (cur) o.push(cur);
+    if (o.every((t) => lines(t.trim()) <= 3)) return o;
+    const g = []; c = ''; for (const x of w) { if (c && lines((c + x).trim()) > 3) { g.push(c); c = x; } else c += x; } if (c) g.push(c); return g; };
+  const parts = []; for (const s of sents) { if (lines(s.trim()) <= 3) { parts.push(s); continue; } const cl = s.split(/(?<=,\s)/); for (const c of cl) parts.push(...wsplit(c)); }
   if (parts.length < 2) return [text];
   const out = []; let pg = '';
   for (const s of parts) { const t = (pg + s); if (pg && lines(t.trim()) > 3) { out.push(pg.trim()); pg = s; } else pg = t; }
