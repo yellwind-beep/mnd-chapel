@@ -925,7 +925,7 @@ function play(p) {
       if (G === 'dash') {
         /* 리스트라: 쿠키런식 옆으로 달리기 — 누르면 점프(두 번 누르면 이단 점프), 꾹 누르거나 ▼ 로 숙이기.
            항아리·구경꾼은 뛰어넘고, 황소는 이단 점프, 화환 줄은 숙여서 지나간다. 숨(체력)은 줄어들고 물병으로 채운다. 빛 3개마다 성령의 바람(잠깐 질주·무적). */
-        const GY = 100, PX = 54, GOAL = 4600; let sec = 0, dist = 0, vy = 0, py = GY, air = 0, jumps = 0, slide = 0, holdSlide = false, breath = 1, lights = 0, chain = 0, wind = 0, inv = 0, spawn = 1.4, lastK = '', hurt = 0;
+        const GY = 100, PX = 54, GOAL = 3800; let sec = 0, dist = 0, vy = 0, py = GY, air = 0, jumps = 0, slide = 0, holdSlide = false, breath = 1, lights = 0, chain = 0, wind = 0, inv = 0, spawn = 1.4, lastK = '', hurt = 0;
         const obs = [], items = [], dust = [];
         meF.x = meF.tx = PX; meF.y = GY; const pa = Object.assign({ x: 22, y: GY, tx: 23, dir: 1 }, PAUL), ba = Object.assign({ x: 34, y: GY, tx: 35, dir: 1 }, BARN);
         const KINDS = { jar: { w: 9, h: 11, how: 'jump' }, cart: { w: 20, h: 13, how: 'jump' }, man: { w: 10, h: 22, how: 'jump2' }, ox: { w: 24, h: 20, how: 'jump2' }, garland: { w: 26, h: 0, how: 'slide' } };
@@ -937,16 +937,16 @@ function play(p) {
         hud.innerHTML = '<span>누르면 점프 · ▼ 숙이기</span><span>빛 <b>0</b> · 부딪힘 <b>0</b></span>';
         const hudUp = () => { hud.innerHTML = `<span>${wind > 0 ? '<b style="color:#bfe6ff">성령의 바람!</b>' : '누르면 점프 · ▼ 숙이기'}</span><span>빛 <b>${lights}</b> · 부딪힘 <b>${miss}</b></span>`; };
         window.__runner = () => ({ py, air, slide, obs: obs.filter((o) => !o.hit && o.x > PX - 12).map((o) => ({ dx: o.x - PX, how: KINDS[o.k].how })), over });
-        const spawnSet = () => { const pool = dist < GOAL * .3 ? ['jar', 'jar', 'cart', 'garland'] : dist < GOAL * .62 ? ['jar', 'cart', 'man', 'garland', 'ox'] : ['cart', 'man', 'ox', 'garland', 'jar', 'ox'];
+        const spawnSet = () => { const pool = dist < GOAL * .3 ? ['jar', 'jar', 'jar', 'garland'] : dist < GOAL * .62 ? ['jar', 'cart', 'man', 'garland', 'ox'] : ['cart', 'man', 'ox', 'garland', 'jar', 'ox'];
           let k = pool[Math.floor(Math.random() * pool.length)]; if (k === lastK && Math.random() < .6) k = pool[(pool.indexOf(k) + 1) % pool.length]; lastK = k; obs.push({ x: W + 20, k, hit: 0, ph: Math.random() * 6 });
           // 빛 줄: 장애물 위 아치 또는 땅 위 일렬
           const arc = KINDS[k].how !== 'slide'; for (let i = 0; i < 5; i++) items.push({ x: W + 20 + (i - 2) * 11, y: arc ? GY - 18 - Math.sin(i / 4 * Math.PI) * (k === 'ox' || k === 'man' ? 40 : 26) : GY - 6, t: 'light' });
-          if (breath < .65 && Math.random() < .7) items.push({ x: W + 70, y: GY - 10, t: 'water' }); if (Math.random() < .12) items.push({ x: W + 95, y: GY - 34, t: 'wind' });
-          spawn = Math.max(.75, 1.45 - T * .02) + Math.random() * .5; };
-        const hit = (o) => { if (inv > 0 || wind > 0) { o.hit = 2; burst(o.x, GY - 10, '#bfe6ff', 10); sfx.ok(); return; } o.hit = 1; miss++; hurt = .6; inv = 1.1; breath = Math.max(0, breath - .14); shk = 1; buzz(40); sfx.no(); chain = 0; pop(['아야!', '비켜 주세요!', '잠깐만요!', '조심!'][miss % 4], 'ms', PX / W * 100, 30); hudUp(); };
+          if (breath < .75 && Math.random() < .85) items.push({ x: W + 70, y: GY - 10, t: 'water' }); if (Math.random() < .12) items.push({ x: W + 95, y: GY - 34, t: 'wind' });
+          spawn = Math.max(.95, 1.75 - T * .02) + Math.random() * .5; }; /* 쉽게: 장애물 간격 넓힘 */
+        const hit = (o) => { if (inv > 0 || wind > 0) { o.hit = 2; burst(o.x, GY - 10, '#bfe6ff', 10); sfx.ok(); return; } o.hit = 1; miss++; hurt = .45; inv = 1.5; breath = Math.max(0, breath - .08); shk = 1; buzz(40); sfx.no(); chain = 0; pop(['아야!', '비켜 주세요!', '잠깐만요!', '조심!'][miss % 4], 'ms', PX / W * 100, 30); hudUp(); };
         loopW((dt, tt) => {
           T += dt; inv = Math.max(0, inv - dt); hurt = Math.max(0, hurt - dt); const wOn = wind > 0; wind = Math.max(0, wind - dt); if (wOn && wind <= 0) hudUp(); if (!holdSlide) slide = Math.max(0, slide - dt);
-          if (!over) breath = Math.max(0, breath - dt * .013);
+          if (!over) breath = Math.max(0, breath - dt * .010);
           const tired = breath <= 0, base = 84 + Math.min(34, T * 1.1), sp = over ? 0 : wind > 0 ? base * 1.6 : tired ? base * .55 : base * (hurt > 0 ? .7 : 1); dist += sp * dt;
           // 물리
           vy += 620 * dt; py += vy * dt; if (py >= GY) { if (air && vy > 60) for (let i = 0; i < 4; i++) dust.push({ x: PX - 3 + i * 2, y: GY, vx: -30 + Math.random() * 20, vy: -15, l: .3 }); py = GY; vy = 0; air = 0; jumps = 0; }
@@ -966,7 +966,7 @@ function play(p) {
             else if (o.k === 'man') fig({ x: o.x, y: GY, tx: o.x - 1, dir: -1, c: ['#7a3a2a', '#3a5a7a', '#6a6a2a'][Math.floor(o.ph) % 3], hair: '#3a2a1a', walk: 1 }, tt);
             else if (o.k === 'ox') { const bob = Math.round(Math.sin(tt * 10 + o.ph)); P('#2a1a10', x - 13, GY - 19 + bob, 26, 13); P('#5a3a22', x - 12, GY - 18 + bob, 24, 11); P('#6a4a2a', x - 12, GY - 18 + bob, 24, 3); P('#5a3a22', x - 17, GY - 21 + bob, 7, 8); P('#e8e0cc', x - 18, GY - 24 + bob, 2, 4); P('#e8e0cc', x - 12, GY - 24 + bob, 2, 4); P('#e2b65c', x - 16, GY - 14 + bob, 6, 2); for (const lx of [-9, -4, 5, 10]) P('#3a2a1a', x + lx, GY - 7, 2, 7); P('#f4a8b8', x - 6, GY - 20 + bob, 3, 2); P('#f8e080', x - 2, GY - 21 + bob, 3, 2); }
             else if (o.k === 'garland') { P('#4a3020', x - 14, GY - 40, 2, 40); P('#4a3020', x + 12, GY - 40, 2, 40); for (let i = 0; i < 13; i++) { const gx = x - 12 + i * 2, gy = GY - 30 + Math.round(Math.sin(i / 12 * Math.PI) * 6); P(['#e8584a', '#f8e080', '#f4a8b8', '#7ac86a'][i % 4], gx, gy, 2, 3); } }
-            if (!o.hit && !over) { const ox = Math.abs(o.x - PX) < (K.w / 2 + 3);
+            if (!o.hit && !over) { const ox = Math.abs(o.x - PX) < (K.w / 2 + 1);
               if (ox) { const top = slide > 0 ? GY - 9 : py - 18; if (K.how === 'slide') { if (slide <= 0 && py > GY - 22) hit(o); } else if (py > GY - K.h - 1) hit(o); }
               if (!o.hit && o.x < PX - K.w / 2 - 3 && !o.ok) { o.ok = 1; } } }
           for (let i = obs.length - 1; i >= 0; i--) if (obs[i].x < -30) obs.splice(i, 1);

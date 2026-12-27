@@ -47,7 +47,7 @@
     const days = (o) => { if (Array.isArray(o)) return o.forEach(days); if (!o || typeof o !== 'object') return; if (o.day && o.day.acts > 1) Object.assign(o.day, dayShort(o.day)); for (const k in o) if (k !== 'day') days(o[k]); };
     days(seq); return seq;
   }
-  function shorten(C, id) { EDIT = {}; for (const [k, v] of ((root.PAUL_SHORT_EDIT || {})[id] || [])) EDIT[KEY(k)] = v; const c = JSON.parse(JSON.stringify(C)); if (c.prologue) c.prologue = walk(c.prologue, 'main'); c.seq = structure(walk(c.seq || [], 'main', true)); return c; }
+  function shorten(C, id) { EDIT = {}; for (const [k, v] of ((root.PAUL_SHORT_EDIT || {})[id] || [])) EDIT[KEY(k)] = v; const c = JSON.parse(JSON.stringify(C)); if (c.prologue) { const pd = (root.PAUL_SHORT_PROLOGUE || {})[id] || []; c.prologue = walk(c.prologue.filter((x, i) => !pd.includes(i)), 'main'); } c.seq = structure(walk(c.seq || [], 'main', true)); return c; }
   /* 말씀 카드 해설: 마지막 한 문장(삶에 닿는 말)만 */
   function lastSentence(t) { if (!t) return t; const s = String(t).match(/[^.!?。]+[.!?。]+["”’)]*\s*/g); return s && s.length > 1 ? s[s.length - 1].trim() : t; }
   const api = { shorten, lastSentence, isLine, dayShort };

@@ -95,3 +95,6 @@ window.PAUL_SHORT_EDIT = Object.assign(window.PAUL_SHORT_EDIT || {}, {
     ["바르나바는 마르코라고 하는 요한도 같이 데려가려고 하였다. 그러나 바오로", "바르나바는 마르코를 데려가려 하였고, 바오로는 팜필리아에서 떠난 그를 데려갈 수 없다고 하였다. (사도 15,37-38)"]
   ]
 });
+/* 여는 영상: 짧게 보기에서 뺄 장면 번호(0부터). 목소리가 장면마다 따로 있어 글은 고치지 않고 장면만 뺀다. */
+window.PAUL_SHORT_PROLOGUE = { damascus: [1, 3, 5] };
+window.PAUL_SHORT_EDIT.damascus.push(['(이 사람은 정말 자기가 옳다고 믿는구나.)', null]);
