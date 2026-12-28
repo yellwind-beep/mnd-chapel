@@ -19,7 +19,7 @@
         const ME_ID = X.specOf('me').ai || 'me_m';
         const press = () => { if (X.over || state !== 'idle') return; state = 'grow'; holding = true; len = 0; };
         const release = () => { holding = false; if (state !== 'grow') return; state = 'fall'; ang = -Math.PI / 2; X.tone(330, .08, 'triangle', .04); };
-        X.mkBtn('꾹 누르고 있다가 떼기', press, release).classList.add('wide1');
+        X.mkBtn('꾹 눌렀다 떼기', press, release).classList.add('wide1');
         X.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); press(); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) X.cv.addEventListener(ev, release);
         document.addEventListener('keydown', function kd(e) { if (X.done) { document.removeEventListener('keydown', kd); return; } if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat) press(); } });
         document.addEventListener('keyup', function ku(e) { if (X.done) { document.removeEventListener('keyup', ku); return; } if (e.key === ' ' || e.key === 'ArrowUp') release(); });
@@ -33,9 +33,9 @@
         X.loopW((dt, tt) => {
           X.T += dt; prog += ((crossed / NG) - prog) * Math.min(1, dt * 1.5);
           const P0 = pillars[cur], N1 = pillars[cur + 1], pr = P0.x + P0.w;
-          if (state === 'grow') { len = Math.min(170, len + dt * 64); if (Math.floor(len / 6) !== Math.floor((len - dt * 64) / 6)) X.tone(380 + len * 2, .03, 'sine', .015); }
+          if (state === 'grow') { const gs = 64; len = Math.min(170, len + dt * gs); if (Math.floor(len / 6) !== Math.floor((len - dt * gs) / 6)) X.tone(380 + len * 2, .03, 'sine', .015); }
           if (state === 'fall') { ang = Math.min(0, ang + dt * 6.2); if (ang >= 0) { const end2 = pr + len, ok = N1 && end2 >= N1.x && end2 <= N1.x + N1.w, pf = N1 && Math.abs(end2 - (N1.x + N1.w / 2)) <= 2.2; if (ok) { const a = Math.max(0, 1 - Math.abs(end2 - (N1.x + N1.w / 2)) / (N1.w / 2)); accPts += Math.round(50 * a * a); } /* 가운데에 가까울수록 점수: 정확도² × 50 */
-              if (ok) { if (pf) { perf++; combo++; if (combo >= 2) accPts += combo * 3; X.pop(combo >= 3 ? `완벽 ×${combo}` : '완벽!', 'pf', 50, 26); X.burst(N1.x + N1.w / 2 - camX, TOP - 2, '#ffe2a8', 14); X.tone(660, .1, 'triangle', .05); X.tone(990, .16, 'triangle', .05, .1); } else { combo = 0; X.tone(520, .08, 'triangle', .04); } planks.push({ x: pr, len, pf }); state = 'walk'; }
+              if (ok) { if (pf) { perf++; combo++; if (combo >= 2) accPts += combo * 3; X.pop(combo >= 3 ? `완벽 ×${combo}` : '완벽!', 'pf', 50, 26); X.burst(N1.x + N1.w / 2 - camX, TOP - 2, '#ffe2a8', 14); X.tone(660, .1, 'triangle', .05); X.tone(990, .16, 'triangle', .05, .1); } else { combo = 0; X.tone(520, .08, 'triangle', .04); const dd = end2 - (N1.x + N1.w / 2); if (Math.abs(dd) > 4) X.pop(dd < 0 ? '조금 짧았어요' : '조금 길었어요', 'gd', 50, 30); } /* 완벽을 노리도록 어느 쪽으로 빗나갔는지 알려 줌 */ planks.push({ x: pr, len, pf }); state = 'walk'; }
               else { X.miss++; combo = 0; stumble = .8; X.shk = .8; X.buzz(40); X.sfx.no(); X.pop(end2 < (N1 ? N1.x : 0) ? '짧아요! 휘청…' : '길어요! 휘청…', 'ms', 50, 26); fixT = .55; state = 'fix'; }
               hudUp(); } }
           if (state === 'fix') { fixT -= dt; const want = N1.x + N1.w / 2 - pr; len += (want - len) * Math.min(1, dt * 8); if (fixT <= 0) { len = want; planks.push({ x: pr, len, fixed: 1 }); if (msg++ === 0) X.pop('바르나바가 판자를 고쳐 놓았어요', 'gd', 50, 40); state = 'walk'; } }
