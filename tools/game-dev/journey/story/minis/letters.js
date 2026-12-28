@@ -22,7 +22,7 @@
         if (c.gl > 0) K.rr(x - 1.5, y - 1.5, CW + 3, CH + 3, 4, `rgba(255,214,120,${c.gl})`);
         K.rr(x, y, CW, CH, 3, up ? (c.l ? '#efe2c4' : '#d8e8f0') : '#6a4a2a', bad ? '#d0503a' : c.m ? '#ffd27a' : '#3a2a1a');
         if (up) { K.txt(c.l ? '✉ 편지' : '⛪ 교회', x + CW / 2, y + 10, 6, c.l ? '#8a3a2a' : '#2a4a6a'); name(c.t, x + CW / 2, y + 25, '#2a1a10'); if (c.m) K.txt('✓', x + CW - 5, y + 8, 6, '#b8862a'); }
-        else K.txt('✝', x + CW / 2, y + CH / 2 + 3, 9, '#c9a46a'); }
+        else { const im = PaulKit.img('../spr/mg/letter.png'); if (im) { const sz = Math.min(CW - 6, CH - 6); q.imageSmoothingEnabled = false; q.drawImage(im, x + (CW - sz) / 2, y + (CH - sz) / 2, sz, sz * im.height / im.width); } else K.txt('✝', x + CW / 2, y + CH / 2 + 3, 9, '#c9a46a'); } }
       A.hud.innerHTML = `<span>맞춘 짝 <b>${pairs}</b>/6</span><span>뒤집기 <b>${flips}</b></span>`;
       if (pairs >= 6) K.end(Math.min(1, 9 / flips), ['편지마다 받을 교회를 다 맞췄어요. 사슬에 묶여도 말씀은 묶이지 않아요.', '편지를 모두 제자리로 보냈어요.', '헷갈렸지만 모든 편지가 교회에 닿았어요.']);
     }); };

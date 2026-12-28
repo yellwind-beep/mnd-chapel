@@ -23,7 +23,7 @@
       for (const a of al) { const ox = a.sh > 0 ? Math.sin(a.sh * 60) * 1.2 : 0; if (a.sh > 0) a.sh -= dt; const x = a.x + ox, y = a.y, lit = glow === a;
         if (lit) { const g = .5 + .5 * Math.sin(T * 12); q.fillStyle = `rgba(255,214,120,${.35 + .35 * g})`; q.fillRect(x - AW / 2 - 3, y - AH / 2 - 4, AW + 6, AH + 7); }
         P('rgba(0,0,0,.28)', x - AW / 2 + 1, y + AH / 2 - 1, AW, 2);
-        P(a.no ? '#a89e8c' : '#d6ccb6', x - AW / 2 + 1, y - AH / 2 + 2, AW - 2, AH - 4); P('#efe7d4', x - AW / 2 - 1, y - AH / 2 - 1, AW + 2, 3); P('#b3a68c', x - AW / 2, y + AH / 2 - 3, AW, 2);
+        { const im = PaulKit.img('../spr/mg/altar.png'); if (im) { q.save(); q.imageSmoothingEnabled = false; if (a.no) q.globalAlpha = .55; q.drawImage(im, x - AW / 2 - 1, y - AH / 2 - 3, AW + 2, AH + 4); q.restore(); } else {         P(a.no ? '#a89e8c' : '#d6ccb6', x - AW / 2 + 1, y - AH / 2 + 2, AW - 2, AH - 4); P('#efe7d4', x - AW / 2 - 1, y - AH / 2 - 1, AW + 2, 3); P('#b3a68c', x - AW / 2, y + AH / 2 - 3, AW, 2); } }
         const w = a.t.split(' '); const sz = fit(w.reduce((m, s) => (s.length > m.length ? s : m), ''), AW - 5, w.length > 1 ? 6.2 : 7);
         q.textAlign = 'center'; q.fillStyle = a.no ? '#6a6050' : '#3e2f20'; w.forEach((s, i) => q.fillText(s, x, y + sz * .38 + (i - (w.length - 1) / 2) * (sz + .6))); q.textAlign = 'left'; }
       P('rgba(0,0,0,.6)', 0, 0, W, 18); K.txt('찾을 글씨:  ' + TG + '  (알지 못하는 신에게)', W / 2, 10, 6.5, '#ffe2a8'); P('#3a3a4a', 6, 14, W - 12, 2); P(rt / rmax < .3 ? '#e2705c' : '#e2b65c', 6, 14, (W - 12) * Math.max(0, rt / rmax), 2);

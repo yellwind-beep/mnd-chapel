@@ -58,7 +58,9 @@
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
   const ART = new Map(); const art = (key, w, h, z, fn) => { const k = key + '|' + Math.round(z * 100); let c = ART.get(k); if (!c) { c = mk(w * z, h * z); const q = c.getContext('2d'); q.scale(z, z); q.lineJoin = 'round'; q.lineCap = 'round'; fn(q); ART.set(k, c); } return c; };
   const PAD = 12; /* 테두리가 잘리지 않게 두는 여백 */
-  const goods = (t, px) => art('g' + t, 100 + PAD * 2, 100 + PAD * 2, px / 100, (q) => { q.translate(PAD, PAD); t < 0 ? tarp(q) : load[t](q, GOODS[t]); });
+  const GIMG = ['g_grain', 'g_oil', 'g_cloth', 'g_scroll', 'g_olive']; /* 도트 짐 그림(Retro Diffusion) */
+  const gpic = (t) => { if (t < 0 || !window.PaulKit) return null; return PaulKit.img('../spr/mg/' + GIMG[t] + '.png'); }; GIMG.forEach((n, i) => gpic(i));
+  const goods = (t, px) => { const gi = gpic(t); return art('g' + t + (gi ? 'p' : ''), 100 + PAD * 2, 100 + PAD * 2, px / 100, (q) => { q.translate(PAD, PAD); if (gi) { q.imageSmoothingEnabled = false; const k = Math.min(96 / gi.width, 96 / gi.height), w = gi.width * k, h = gi.height * k; q.drawImage(gi, 50 - w / 2, 52 - h / 2, w, h); } else t < 0 ? tarp(q) : load[t](q, GOODS[t]); }); };
   const cartArt = (len, t, f, px) => art(`c${len},${t},${f}`, 124, len * 100 + 34, px / 100, (q) => { q.translate(12, 12); q.save(); q.translate(0, 100); wagon(q, len - 1, t < 0 ? '#d9c39a' : GOODS[t].bed); q.restore(); donkey(q, f); });
   const shadow = (src, key) => { const k = 's' + key; let c = ART.get(k); if (!c) { c = mk(src.width, src.height); const q = c.getContext('2d'); q.drawImage(src, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#5b2f16'; q.fillRect(0, 0, c.width, c.height); ART.set(k, c); } return c; };
 

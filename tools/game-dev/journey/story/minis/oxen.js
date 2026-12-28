@@ -89,6 +89,10 @@
     window.__oxen = () => ({ S: Object.assign({}, S), ox: ox.map((o) => ({ l: o.l, x: o.x, gar: o.gar, back: !!o.back, gone: !!o.gone })), kid: kid && { x: kid.x, y: kid.y }, boss: boss && { x: boss.x, g: boss.g, done: boss.done, wait: boss.wait }, LY, PZ0, PZ1, W, H });
 
     const drawOx = (o, x, y, sc, tt, dir) => { const moving = !(o.stop > 0), fr = moving ? Math.floor(tt * (o.back ? 14 : 7) + o.ph) % 4 : 1, hot = !o.back && !o.big && !o.gar && !o.gone && o.x <= PZ1 && o.x >= GX, s = oxSpr(o.c, fr, o.gar, hot || (o.hit > 0)), k = sc / 3; q.fillStyle = 'rgba(30,16,8,.3)'; q.beginPath(); q.ellipse(x + 16 * sc, y - .2, 14 * sc, 1.8 * sc, 0, 0, 7); q.fill();
+      { const im = window.PaulKit && PaulKit.img('../spr/mg/' + (o.gar ? 'ox_garland' : 'ox') + '.png'); /* 도트 황소 그림(Retro Diffusion) — 없으면 아래 그리던 그림 */
+        if (im) { const w0 = 34 * sc, h0 = w0 * im.height / im.width, ph2 = tt * (o.back ? 14 : 7) + o.ph, bb = moving ? -Math.abs(Math.sin(ph2 * 1.6)) * .9 * sc : 0; q.save(); q.imageSmoothingEnabled = false;
+          let f = o.c === 1 ? 'sepia(.85) saturate(1.6) brightness(.72)' : o.c === 2 ? 'grayscale(.5) sepia(.3) brightness(.62)' : ''; if (hot || o.hit > 0) f += ' brightness(1.45)'; if (f) q.filter = f.trim();
+          if (dir > 0) { q.translate(x + w0, y - h0 + bb); q.scale(-1, 1); } else q.translate(x, y - h0 + bb); if (moving) q.rotate(Math.sin(ph2 * 1.6) * .025); q.drawImage(im, 0, 0, w0, h0); q.restore(); return; } }
       q.save(); q.imageSmoothingEnabled = false; const bob = moving && fr % 2 ? -.4 : 0; if (dir > 0) { q.translate(x + 30 * sc, y - 21.3 * sc + bob); q.scale(-1, 1); } else q.translate(x, y - 21.3 * sc + bob); q.drawImage(s, 0, 0, 90 * k, 66 * k); q.restore(); };
 
     E.run((dt0, tt) => { let dt = S.ph === 0 || S.over ? 0 : dt0; if (slow > 0) { slow -= dt0; dt *= .12; } if (hold > 0) hold -= dt0;
@@ -162,7 +166,7 @@
 
   /* 가로 큰 화면 + 이번 달 순위: story.js 큰 화면 틀(X)에 얹는다. 총괄 창이 목록에 'oxen' 을 넣으면 쓰인다 */
   window.PaulBig = window.PaulBig || {};
-  window.PaulBig.oxen = (X) => { const live = () => !(X.RDY || X.cdT > 0 || X.over); let last = null;
+  window.PaulBig.oxen = (X) => { if (window.PaulKit) ['ox', 'ox_garland'].forEach((n) => PaulKit.img('../spr/mg/' + n + '.png')); const live = () => !(X.RDY || X.cdT > 0 || X.over); let last = null;
     const txt = (s, x, y, sz = 7, col = '#fff4e0') => { const q = X.q; q.font = `700 ${sz}px sans-serif`; q.textAlign = 'center'; q.fillStyle = 'rgba(0,0,0,.65)'; q.fillText(s, x + .6, y + .6); q.fillStyle = col; q.fillText(s, x, y); q.textAlign = 'left'; };
     X.hudFS = () => (last ? { l: ['', '1구간 · 길목', '2구간 · 화환과 아이', '3구간 · 큰 황소'][last.S.ph] || '', r: `${last.S.pts}점 · 제단 불 ${last.S.fire}/3`, p: last.p } : null);
     core({ W: X.W, H: X.H, P: X.P, q: X.q, fig: X.fig, pop: X.pop, burst: X.burst, drawParts: X.drawParts, tone: X.tone, buzz: X.buzz, sfx: X.sfx, txt, rr: (x, y, w, h, r, f, s) => { X.rrW(x, y, w, h, r); if (f) { X.q.fillStyle = f; X.q.fill(); } if (s) { X.q.strokeStyle = s; X.q.lineWidth = .8; X.q.stroke(); } }, big: true,
