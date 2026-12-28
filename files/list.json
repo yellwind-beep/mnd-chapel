@@ -84,5 +84,31 @@
    "ppt-미사곡없음": "/files/2027-01-01/nomass.pptx",
    "pdf-미사곡없음": "/files/2027-01-01/nomass.pdf"
   }
+ },
+ {
+  "date": "2027-01-03",
+  "title": "주님 공현 대축일",
+  "name": "0103 주님 공현 대축일",
+  "files": {
+   "ppt-반주": "/files/2027-01-03/accomp.pptx",
+   "pdf-반주": "/files/2027-01-03/accomp.pdf",
+   "ppt-무반주": "/files/2027-01-03/plain.pptx",
+   "pdf-무반주": "/files/2027-01-03/plain.pdf",
+   "ppt-미사곡없음": "/files/2027-01-03/nomass.pptx",
+   "pdf-미사곡없음": "/files/2027-01-03/nomass.pdf"
+  }
+ },
+ {
+  "date": "2027-01-10",
+  "title": "주님 세례 축일",
+  "name": "0110 주님 세례 축일",
+  "files": {
+   "ppt-반주": "/files/2027-01-10/accomp.pptx",
+   "pdf-반주": "/files/2027-01-10/accomp.pdf",
+   "ppt-무반주": "/files/2027-01-10/plain.pptx",
+   "pdf-무반주": "/files/2027-01-10/plain.pdf",
+   "ppt-미사곡없음": "/files/2027-01-10/nomass.pptx",
+   "pdf-미사곡없음": "/files/2027-01-10/nomass.pdf"
+  }
  }
 ]
