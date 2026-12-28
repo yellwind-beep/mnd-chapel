@@ -7,11 +7,14 @@
   const M = window.PaulMinis; const { img } = window.PaulKit; const B = () => window.PAUL_BASE || '../';
   const WW = 760, WH = 520, GY = 168; /* 그림 세상 크기와 광장이 시작되는 높이 */
   const ROUNDS = [
-    { name: '아고라 광장', t: 75, crowd: 30, altars: 6, statues: 4, trees: 5, stalls: 3, find: ['altar', 'paul', 'dion'] },
-    { name: '아레오파고스 언덕', t: 85, crowd: 46, altars: 9, statues: 6, trees: 6, stalls: 4, find: ['altar', 'epi', 'sto', 'dam'] },
-    { name: '아테네 큰 장터', t: 95, crowd: 64, altars: 12, statues: 8, trees: 7, stalls: 6, find: ['altar', 'paul', 'dion', 'dam'] }];
+    { name: '아고라 광장', t: 75, crowd: 44, altars: 7, statues: 4, trees: 5, stalls: 3, find: ['altar', 'paul', 'dion'] },
+    { name: '아레오파고스 언덕', t: 90, crowd: 66, altars: 10, statues: 6, trees: 6, stalls: 4, find: ['altar', 'epi', 'sto', 'dam'] },
+    { name: '아테네 큰 장터', t: 100, crowd: 90, altars: 13, statues: 8, trees: 7, stalls: 6, find: ['altar', 'paul', 'dion', 'dam'] }];
   const WHO = { paul: { s: 'paul_arms_hd', n: '바오로' }, dion: { s: 'gaius_hd', n: '디오니시오' }, dam: { s: 'lydia_hd', n: '다마리스' }, epi: { s: 'simeon_hd', n: '에피쿠로스 학파' }, sto: { s: 'ananias_hd', n: '스토아 학파' }, altar: { n: '알지 못하는 신의 제단' } };
-  const CROWD = ['t_beard_hd', 't_cloth_hd', 't_young_hd', 't_woman_hd', 't_girl_hd', 't_boy_hd', 't_old_hd', 't_cape_hd', 'me_m_hd', 'me_f_hd', 'aquila_hd', 'mark_hd', 'luke_hd', 'demet_hd', 'eutych_hd', 'prisc_hd', 'tim_hd', 't_beard_arms_hd', 't_cloth_arms_hd', 't_young_arms_hd', 't_soldier_hd', 'crip_hd', 'jailer_hd'];
+  const CROWD = ['t_beard_hd', 't_cloth_hd', 't_young_hd', 't_woman_hd', 't_girl_hd', 't_boy_hd', 't_old_hd', 't_cape_hd', 'me_m_hd', 'me_f_hd', 'aquila_hd', 'mark_hd', 'luke_hd', 'demet_hd', 'eutych_hd', 'prisc_hd', 'tim_hd', 't_beard_arms_hd', 't_cloth_arms_hd', 't_young_arms_hd', 't_soldier_hd', 'crip_hd', 'jailer_hd', 'barn_hd', 'silas_hd', 'peter_hd', 'julius_hd', 'priest_hd', 'saul_hd', 'me_m_walk_hd', 'me_f_walk_hd', 't_woman_walk_hd', 't_old_walk_hd', 't_cloth_walk_hd', 't_beard_walk_hd', 't_young_walk_hd', 'cripple_x'].filter((s) => s !== 'cripple_x');
+  const SITTERS = ['t_cloth_sit_hd', 't_young_sit_hd', 't_beard_sit_hd', 'aquila_sit_hd', 'me_m_sit_hd', 'me_f_sit_hd', 't_woman_kneel_hd', 't_old_kneel_hd', 'me_m_kneel_hd', 'crip_sit_hd'];
+  /* 찾을 사람과 닮은 사람(헷갈리게) */
+  const LOOK = { paul: ['saul_hd', 'barn_hd', 'silas_hd', 'peter_hd', 'aquila_hd'], dion: ['julius_hd', 'priest_hd', 'jailer_hd', 'gaius_x'].filter((x) => x !== 'gaius_x'), dam: ['prisc_hd', 't_woman_hd', 'me_f_hd', 't_woman_walk_hd'], epi: ['t_old_hd', 't_old_walk_hd', 'priest_hd'], sto: ['t_beard_hd', 't_old_hd', 'demet_hd'] };
   const GODS = ['제우스', '아테나', '아폴론', '헤르메스', '아레스', '포세이돈', '아르테미스', '헤라', '디오니소스', '데메테르', '헤파이스토스', '아프로디테', '니케', '헤스티아'];
   const PH = 34; /* 사람 키(세상 픽셀) */
   const CSS = `.ag{position:fixed;inset:0;z-index:9000;background:#1d1a14;color:#fff6e2;font:16px/1.5 'Noto Sans KR',system-ui,sans-serif;word-break:keep-all;user-select:none;-webkit-user-select:none;overflow:hidden;touch-action:none}
@@ -39,7 +42,7 @@
     zm.append(mkb('+', '', () => zoomBy(1.4), '크게'), mkb('−', '', () => zoomBy(1 / 1.4), '작게'));
     root.append(css, cv, hud, zm, tray, toast, mkb('✕', 'x', () => pause(), '멈춤')); document.body.appendChild(root);
     const g = cv.getContext('2d'), pic = (k) => img(B() + k + '.png'), play = (n, v) => { if (window.PaulSFX) PaulSFX.play(n, v); };
-    ['bg/agora', 'spr/mg/altar', 'spr/mg/olive', 'spr/mg/cypress', ...CROWD.map((s) => 'spr/' + s), ...Object.values(WHO).filter((w) => w.s).map((w) => 'spr/' + w.s)].forEach(pic);
+    ['bg/agora', 'spr/mg/altar', 'spr/mg/olive', 'spr/mg/cypress', ...CROWD.map((s) => 'spr/' + s), ...SITTERS.map((s) => 'spr/' + s), ...[].concat(...Object.values(LOOK)).map((s) => 'spr/' + s), ...Object.values(WHO).filter((w) => w.s).map((w) => 'spr/' + w.s)].forEach(pic);
     let W = 1, H = 1, D = 1, raf = 0, dead = false, last = 0, tt = 0;
     const fit = () => { W = root.clientWidth; H = root.clientHeight; D = Math.min(2, devicePixelRatio || 1); cv.width = W * D; cv.height = H * D; zm.style.top = (H * .32) + 'px'; clampCam(); };
     /* 사진기: z = 세상 1픽셀이 화면 몇 픽셀인지, (cx, cy) = 화면 가운데에 오는 세상 자리 */
@@ -58,12 +61,21 @@
     const build = () => { const S = ROUNDS[ri]; objs = []; targets = []; found = new Set(); marks = []; rings = []; left = S.t; hintLeft = 1; ground = null;
       for (let i = 0; i < S.stalls; i++) { const [x, y] = place(26); objs.push({ k: 'stall', x, y, r: 26, c: pick(['#c0563a', '#3a7aa8', '#c9a43a', '#5a8a4a', '#8a4a8a']) }); }
       for (let i = 0; i < S.trees; i++) { const [x, y] = place(14); objs.push({ k: 'tree', x, y, r: 12, s: R() < .6 ? 'olive' : 'cypress' }); }
-      for (let i = 0; i < S.statues; i++) { const [x, y] = place(14); objs.push({ k: 'statue', x, y, r: 12, s: pick(CROWD.filter((s) => !/soldier|boy|girl/.test(s))), f: R() < .5 }); }
+      for (let i = 0; i < S.statues; i++) { const [x, y] = place(14); objs.push({ k: 'statue', x, y, r: 12, s: pick(CROWD.filter((s) => !/soldier|boy|girl|_walk_/.test(s))), f: R() < .5 }); }
       const gods = GODS.slice().sort(() => R() - .5);
-      for (let i = 0; i < S.altars; i++) { const [x, y] = place(15); objs.push({ k: 'altar', x, y, r: 13, lab: gods[i % gods.length] + '에게' }); }
+      const decoy = ['알지 못하는 신들에게', '알려진 신에게', '모든 신에게', '알 수 없는 영에게'];
+      for (let i = 0; i < S.altars; i++) { const [x, y] = place(15); objs.push({ k: 'altar', x, y, r: 13, lab: i < ri * 2 ? decoy[i % decoy.length] : gods[i % gods.length] + '에게' }); }
       for (const key of S.find) { const r = key === 'altar' ? 13 : 10; const [x, y] = place(r, 120); const o = key === 'altar' ? { k: 'altar', x, y, r, lab: '알지 못하는 신에게', tg: key } : { k: 'person', x, y, r, s: WHO[key].s, f: R() < .5, tg: key, ph: R() * 6, walk: ri === 2 && key === 'paul' ? { a: x - 40, b: x + 40, v: 7 } : null };
         objs.push(o); targets.push(o); }
-      for (let i = 0; i < S.crowd; i++) { const [x, y] = place(8, 30); objs.push({ k: 'person', x, y, r: 8, s: pick(CROWD), f: R() < .5, ph: R() * 6, walk: R() < .3 ? { a: Math.max(16, x - RN(20, 60)), b: Math.min(WW - 16, x + RN(20, 60)), v: RN(5, 11) } : null }); }
+      const tgS = S.find.map((k) => WHO[k].s).filter(Boolean), pool = CROWD.filter((c) => !tgS.includes(c));
+      const person = (sp, x, y, r) => { const walking = /_walk_/.test(sp); objs.push({ k: 'person', x, y, r: r || 8, s: sp, hue: R() < .55 ? RN(-160, 160) : 0, f: R() < .5, ph: R() * 6, walk: walking || R() < .22 ? { a: Math.max(16, x - RN(20, 60)), b: Math.min(WW - 16, x + RN(20, 60)), v: RN(5, 11) } : null }); };
+      /* 닮은 사람: 찾을 사람마다 판이 갈수록 더 많이(같은 그림은 옷 색을 바꿔서) */
+      for (const key of S.find) if (LOOK[key]) { const n = 2 + ri * 2; for (let i = 0; i < n; i++) { let sp = pick(LOOK[key]); const [x, y] = place(8, 40); person(sp, x, y); const o = objs[objs.length - 1]; o.walk = null; o.hue = R() < .4 ? RN(-160, 160) : 0; } }
+      /* 무리: 서너 명이 겹쳐 서 있다 */
+      for (let gi = 0; gi < 3 + ri * 2; gi++) { const [gx, gy] = place(10, 30); for (let k = 0; k < 3 + Math.floor(R() * 3); k++) person(pick(pool), Math.max(16, Math.min(WW - 16, gx + RN(-16, 16))), Math.max(GY + 34, Math.min(WH - 8, gy + RN(-7, 7))), 4); }
+      /* 앉거나 무릎 꿇은 사람 */
+      for (let i = 0; i < 4 + ri * 3; i++) { const [x, y] = place(8, 30); objs.push({ k: 'person', x, y, r: 8, s: pick(SITTERS), hue: R() < .5 ? RN(-160, 160) : 0, f: R() < .5, ph: R() * 6, sit: 1 }); }
+      for (let i = 0; i < S.crowd; i++) { const [x, y] = place(8, 30); person(pick(pool), x, y); }
       totNeed += S.find.length; renderTray(); hud.querySelector('.nm').textContent = `${ri + 1}/3 · ${S.name}`; z = zmin(); cx = WW / 2; cy = WH / 2; clampCam(); };
 
     /* 광장 바닥과 뒤 배경은 한 번만 그려 둔다 */
@@ -75,10 +87,14 @@
     /* 우상: 사람 그림을 돌빛으로 바꿔 둔다(필터를 못 쓰는 휴대폰도 같게) */
     const statueImg = (s) => { if (statueC.has(s)) return statueC.get(s); const im = pic('spr/' + s); if (!im) return null; const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const q = c.getContext('2d'); q.drawImage(im, 0, 0); try { const d = q.getImageData(0, 0, c.width, c.height), p = d.data; for (let i = 0; i < p.length; i += 4) { const v = p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11, w = 120 + v * .55; p[i] = w * 1.02; p[i + 1] = w; p[i + 2] = w * .92; } q.putImageData(d, 0, 0); } catch (e) { return im; } statueC.set(s, c); return c; };
 
+    /* 옷 색 바꾸기: 살빛·머리빛은 두고 채도 높은 색만 돌린다(필터 없이 픽셀로, 한 번만) */
+    const hueC = new Map(); const tint = (s, hue) => { if (!hue) return pic('spr/' + s); const key = s + '|' + Math.round(hue / 20); if (hueC.has(key)) return hueC.get(key); const im = pic('spr/' + s); if (!im) return null; const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const q = c.getContext('2d'); q.drawImage(im, 0, 0);
+      try { const d = q.getImageData(0, 0, c.width, c.height), p = d.data, sh = Math.round(hue / 20) * 20 / 360; for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; const r = p[i] / 255, gg = p[i + 1] / 255, b = p[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, dd = mx - mn; if (dd < .12) continue; const sat = dd / (1 - Math.abs(2 * l - 1)); let h = mx === r ? ((gg - b) / dd) % 6 : mx === gg ? (b - r) / dd + 2 : (r - gg) / dd + 4; h = (h * 60 + 360) % 360; if (h > 8 && h < 48 && sat < .75) continue; /* 살빛 */
+          h = ((h / 360 + sh) % 1 + 1) % 1; const C = (1 - Math.abs(2 * l - 1)) * sat, X = C * (1 - Math.abs((h * 6) % 2 - 1)), m = l - C / 2, k = Math.floor(h * 6); const [r1, g1, b1] = [[C, X, 0], [X, C, 0], [0, C, X], [0, X, C], [X, 0, C], [C, 0, X]][k % 6]; p[i] = (r1 + m) * 255; p[i + 1] = (g1 + m) * 255; p[i + 2] = (b1 + m) * 255; } q.putImageData(d, 0, 0); } catch (e) { return im; } hueC.set(key, c); return c; };
     const spr = (im, x, y, h, f) => { if (!im) return; const w = h * im.width / im.height; g.save(); g.translate(x, y); if (f) g.scale(-1, 1); g.drawImage(im, -w / 2, -h, w, h); g.restore(); };
     const shadow = (x, y, rx) => { g.fillStyle = 'rgba(40,25,10,.28)'; g.beginPath(); g.ellipse(x, y, rx, rx * .32, 0, 0, 7); g.fill(); };
     const drawObj = (o) => { const x = o.x, y = o.y;
-      if (o.k === 'person') { const bob = Math.abs(Math.sin(tt * (o.walk ? 7 : 1.6) + o.ph)) * (o.walk ? 1.2 : .5); shadow(x, y, 7); spr(pic('spr/' + o.s), x, y - bob + 2, PH * 1.18, o.f); }
+      if (o.k === 'person') { const bob = Math.abs(Math.sin(tt * (o.walk ? 7 : 1.6) + o.ph)) * (o.walk ? 1.2 : .5); shadow(x, y, 7); const im = tint(o.s, o.hue); if (im && /_walk_hd/.test(o.s)) { const fr = o.walk ? Math.floor(tt * 8 + o.ph) % 8 : 0, h = PH * 1.18; g.save(); g.translate(x, y + 2); if (o.f) g.scale(-1, 1); g.drawImage(im, (fr % 4) * 128, Math.floor(fr / 4) * 128, 128, 128, -h / 2, -h, h, h); g.restore(); } else spr(im, x, y - (o.sit ? 0 : bob) + 2, PH * 1.18, o.f); }
       else if (o.k === 'altar') { shadow(x, y, 11); spr(pic('spr/mg/altar'), x, y + 1, 22); g.font = "700 4.6px 'Noto Sans KR',sans-serif"; const tw = g.measureText(o.lab).width + 4; g.fillStyle = '#f4ead2'; g.fillRect(x - tw / 2, y + 2, tw, 6.4); g.strokeStyle = '#8a7656'; g.lineWidth = .5; g.strokeRect(x - tw / 2, y + 2, tw, 6.4); g.fillStyle = '#3e2f20'; g.textAlign = 'center'; g.fillText(o.lab, x, y + 6.9); g.textAlign = 'left'; }
       else if (o.k === 'statue') { shadow(x, y, 10); g.fillStyle = '#b8ab92'; g.fillRect(x - 9, y - 9, 18, 9); g.fillStyle = '#d6cbb4'; g.fillRect(x - 10, y - 11, 20, 3); spr(statueImg(o.s), x, y - 9, PH * 1.25, o.f); }
       else if (o.k === 'tree') { shadow(x, y, 10); spr(pic('spr/mg/' + o.s), x, y + 1, o.s === 'olive' ? 40 : 46); }
