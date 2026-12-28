@@ -152,7 +152,7 @@
         if (Ln.t === 'river') for (const o of Ln.logs) logDraw(o.x, y + .5, Ln.len);
         if (Ln.t === 'road') for (const o of Ln.obs) { if (Ln.k === 'cart') cart(o.x, y, Ln.dir); else if (Ln.k === 'rider') rider(o.x, y, Ln.dir, tt); else fig('t_cape', o.x, y, Ln.dir, 1.35, { tx: o.x - Ln.dir * 4 }); }
         if (Ln.t === 'legion' && Ln.x > -300 && Ln.x < W + 300) for (let k = -6; k <= 6; k++) { const lx = Ln.x - k * 13 * Ln.dir; if (lx > -12 && lx < W + 12) { fig('t_soldier', lx, y, Ln.dir, 1.4, { tx: lx - Ln.dir * 4 }); if (k === 0) P('#c9a14e', lx - .5, y - 26, 1, 10); } }
-        if (Ln.t === 'town' && Ln.row === 2) { const tw = TOWNS[Ln.tw]; q.font = `700 6px ${FONT}`; const tw2 = Math.max(44, q.measureText(tw.n).width + 16); rr(W / 2 - tw2 / 2, y - 33, tw2, 11, 5.5, 'rgba(36,24,14,.82)', 'rgba(226,182,92,.7)', .6); txt(tw.n, W / 2, y - 25.6, 6, '#ffe2a8'); }
+        if (Ln.t === 'town' && Ln.row === (Ln.tw === 0 ? 4 : 2)) { const tw = TOWNS[Ln.tw]; q.font = `700 6px ${FONT}`; const tw2 = Math.max(44, q.measureText(tw.n).width + 16); rr(W / 2 - tw2 / 2, y - 11.5, tw2, 11, 5.5, 'rgba(36,24,14,.82)', 'rgba(226,182,92,.7)', .6); txt(tw.n, W / 2, y - 4.1, 6, '#ffe2a8'); } /* 도시 이름은 그 줄 바닥에 — 위 줄의 제자·바오로를 가리지 않게 */
         for (const dd of DIS) if (dd.lane === i) { const dx = dd.col * CW + CW / 2; fig(dd.ai, dx, y, -1, 1.45, dd.ok ? { pose: dd.elder ? 'arms' : 'kneel' } : {}); const by = y - 25 + (dd.ok ? 0 : Math.sin(tt * 3 + dd.col) * .8); if (!dd.ok) { ell(dx, y + .3, 4, 1.2, 'rgba(0,0,0,.18)'); rr(dx - 4.5, by - 4.5, 9, 7, 3.5, dd.elder ? '#ffe7a6' : '#fff8ea', 'rgba(80,60,30,.5)', .4); q.fillStyle = dd.elder ? '#ffe7a6' : '#fff8ea'; q.beginPath(); q.moveTo(dx - 1, by + 2.3); q.lineTo(dx + 1.2, by + 2.3); q.lineTo(dx, by + 4); q.fill(); txt(dd.elder ? '★' : '…', dx, by + 1.2, 5, dd.elder ? '#b07a12' : '#6a5030'); } else txt('♥', dx, by, 6, '#e25a6a'); }
         if (i === pl.lane || (pl.hop > 0 && i === Math.round(-pl.fy / LH))) { if (i === pl.lane) { const jump = pl.hop > 0 ? Math.sin((1 - pl.hop / .14) * Math.PI) * 4 : 0, blink = pl.inv > 0 && Math.floor(pl.inv * 10) % 2; const py = S(pl.y) - 1.5 - jump;
             const gy = S(pl.y) - 1; ell(pl.x - pl.face * 3, gy + .6, 7 - jump * .6, 1.8 - jump * .15, 'rgba(0,0,0,.25)'); for (const p of dust) { q.fillStyle = `rgba(240,225,190,${p.t * 2})`; q.fillRect(p.x, S(p.y) - 1.5, 1.2, 1.2); }
@@ -161,20 +161,20 @@
       { const g = q.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(255,190,110,.10)'); g.addColorStop(.5, 'rgba(255,190,110,0)'); g.addColorStop(1, 'rgba(30,20,40,.18)'); q.fillStyle = g; q.fillRect(0, 0, W, H);
         const v = q.createRadialGradient(W / 2, H * .55, H * .25, W / 2, H * .55, H * .8); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(10,6,4,.35)'); q.fillStyle = v; q.fillRect(0, 0, W, H); }
       // 위: 진행 막대(도시 표시)
-      { const g = q.createLinearGradient(0, 0, 0, 16); g.addColorStop(0, 'rgba(14,10,8,.85)'); g.addColorStop(1, 'rgba(14,10,8,0)'); q.fillStyle = g; q.fillRect(0, 0, W, 16);
-        rr(3, 2.5, 22, 7, 3.5, 'rgba(255,255,255,.08)', 'rgba(255,176,176,.35)', .4); txt(`♥ ${cheered}/${TOTD}`, 14, 7.6, 4.3, '#ffc0c0');
-        const sc = `${scoreNow()}`; rr(W - 25, 2.5, 22, 7, 3.5, 'rgba(255,255,255,.08)', 'rgba(255,214,120,.35)', .4); txt(sc, W - 14, 7.6, 4.5, '#ffe2a8');
-        const x0 = 30, x1 = W - 30, pr = Math.min(1, best / END), px = x0 + (x1 - x0) * Math.min(1, -pl.y / LH / END); rr(x0, 5.4, x1 - x0, 1.4, .7, 'rgba(255,255,255,.14)'); rr(x0, 5.4, Math.max(1.4, (x1 - x0) * pr), 1.4, .7, '#e2b65c');
+      { const g = q.createLinearGradient(0, 0, 0, 16); g.addColorStop(0, 'rgba(14,10,8,.85)'); g.addColorStop(1, 'rgba(14,10,8,0)'); q.fillStyle = g; q.fillRect(0, 0, W, 18);
+        rr(3, 2.5, 25, 7.4, 3.7, 'rgba(255,255,255,.08)', 'rgba(255,176,176,.35)', .4); txt(`♥ ${cheered}/${TOTD}`, 15.5, 7.9, 4.7, '#ffc0c0');
+        const sc = `${scoreNow()}`; rr(W - 28, 2.5, 25, 7.4, 3.7, 'rgba(255,255,255,.08)', 'rgba(255,214,120,.35)', .4); txt(sc, W - 15.5, 7.9, 4.7, '#ffe2a8');
+        const x0 = 33, x1 = W - 33, pr = Math.min(1, best / END), px = x0 + (x1 - x0) * Math.min(1, -pl.y / LH / END); rr(x0, 5.4, x1 - x0, 1.4, .7, 'rgba(255,255,255,.14)'); rr(x0, 5.4, Math.max(1.4, (x1 - x0) * pr), 1.4, .7, '#e2b65c');
         TOWNS.forEach((tw, ti) => { const tx = x0 + (x1 - x0) * tw.at / END; ell(tx, 6.1, 1.9, 1.9, ti <= townShown ? '#ffd27a' : '#55505a'); ell(tx, 6.1, .8, .8, ti <= townShown ? '#fff4d0' : '#7a7480'); });
-        ell(px, 6.1, 2.6, 2.6, 'rgba(255,220,140,.35)'); ell(px, 6.1, 1.4, 1.4, '#fff'); txt(TOWNS[Math.min(3, townShown + (townShown < 3 ? 1 : 0))].n.replace('피시디아 ', ''), W / 2, 13.6, 3.6, 'rgba(255,236,200,.75)', 'center', 500); }
+        ell(px, 6.1, 2.6, 2.6, 'rgba(255,220,140,.35)'); ell(px, 6.1, 1.4, 1.4, '#fff'); txt(TOWNS[Math.min(3, townShown + (townShown < 3 ? 1 : 0))].n.replace('피시디아 ', ''), W / 2, 14.6, 4.6, 'rgba(255,236,200,.8)', 'center', 600); }
       if (msgT > 0) { const a = Math.min(1, msgT * 2); q.globalAlpha = a; q.font = `700 5.4px ${FONT}`; const mw = Math.min(W - 10, q.measureText(msg).width + 14); rr(W / 2 - mw / 2, H * .2, mw, 11, 5.5, 'rgba(28,18,10,.84)', 'rgba(226,182,92,.6)', .5); txt(msg, W / 2, H * .2 + 7.6, 5.4, '#ffe2a8'); q.globalAlpha = 1; }
       if (state === 'ready') { const g = q.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(10,6,4,.55)'); g.addColorStop(1, 'rgba(10,6,4,.85)'); q.fillStyle = g; q.fillRect(0, 0, W, H);
-        txt('사도 14,21-23', W / 2, H * .34, 4.4, '#cdbb98', 'center', 500); txt('왔던 길로 다시', W / 2, H * .34 + 13, 11, '#ffe2a8', 'center', 900);
-        q.fillStyle = 'rgba(226,182,92,.6)'; q.fillRect(W / 2 - 14, H * .34 + 18, 28, .5); txt('데르베 · 리스트라 · 이코니온 · 안티오키아', W / 2, H * .34 + 25, 4.3, '#e8dcc4', 'center', 500);
+        txt('사도 14,21-23', W / 2, H * .34, 4.6, '#cdbb98', 'center', 500); txt('왔던 길로 다시', W / 2, H * .34 + 13, 11, '#ffe2a8', 'center', 900);
+        q.fillStyle = 'rgba(226,182,92,.6)'; q.fillRect(W / 2 - 14, H * .34 + 18, 28, .5); txt('데르베 · 리스트라 · 이코니온 · 안티오키아', W / 2, H * .34 + 25, 4.6, '#e8dcc4', 'center', 500);
         rr(W / 2 - 30, H * .34 + 34, 60, 11, 5.5, `rgba(226,182,92,${.75 + .2 * Math.sin(tt * 4)})`); txt('눌러서 시작', W / 2, H * .34 + 41.4, 5.4, '#2a1a0a', 'center', 800); }
       else if (cd > 0) { const by = H * .3; rr(10, by, W - 20, 56, 6, 'rgba(20,13,8,.86)', 'rgba(226,182,92,.55)', .5);
-        [['누르기', '한 칸 앞으로'], ['옆으로 밀기', '옆으로 (양끝 눌러도)'], ['피하기', '수레 · 말 · 강도 · 로마 군단'], ['강', '통나무를 밟고 건너요'], ['도시', '제자( … )에게 가서 격려']].forEach(([k, v], n) => { txt(k, 40, by + 10 + n * 7.6, 4.4, '#e2b65c', 'right', 700); txt(v, 44, by + 10 + n * 7.6, 4.2, '#f4ecdd', 'left', 500); });
-        const n = cd > 2.4 ? '' : String(Math.ceil(cd)); txt(n || '머뭇거리면 화면이 밀려 와요', W / 2, by + 51, n ? 7 : 4.2, n ? '#ffe2a8' : '#cdbb98', 'center', n ? 900 : 500); }
+        [['누르기', '한 칸 앞으로'], ['옆으로 밀기', '옆으로 (양끝 눌러도)'], ['피하기', '수레 · 말 · 강도 · 로마 군단'], ['강', '통나무를 밟고 건너요'], ['도시', '제자( … )에게 가서 격려']].forEach(([k, v], n) => { txt(k, 40, by + 10 + n * 7.6, 4.6, '#e2b65c', 'right', 700); txt(v, 44, by + 10 + n * 7.6, 4.6, '#f4ecdd', 'left', 500); });
+        const n = cd > 2.4 ? '' : String(Math.ceil(cd)); txt(n || '머뭇거리면 화면이 밀려 와요', W / 2, by + 51, n ? 7 : 4.6, n ? '#ffe2a8' : '#cdbb98', 'center', n ? 900 : 500); }
       q.restore(); X.drawParts(dt0);
     });
   };
