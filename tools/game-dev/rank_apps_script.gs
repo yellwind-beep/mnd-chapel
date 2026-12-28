@@ -5,7 +5,7 @@
  *       { type:'rank', admin:열쇠, act:'list'|'del'|'stats', game?, id?, month? } 신부님 관리 · { type:'stat', ev, k } 통계(이름 없음)
  */
 const 관리열쇠_ = '(신부님께 따로 알려 드린 관리 열쇠 — 저장소에는 적지 않음)';
-const 시간게임_ = ['lamps', 'leak', 'wjerusalem', 'wsplit', 'wathens', 'wmiletus', 'wrome', 'wreturn'], 점수게임_ = ['dash', 'carry', 'sneak', 'dashe', 'dashh', 'doubt', 'revisit', 'oxen', 'quake'];
+const 시간게임_ = ['lamps', 'leak', 'wjerusalem', 'wsplit', 'wathens', 'wmiletus', 'wrome', 'wreturn'], 점수게임_ = ['dash', 'carry', 'sneak', 'dashe', 'dashh', 'doubt', 'revisit', 'oxen', 'quake', 'basket', 'rhythm', 'altar', 'books', 'door', 'letters', 'lights', 'runner', 'sound', 'twoway', 'stack', 'stitch'];
 function 이달_(d) { return d && /^\d{4}-\d{2}$/.test(String(d.month || '')) ? String(d.month) : Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM'); }
 function 게임기록_(d) {
   const 목록게임 = 시간게임_.concat(점수게임_), 최소초 = { lamps: 20, leak: 15, dash: 10, dashe: 10, dashh: 10, carry: 15, sneak: 20, doubt: 20, revisit: 25, oxen: 20, quake: 40 }, 최대점 = { dash: 4000, dashe: 4000, dashh: 6000, doubt: 6000, revisit: 6000, oxen: 20000, quake: 9000, carry: 2400, sneak: 1400 };
@@ -67,3 +67,4 @@ function 게임통계_(d) {
 }
 // doPost 안에(peace 줄 다음): if (d.type === 'rank') return 게임기록_(d);  if (d.type === 'stat') return 게임통계_(d);
 // v25~26 (2026-12-27): 진행읽기·진행저장(prog:달)·progOnly·act 'pdel' 추가, 전체순위_(읽기, 목록게임, 진행, 기기, 전부) — 실제 스크립트가 기준
+// v34 (2026-12-28): 점수게임_에 basket·rhythm·altar·books·door·letters·lights·runner·sound·twoway(split2)·stack·stitch 추가, 최소초·최대점 함께 — 실제 스크립트가 기준

@@ -23,7 +23,7 @@
       A.hud.innerHTML = '<span>4단계 · 빛의 연쇄</span><span>세로·가로 모두</span>'; });
     const startBtn = K.btn('▶ 큰 화면으로 시작', () => open()); startBtn.setAttribute('aria-label', '빛을 전하라 큰 화면으로 시작');
     K.tap(() => open());
-    const finishAll = (sc) => { if (closed) return; closed = true; teardown(); window.__mgMusic = ''; setTimeout(() => A.finish(sc, true, sc >= 1 ? '땅 끝까지 빛을 전했어요. 민족들의 빛이 되라는 말씀처럼요.' : sc >= .7 ? '등잔에서 등잔으로, 빛이 멀리 퍼졌어요.' : '빛을 전하는 일은 한 등잔부터 시작돼요.'), 60); };
+    const finishAll = (sc) => { if (closed) return; closed = true; if (A.score) A.score(Math.max(0, totalLit * 10 - misses * 50)); teardown(); window.__mgMusic = ''; setTimeout(() => A.finish(sc, true, sc >= 1 ? '땅 끝까지 빛을 전했어요. 민족들의 빛이 되라는 말씀처럼요.' : sc >= .7 ? '등잔에서 등잔으로, 빛이 멀리 퍼졌어요.' : '빛을 전하는 일은 한 등잔부터 시작돼요.'), 60); };
     window.__play.win = () => { window.__lastMiss = 0; finishAll(1); };
 
     /* ── 큰 화면 ── */

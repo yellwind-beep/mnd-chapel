@@ -3,7 +3,7 @@
 (function () {
   window.PaulBig = window.PaulBig || {};
   window.PAUL_MINI_AT = window.PAUL_MINI_AT || {}; window.PAUL_MINI_AT.damascus = { before: { place: '여러 해 뒤' }, step: { play: 'basket', title: '성벽에서 바구니 내리기', desc: '화면을 꾹 누르면 바구니가 내려가고, 떼면 멈춰요. 등불·창문·달빛이 비출 땐 손을 떼고 숨죽여요.', cite: '사도 9,23-25', bg: 'city' } };
-  window.PaulBig.basket = (X) => {
+  window.PaulBig.basket = (X) => { const bkT0 = performance.now();
         /* 다마스쿠스(사도 9,23-25): 밤에 성벽에서 바구니로 내려가기. 세로 큰 화면(휴대폰을 돌리지 않음, 계단 놀이와 같은 방식).
            버튼 없이 화면 어디든 꾹 누르면 내려가고 떼면 멈춘다. 세 구간: ① 성벽 위 순찰병 등불 ② 성벽에 난 창문들 ③ 성 밖 순찰병 횃불과 달빛.
            빛 속에서 움직이면 '눈길'이 차고, 가득 차면 들켜 줄이 끌어올려진다. 오래 꾹 누르고 있으면 줄이 삐걱거려 눈길이 찬다(끊어 누르기).
@@ -84,6 +84,7 @@
           // 도착
           if (by >= YEND && !landed && !X.over) { landed = 1; v = 0; X.pop('성 밖에 닿았어요!', 'pf', 50, 30); X.tone(523, .1); X.tone(659, .12, 'triangle', .05, .1); X.tone(784, .2, 'triangle', .05, .2); X.burst(bx, by - cam, '#ffe2a8', 12);
             setTimeout(() => { if (full) setFull(false); cam = Math.max(0, Math.min(GROUND + 16 - H, by - H * .5)); }, 1350);
+            { const bs = (performance.now() - bkT0) / 1000; X.rankLater(bs, X.miss, Math.max(200, Math.round(3000 - bs * 12 - X.miss * 300))); }
             X.end(['한 번도 들키지 않고 성벽을 내려왔어요. 제자들이 어둠 속에서 사울을 받아 안아요.', '조마조마했지만 무사히 성 밖으로 나왔어요.', '여러 번 들킬 뻔했지만 끝내 성 밖으로 빠져나왔어요.']); }
           // 카메라: 바구니를 따라 내려간다(바구니는 화면 위쪽 1/3)
           const camT = Math.max(0, Math.min(GROUND + 16 - H, by - H * .36)); cam += (camT - cam) * Math.min(1, dt0 * 5 + (X.T < .1 ? 1 : 0)); const S = (y) => y - cam;

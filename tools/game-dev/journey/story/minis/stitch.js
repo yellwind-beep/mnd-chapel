@@ -170,7 +170,7 @@
     const out = (sc) => { if (dead) return; const im = pic('bg/workshop'); close(); destroy(); if (A.q && im) { A.q.setTransform(A.cv.width / A.W, 0, 0, A.cv.height / A.H, 0, 0); A.q.drawImage(im, 0, 0, A.W, A.H); } /* 결과 카드 뒤 빈 화면 채우기 */
       window.__lastMiss = tangles; A.finish(sc, true, sc === 1 ? '천막을 빈틈없이 꿰맸어요. 일하는 손도 하느님을 찬미해요.' : '몇 번 엉켰지만 튼튼한 천막이 되었어요.'); if (rk) rk.later(Math.round((performance.now() - t0) / 100) / 10, tangles, score); };
     window.__play = Object.assign(window.__play || {}, { win: () => out(1) });
-    const endCard = () => { const sc = tangles === 0 ? 1 : tangles < 3 ? .75 : .5, nw = score > (rec.best || 0); if (nw) rec.best = score; rec.plays = (rec.plays || 0) + 1; try { localStorage.setItem(SK, JSON.stringify(rec)); } catch (e) {}
+    const endCard = () => { if (A.score) A.score(score); const sc = tangles === 0 ? 1 : tangles < 3 ? .75 : .5, nw = score > (rec.best || 0); if (nw) rec.best = score; rec.plays = (rec.plays || 0) + 1; try { localStorage.setItem(SK, JSON.stringify(rec)); } catch (e) {}
       const b = card(true); b.append(el('h2', '', '천막이 섰어요'), el('div', 'sc', score.toLocaleString()), el('p', '', (nw ? '새 최고 점수예요. ' : `최고 점수 ${rec.best.toLocaleString()}. `) + `가장 긴 연속 ${best}`), el('p', '', '오늘 한 땀이 작아 보여도, 그것이 모여 누군가 쉬어 갈 천막이 돼요.'), el('p', 'cite', '사도 18,3'));
       if (A.finish) btn(b, '이야기로 돌아가기', 'go', () => out(sc)); btn(b, '한 번 더 하기', A.finish ? 'sub' : 'go', () => { fin = null; G = null; menu(); }); };
 

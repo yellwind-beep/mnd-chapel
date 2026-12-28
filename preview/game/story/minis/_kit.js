@@ -18,7 +18,7 @@ window.PaulMinis = window.PaulMinis || {}; window.PAUL_MINI_AT = window.PAUL_MIN
     const btn = (label, down, up) => { const b = A.el('button', 'btn gbtn', label); b.type = 'button'; b.addEventListener('pointerdown', (e) => { e.preventDefault(); down && down(); }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => up && up()); row.appendChild(b); return b; };
     const tap = (fn) => cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!over) fn(lp(e)); });
     const bar = (v, col) => { P('rgba(10,20,30,.7)', 6, 4, W - 12, 4); P(col || '#e2b65c', 7, 5, Math.max(0, (W - 14) * Math.min(1, v)), 2); };
-    const end = (sc, msgs) => { if (over) return; over = true; sc = Math.max(0, Math.min(1, sc)); window.__lastMiss = Math.round((1 - sc) * 5); A.pop(sc >= .85 ? '훌륭해요!' : sc >= .5 ? '잘했어요!' : '끝까지 했어요!', 'pf end', 50, 40); setTimeout(() => A.finish(sc, true, msgs[sc >= .85 ? 0 : sc >= .5 ? 1 : 2]), 1100); };
+    const end = (sc, msgs) => { if (over) return; over = true; sc = Math.max(0, Math.min(1, sc)); if (A.score) A.score(Math.round(sc * 1000 + Math.max(0, 1 - tt / 90) * 300)); if (window.PaulSFX && sc >= .5) PaulSFX.play('chime', .35); window.__lastMiss = Math.round((1 - sc) * 5); A.pop(sc >= .85 ? '훌륭해요!' : sc >= .5 ? '잘했어요!' : '끝까지 했어요!', 'pf end', 50, 40); setTimeout(() => A.finish(sc, true, msgs[sc >= .85 ? 0 : sc >= .5 ? 1 : 2]), 1100); };
     const run = (fn) => A.loop((dt, t) => { tt = t; if (over) dt = 0; fn(dt, t); A.drawParts(dt); });
     window.__play.win = () => end(1, ['잘했어요!', '잘했어요!', '잘했어요!']);
     return { bg, lp, txt, rr, man, btn, tap, bar, end, run, get over() { return over; }, get tt() { return tt; } };
