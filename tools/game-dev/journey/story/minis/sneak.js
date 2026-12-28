@@ -58,14 +58,16 @@
         let turnSum = 0, hintSum = 0, banT = 0, lv = 0, B = null, st = null, par = 0, hints = 0, caughtLv = 0, anim = 0, from = null, phase = 'play', phaseT = 0; const stars = [];
         let OX = 28, OY = 26, CS = 26, RS = 21; const SX = (k) => { const [x, y] = k.split(',').map(Number); return OX + x * CS + y * 5; }, SY = (k) => { const y = +k.split(',')[1]; return OY + y * RS; };
         const startLv = () => { B = parseLevel(PLAY[lv]); { const m = PLAY[lv].map, cols = Math.max(...m.map((r) => r.length)), rows = m.length; CS = cols >= 7 ? 23 : 26; RS = rows >= 5 ? 18 : 21; OX = Math.round((X.W - ((cols - 1) * CS + (rows - 1) * 5)) / 2); OY = Math.round((X.H - (rows - 1) * RS) / 2) + 6; } st = { p: B.S, f: null, picked: false, t: 0, scroll: false }; from = null; anim = 1; phase = 'play'; banT = 1.8; caughtLv = 0; hints = 0; par = (solve(B, st, false) || []).length + 2; hudUp(); };
+        /* 받침 있는 이름엔 '을/과', 없으면 '를/와' (퇴역 백인대장을 · 천막 장인과 · 어린 목동과) */
+        const jo = (w, a1, b1) => { const c1 = w.charCodeAt(w.length - 1) - 0xAC00; return c1 >= 0 && c1 < 11172 && c1 % 28 ? a1 : b1; };
         const hudUp = () => { X.hud.innerHTML = `<span>${lv + 1}/${LEVELS.length}판 · ${LEVELS[lv].who}</span><span>차례 <b>${st ? st.t : 0}</b>/${par} · 들킴 <b>${X.miss}</b></span>`; };
         const move = (to) => { if (X.over || phase !== 'play' || anim < 1) return; const r = step(B, st, to); if (!r) { X.tone(220, .06, 'square', .03); return; }
           from = { p: st.p, f: st.f, t: st.t, picked: st.picked, sc: st.scroll }; st = r.st; anim = 0; X.tone(to === from.p ? 300 : 440 + (st.t % 4) * 30, .06, 'triangle', .04); X.buzz(6);
-          if (!from.picked && st.picked) { X.pop(`${LEVELS[lv].who}와 만났어요! 이제 집으로`, 'gd', 50, 22); X.tone(660, .1, 'triangle', .05); }
+          if (!from.picked && st.picked) { X.pop(`${LEVELS[lv].who}${jo(LEVELS[lv].who, '과', '와')} 만났어요! 이제 집으로`, 'gd', 50, 22); X.tone(660, .1, 'triangle', .05); }
           if (st.scroll && !from.sc && to === B.R) { X.pop('두루마리를 주웠어요', 'gd', 50, 30); }
           if (r.caught) { phase = 'caught'; phaseT = 1.1; X.miss++; caughtLv++; X.shk = 1; X.buzz(50); X.sfx.no(); X.pop('들켰어요! 이 판을 다시 해요', 'ms', 50, 28); }
           else if (st.picked && st.p === B.S) { phase = 'clear'; phaseT = 1.6; turnSum += st.t; const s3 = [caughtLv === 0, st.t <= par && hints === 0, st.scroll]; stars[lv] = s3; const n = s3.filter(Boolean).length;
-            X.pop(`${LEVELS[lv].who}를 데려왔어요 ${'★'.repeat(n)}${'☆'.repeat(3 - n)}`, 'pf', 50, 24); X.tone(660, .1); X.tone(880, .12, 'triangle', .05, .1); X.tone(1175, .2, 'triangle', .05, .2); }
+            X.pop(`${LEVELS[lv].who}${jo(LEVELS[lv].who, '을', '를')} 데려왔어요 ${'★'.repeat(n)}${'☆'.repeat(3 - n)}`, 'pf', 50, 24); X.tone(660, .1); X.tone(880, .12, 'triangle', .05, .1); X.tone(1175, .2, 'triangle', .05, .2); }
           hudUp(); };
         const hint = () => { if (phase !== 'play' || anim < 1) return; const sol = solve(B, st, !st.scroll && false); if (sol && sol.length) { hints++; hintSum++; hintK = sol[0]; hintT = 1.6; X.pop('반짝이는 칸으로 가 보세요 · 도움 −60점', 'gd', 50, 30); } else X.pop('이 판을 다시 해 보세요', 'ms', 50, 30); };
         let hintK = null, hintT = 0;
