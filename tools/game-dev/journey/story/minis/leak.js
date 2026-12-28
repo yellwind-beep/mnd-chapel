@@ -14,9 +14,15 @@
         let sec = 0, got = 0, water = .1, state = 'play', clrT = 0, runT = 0, spawnT = .8, flashT = 0, boltT = 3, slowT = 0, combo = 0, comboT = 0, bubT = 1.5, sinkT = 0, light = 0, falls = 0;
         const items = [], bits = [], leaks = [], trail = []; let leakT = 4, down = null;
         const SZ = { crate: [12, 1], sack: [11, 1], amph: [10, 1], spar: [16, 2], rope: [11, 1], pulley: [10, 1], wheat: [11, 1], bread: [11, 1], man: [10, 1] };
-        const spawn = () => { const S2 = SEC[sec], n = 1 + Math.floor(Math.random() * S2.many);
-          for (let i = 0; i < n; i++) { const haz = Math.random() < S2.haz, k = haz ? (Math.random() < .5 ? 'bread' : 'man') : S2.kinds[Math.floor(Math.random() * S2.kinds.length)];
-            const x = 88 + Math.random() * 28; items.push({ k, x, y: 84, vx: (x < 102 ? -1 : 1) * (8 + Math.random() * 46), vy: -(118 + Math.random() * 44), r: 0, vr: (Math.random() - .5) * 5, hp: SZ[k][1], haz: k === 'bread' || k === 'man', hitT: 0, rise: .25 }); } };
+        const spawn = () => { const S2 = SEC[sec], n = 1 + Math.floor(Math.random() * S2.many); let hzSide = 0;
+          const ks = []; for (let i = 0; i < n; i++) { const haz = Math.random() < S2.haz; ks.push(haz ? (Math.random() < .5 ? 'bread' : 'man') : S2.kinds[Math.floor(Math.random() * S2.kinds.length)]); }
+          ks.sort((a, b) => (b === 'bread' || b === 'man') - (a === 'bread' || a === 'man'));
+          for (const k of ks) {
+            /* 사람·빵은 짐과 겹쳐 솟지 않게: 같은 무더기 안에서 사람·빵은 한쪽 끝에서 바깥으로, 짐은 반대쪽으로 */
+            const hz = k === 'bread' || k === 'man'; let x = 88 + Math.random() * 28, vx = (x < 102 ? -1 : 1) * (8 + Math.random() * 46);
+            if (hz) { hzSide = hzSide || (Math.random() < .5 ? -1 : 1); x = 102 + hzSide * 14; vx = hzSide * (34 + Math.random() * 22); }
+            else if (hzSide) { x = 102 - hzSide * (2 + Math.random() * 12); vx = -hzSide * (8 + Math.random() * 40); }
+            items.push({ k, x, y: 84, vx, vy: -(118 + Math.random() * 44), r: 0, vr: (Math.random() - .5) * 5, hp: SZ[k][1], haz: hz, hitT: 0, rise: .25 }); } };
         const drawItem = (it) => { const k = it.k; X.q.save(); X.q.translate(it.x, it.y); X.q.rotate(it.r); X.q.scale(1.3, 1.3);
           const gl = X.q.createRadialGradient(0, 0, 1, 0, 0, 12); gl.addColorStop(0, it.haz ? 'rgba(255,90,70,.35)' : 'rgba(220,236,255,.22)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); X.q.fillStyle = gl; X.q.fillRect(-12, -12, 24, 24);
           const R2 = (c, x, y, w, h) => { X.q.fillStyle = c; X.q.fillRect(x, y, w, h); };
@@ -35,7 +41,7 @@
           const n = it.k === 'wheat' ? 16 : 8; for (let i = 0; i < n; i++) X.parts.push({ x: it.x, y: it.y, vx: (Math.random() - .5) * 90, vy: -Math.random() * 70, life: .7, col: it.k === 'wheat' ? '#ffd27a' : col }); };
         const plugAt = (x, y) => { let b = -1, bd = 11; leaks.forEach((l, i) => { const d = Math.hypot(LK[l.s][0] - x, LK[l.s][1] - y); if (d < bd) { bd = d; b = i; } }); if (b < 0) return false; const l = leaks.splice(b, 1)[0]; X.burst(LK[l.s][0], LK[l.s][1], '#bfe6ff', 8); water = Math.max(0, water - .03); X.tone(880, .06, 'triangle', .04); X.pop('막았어요!', 'gd', (LK[l.s][0]) / X.W * 100, 70); return true; };
         const cut = (x0, y0, x1, y1) => { if (state !== 'play' || X.cdT > 0) return; const dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy; if (L2 < .5) return;
-          for (const it of items) { if (it.dead || it.hitT > 0) continue; const t = Math.max(0, Math.min(1, ((it.x - x0) * dx + (it.y - y0) * dy) / L2)), cx = x0 + dx * t, cy = y0 + dy * t, rr = SZ[it.k][0] + 2;
+          for (const it of items) { if (it.dead || it.hitT > 0) continue; const t = Math.max(0, Math.min(1, ((it.x - x0) * dx + (it.y - y0) * dy) / L2)), cx = x0 + dx * t, cy = y0 + dy * t, rr = it.haz ? SZ[it.k][0] * .7 : SZ[it.k][0] + 2; /* 사람·빵은 몸통을 그어야만 실수(스치면 봐줌) */
             if (Math.hypot(it.x - cx, it.y - cy) > rr) continue;
             if (it.haz) { it.dead = 1; X.miss++; falls++; water = Math.min(1, water + .16); X.shk = 1; X.buzz(60); X.sfx.no(); flashT = .35; combo = 0; X.pop(it.k === 'man' ? '안 돼요! 사람이에요' : '빵은 남겨 둬요 (27,35)', 'ms', it.x / X.W * 100, 30); X.burst(it.x, it.y, '#ff8a6a', 10); continue; }
             it.hp--; it.hitT = .12; if (it.hp > 0) { X.tone(300, .05, 'square', .03); X.burst(it.x, it.y, '#ffe2a8', 5); it.vy -= 30; X.pop('한 번 더!', 'gd', it.x / X.W * 100, 24); continue; }
