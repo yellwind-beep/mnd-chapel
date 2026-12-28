@@ -48,7 +48,7 @@
     const add = (n) => { S.pts = Math.max(0, S.pts + n); };
     const laneOf = (y) => (y < (LY[0] + LY[1]) / 2 - 11 ? 0 : y < (LY[1] + LY[2]) / 2 - 11 ? 1 : 2);
     const head = (l) => ox.filter((o) => o.l === l && !o.back && !o.gone).sort((a, b) => a.x - b.x)[0]; /* 그 길의 맨 앞 황소 (x = 코끝) */
-    const turn = (o, k) => { o.back = 1; o.v = 105; o.gar = 0; S.back++; E.burst(o.x + 10, LY[o.l] - 8, '#ffe2a8', 6 + k * 2); };
+    const turn = (o, k) => { if (Math.random() < .35) (window.PaulSFX && PaulSFX.play('ox', .3)); o.back = 1; o.v = 105; o.gar = 0; S.back++; E.burst(o.x + 10, LY[o.l] - 8, '#ffe2a8', 6 + k * 2); };
     if (E.big) banner('1구간 · 길목을 지켜라', '금빛 길에 들어오면 그 길을 누르기', 2.4);
 
     const block = (l) => { if (cool[l] > 0) return; arm[l] = .4;

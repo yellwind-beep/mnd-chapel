@@ -23,7 +23,7 @@
       A.hud.innerHTML = '<span>4단계 · 빛의 연쇄</span><span>세로·가로 모두</span>'; });
     const startBtn = K.btn('▶ 큰 화면으로 시작', () => open()); startBtn.setAttribute('aria-label', '빛을 전하라 큰 화면으로 시작');
     K.tap(() => open());
-    const finishAll = (sc) => { if (closed) return; closed = true; teardown(); window.__mgMusic = ''; setTimeout(() => A.finish(sc, true, sc >= 1 ? '땅 끝까지 빛을 전했어요. 민족들의 빛이 되라는 말씀처럼요.' : sc >= .7 ? '등잔에서 등잔으로, 빛이 멀리 퍼졌어요.' : '빛을 전하는 일은 한 등잔부터 시작돼요.'), 60); };
+    const finishAll = (sc) => { if (closed) return; closed = true; if (A.score) A.score(Math.max(0, totalLit * 10 - misses * 50)); teardown(); window.__mgMusic = ''; setTimeout(() => A.finish(sc, true, sc >= 1 ? '땅 끝까지 빛을 전했어요. 민족들의 빛이 되라는 말씀처럼요.' : sc >= .7 ? '등잔에서 등잔으로, 빛이 멀리 퍼졌어요.' : '빛을 전하는 일은 한 등잔부터 시작돼요.'), 60); };
     window.__play.win = () => { window.__lastMiss = 0; finishAll(1); };
 
     /* ── 큰 화면 ── */
@@ -65,7 +65,7 @@
       blooms.push({ n: node, r: 0, R: bloomR(false) * 1.8, t: 0, hold: 1.7, gold: who === 0 ? 1 : 2 });
       A.tone(who === 0 ? 392 : 330, .25, 'sine', .06); A.tone(784, .3, 'triangle', .03, .05); A.buzz(15); flash = .25;
       for (let k = 0; k < 18; k++) { const a = Math.random() * 6.28, s = R(.8, 2.4) * u; sparks.push({ x, y: yy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, life: R(.4, .8) }); } };
-    const ignite = (l, from) => { l.st = 1; l.t = 0; lit++; chainN++; totalLit++;
+    const ignite = (l, from) => { { const nw = performance.now(); if (nw - (ignite.t || 0) > 160) { ignite.t = nw; (window.PaulSFX && PaulSFX.play('ignite', .18)); } } l.st = 1; l.t = 0; lit++; chainN++; totalLit++;
       blooms.push({ n: l, r: 0, R: bloomR(l.big), t: 0, hold: l.big ? 1.6 : 1.25 });
       links.push({ a: from, b: l, t: 0 });
       const now = performance.now(); if (now - lastTone > 45) { lastTone = now; const k = chainN - 1, semi = PENTA[k % 5] + 12 * Math.min(2, Math.floor(k / 5)); A.tone(392 * Math.pow(2, semi / 12), .18, 'triangle', .035); }

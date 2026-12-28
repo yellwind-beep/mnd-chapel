@@ -65,7 +65,7 @@
       blooms.push({ n: node, r: 0, R: bloomR(false) * 1.8, t: 0, hold: 1.7, gold: who === 0 ? 1 : 2 });
       A.tone(who === 0 ? 392 : 330, .25, 'sine', .06); A.tone(784, .3, 'triangle', .03, .05); A.buzz(15); flash = .25;
       for (let k = 0; k < 18; k++) { const a = Math.random() * 6.28, s = R(.8, 2.4) * u; sparks.push({ x, y: yy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, life: R(.4, .8) }); } };
-    const ignite = (l, from) => { l.st = 1; l.t = 0; lit++; chainN++; totalLit++;
+    const ignite = (l, from) => { { const nw = performance.now(); if (nw - (ignite.t || 0) > 160) { ignite.t = nw; (window.PaulSFX && PaulSFX.play('ignite', .18)); } } l.st = 1; l.t = 0; lit++; chainN++; totalLit++;
       blooms.push({ n: l, r: 0, R: bloomR(l.big), t: 0, hold: l.big ? 1.6 : 1.25 });
       links.push({ a: from, b: l, t: 0 });
       const now = performance.now(); if (now - lastTone > 45) { lastTone = now; const k = chainN - 1, semi = PENTA[k % 5] + 12 * Math.min(2, Math.floor(k / 5)); A.tone(392 * Math.pow(2, semi / 12), .18, 'triangle', .035); }

@@ -39,7 +39,7 @@
             if (Math.hypot(it.x - cx, it.y - cy) > rr) continue;
             if (it.haz) { it.dead = 1; X.miss++; falls++; water = Math.min(1, water + .16); X.shk = 1; X.buzz(60); X.sfx.no(); flashT = .35; combo = 0; X.pop(it.k === 'man' ? '안 돼요! 사람이에요' : '빵은 남겨 둬요 (27,35)', 'ms', it.x / X.W * 100, 30); X.burst(it.x, it.y, '#ff8a6a', 10); continue; }
             it.hp--; it.hitT = .12; if (it.hp > 0) { X.tone(300, .05, 'square', .03); X.burst(it.x, it.y, '#ffe2a8', 5); it.vy -= 30; X.pop('한 번 더!', 'gd', it.x / X.W * 100, 24); continue; }
-            it.dead = 1; got++; combo++; comboT = .35; light = Math.min(1, light + .02); water = Math.max(0, water - .012); splitItem(it, Math.atan2(dy, dx));
+            it.dead = 1; got++; combo++; comboT = .35; light = Math.min(1, light + .02); water = Math.max(0, water - .012); splitItem(it, Math.atan2(dy, dx)); if (combo % 2 === 1) (window.PaulSFX && PaulSFX.play('splash', .22));
             X.tone(520 + Math.min(10, combo) * 60, .06, 'triangle', .045); X.buzz(8); } };
         const lpt = (e) => { const p2 = X.lp(e); return [p2.x, p2.y]; };
         X.cv.addEventListener('pointerdown', (e) => { if (state === 'clear' && clrT <= 0) { state = 'play'; return; } if (state !== 'play') return; try { X.cv.setPointerCapture(e.pointerId); } catch (e2) {} const [x, y] = lpt(e); down = { x, y, t: performance.now(), moved: 0 }; trail.length = 0; trail.push({ x, y, t: X.T }); combo = 0; });

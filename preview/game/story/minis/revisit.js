@@ -41,7 +41,7 @@
     const TOTD = DIS.length;
 
     /* ---------- 바오로 ---------- */
-    let dust = [];
+    let dust = [], stepN = 0;
     const pl = { col: 4, lane: 1, x: 4 * CW + CW / 2, y: 0, hop: 0, fx: 0, fy: 0, tx: 0, ty: 0, face: 1, inv: 0, dead: 0, ride: 0 };
     const laneY = (i) => -i * LH; pl.y = laneY(pl.lane); pl.tx = pl.x; pl.ty = pl.y;
     let best = pl.lane, cheered = 0, scrolls = 0, hits = 0, camY = laneY(1) - 112 / Z * .15, creep = 0, msgT = 0, msg = '', townShown = 0, finished = 0, elderOk = 0;
@@ -54,11 +54,11 @@
     const blocked = (lane, col) => { const L = lanes[lane]; if (!L) return true; if (col < 0 || col >= COLS) return true; if (L.t === 'grass' && L.trees.has(col)) return true; if (L.t === 'town' && L.row === 0 && lane > 0 && (col === 0 || col === COLS - 1)) return true; return false; };
     const move = (dc, dl) => { if (state !== 'play' || cd > 0 || X.over || pl.dead > 0 || finished) return; if (pl.hop > 0) return; const nl = pl.lane + dl; let nc = pl.col + dc;
       if (lanes[pl.lane] && lanes[pl.lane].t === 'river' && dl !== 0) nc = Math.round((pl.x - CW / 2) / CW); if (nl < 0 || nl > END) return; nc = Math.max(0, Math.min(COLS - 1, nc)); if (blocked(nl, nc)) { X.tone(140, .04, 'square', .03); return; }
-      pl.fx = pl.x; pl.fy = pl.y; pl.col = nc; pl.lane = nl; pl.tx = nc * CW + CW / 2; pl.ty = laneY(nl); pl.hop = .14; if (dc) pl.face = dc; X.tone(dl > 0 ? 520 : 440, .03, 'triangle', .035);
+      pl.fx = pl.x; pl.fy = pl.y; pl.col = nc; pl.lane = nl; pl.tx = nc * CW + CW / 2; pl.ty = laneY(nl); pl.hop = .14; if ((stepN = (stepN || 0) + 1) % 2 === 0) (window.PaulSFX && PaulSFX.play('step', .16)); if (dc) pl.face = dc; X.tone(dl > 0 ? 520 : 440, .03, 'triangle', .035);
       if (nl > best) { best = nl; } };
     /* 입력: 누르기 = 앞으로, 옆으로 밀기 = 옆으로, 아래로 밀기 = 뒤로. 화면 왼쪽·오른쪽 끝(1/5)을 누르면 옆으로 */
     let sx = 0, sy = 0, st = 0;
-    const begin = () => { if (state !== 'ready') return; setFull(true); state = 'play'; cd = 3.4; intro = 0; window.__mgMusic = 'road'; };
+    const begin = () => { if (state !== 'ready') return; setFull(true); state = 'play'; cd = 3.4; intro = 0; window.__mgMusic = 'walk'; };
     X.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (state === 'ready') { begin(); return; } sx = e.clientX; sy = e.clientY; st = performance.now(); });
     X.cv.addEventListener('pointerup', (e) => { if (state !== 'play') return; const dx = e.clientX - sx, dy = e.clientY - sy, r = X.cv.getBoundingClientRect();
       if (Math.abs(dx) > 22 && Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 1 : -1, 0); else if (dy > 26 && Math.abs(dy) > Math.abs(dx)) move(0, -1);

@@ -573,7 +573,7 @@ function mkRank(G, getMiss, getCtrl) {
 /* 몰래 세는 통계(이름 없이): 장 시작·끝, 놀이 시작·끝. 신부님 관리 화면(game/admin)에서 봄. */
 function stat(ev, k, once) { try { if (!/(^|\.)mndchapel\.kr$/.test(location.hostname) || /\/preview\//.test(location.pathname) || navigator.webdriver) return; /* 실제 사이트에서 사람이 한 것만 (점검 프로그램·미리보기 제외) */ if (once) { const fk = 'paul-st-' + ev + '-' + k + '-' + new Date().toISOString().slice(0, 7); if (localStorage.getItem(fk)) return; localStorage.setItem(fk, '1'); }
   fetch('https://script.google.com/macros/s/AKfycbx-gFHU_phfT2KEgMIQEc4lPIZOSdz-cL_owQ6GxwQPAzwPcaYzNXo9fV_eUXAQ2n99/exec', { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'stat', ev, k }) }).catch(() => {}); } catch (e) {} }
-function play(p) {
+function play(p) { if (window.PaulVoice) PaulVoice.stop();
   window.__plays = (window.__plays || []).concat(p.play); if (p.play !== 'rhythm') stat('gt', (p.play === 'sort' ? 'w' : '') + p.play + '_' + ID); window.__popX = null; window.__mgMusic = ''; try { $('ovl').classList.remove('lsfs', 'stfs'); } catch (e) {}
   return overlay((box, close) => {
     box.classList.add('game');
@@ -1029,7 +1029,7 @@ function play(p) {
       const btns = [];
       const hudUp = () => { hud.innerHTML = `<span>이은 조각 <b>${k}/${N0}</b></span><span>틀림 <b>${miss}</b>${DEC.length ? ` · 가짜 조각 ${DEC.length}개 섞임` : ''}</span>`; };
       const complete = () => { st.textContent = ''; scroll.classList.add('done'); pad.querySelectorAll('.tile').forEach((b) => { b.disabled = true; b.classList.add('used'); }); ending();
-        if (p.voice && window.PaulVoice && sndOn) setTimeout(() => PaulVoice.play(p.voice), 600);
+        if (p.voice && window.PaulVoice && sndOn) setTimeout(() => { if (ctrl.isConnected) PaulVoice.play(p.voice); }, 600);
         const sc = miss === 0 ? 1 : miss <= 2 ? .7 : .4; const wt = runT; pop(`⏱ ${wt.toFixed(1)}초`, 'gd', 50, 34); setTimeout(() => { setTimeout(() => { if (ctrl.isConnected) ctrl.appendChild(RKW.box(Math.max(wt, 0), miss)); }, 200); finish(sc, miss <= 3, miss === 0 ? (p.perfect || '한 번도 틀리지 않고 이었어요. 이 말씀, 오래 기억하세요.') : (p.good || '말씀을 이었어요!'));
           const res = ctrl.querySelector('.result'); if (res && p.voice && window.PaulVoice) { const vb = PaulVoice.button(p.voice); vb.style.minHeight = '44px'; res.appendChild(vb); } }, 2400); };
       window.__play.win = () => { while (k < N0) { slots[k].textContent = W0[k]; slots[k].classList.add('on'); k++; step(); } complete(); };
@@ -1360,6 +1360,8 @@ if (SHORT) { const sk = document.createElement('button'); sk.type = 'button'; sk
 function choiceVal(key) { if (key.includes(':')) { const [ep, k] = key.split(':'); const o = ep === ID ? S : get('paul-story-' + ep, {}); return ((o && o.ch) || {})[k]; } if (key === 'origin') { const M2 = get(MK, {}); return M2.me && M2.me.o; } if (key.includes('.')) { const [, k] = key.split('.'); const M2 = get(MK, {}); return (M2.choices || {})[k]; } return S.ch[key]; }
 async function runStep(st) {
   if (st && st.nop) return;
+  if (st && st.skip && !Q.get('try')) return; /* 이야기에서는 건너뛰는 놀이(노래 모음에만 남김) */
+  if (window.PaulVoice && !Array.isArray(st)) PaulVoice.stop(); /* 다음 장면으로 넘어가면 앞 장면의 낭독은 멈춘다 */
   if (Array.isArray(st) && SKIP) { lastLine = fill(st[1]); return; }
   if (st && !Array.isArray(st) && !((st.bg || st.cast) && !st.play) && !st.add && !st.pose && !st.drop && !st.quake && st.fx === undefined) SKIP = false;
   if (Array.isArray(st)) { for (const part of pages(fill(st[1]))) await show(st[0], part); lastLine = fill(st[1]); return; }
@@ -1405,7 +1407,7 @@ function drawProps(tt) {
     else if (k === 'beam') { const a = .22 + Math.sin(tt * 2) * .06; const gl = g.createLinearGradient(0, 0, 0, y); gl.addColorStop(0, `rgba(255,244,200,${a + .2})`); gl.addColorStop(1, 'rgba(255,244,200,0)'); g.fillStyle = gl; g.beginPath(); g.moveTo(x - 6, 0); g.lineTo(x + 6, 0); g.lineTo(x + 14, y); g.lineTo(x - 14, y); g.fill(); }
     else if (k === 'lamp') { px('#7a5a3a', x - 2, y - 3, 5, 3); px('#f7a24a', x, y - 6, 2, 3); const gl = g.createRadialGradient(x, y - 5, 1, x, y - 5, 26); gl.addColorStop(0, 'rgba(255,210,140,.35)'); gl.addColorStop(1, 'rgba(255,210,140,0)'); g.fillStyle = gl; g.fillRect(x - 26, y - 31, 52, 52); }
   } }
-async function cine(shots, opts = {}) {
+async function cine(shots, opts = {}) { if (window.PaulVoice) PaulVoice.stop();
   const sw = $('sw'); sw.classList.add('cine'); let skipAll = false, skipOne = null, au = null;
   chs.innerHTML = ''; const sk = document.createElement('button'); sk.className = 'ch cine-skip'; sk.textContent = '영상 건너뛰기'; sk.onclick = (e) => { e.stopPropagation(); skipAll = true; if (skipOne) skipOne(); }; chs.appendChild(sk);
   const vol = () => { try { const v = parseFloat(localStorage.getItem('paul-vol-s')); return isNaN(v) ? 1 : Math.max(0, Math.min(1, v)); } catch (e) { return 1; } };
@@ -1420,11 +1422,11 @@ async function cine(shots, opts = {}) {
     const cp = pagesOf(String(sh.text)); txt.textContent = cp[0]; const cEnd = []; { let a = 0; const tot = cp.reduce((n, x) => n + x.length, 0); cp.forEach((x) => { a += x.length; cEnd.push(a / tot); }); }
     const cT0 = performance.now(), cDur = (sh.min || 3500) + sh.text.length * 60; let cI = 0;
     const cTick = cp.length > 1 ? setInterval(() => { const f = (au && au.duration && au.currentTime > 0) ? au.currentTime / au.duration : (performance.now() - cT0) / cDur; let k = 0; while (k < cp.length - 1 && f > cEnd[k]) k++; if (k !== cI) { cI = k; txt.textContent = cp[k]; } }, 120) : 0;
-    await new Promise((res) => { let doneA = false, tmr = 0; const fin = () => { if (doneA) return; doneA = true; clearTimeout(tmr); clearInterval(cTick); if (au) { try { au.pause(); } catch (e) {} au = null; } skipOne = null; res(); };
+    await new Promise((res) => { let doneA = false, tmr = 0, untap = () => {}; const fin = () => { if (doneA) return; doneA = true; untap(); clearTimeout(tmr); clearInterval(cTick); if (au) { try { au.pause(); } catch (e) {} au = null; } skipOne = null; res(); };
       skipOne = fin; const minT = sh.min || 3500;
       if (sh.voice && sndOn) { au = new Audio('../voice/' + sh.voice + '.mp3'); au.volume = vol(); au.onended = () => { tmr = setTimeout(fin, 900); }; au.onerror = () => { tmr = setTimeout(fin, minT + sh.text.length * 60); }; const pr = au.play(); if (pr && pr.catch) pr.catch(() => { tmr = setTimeout(fin, minT + sh.text.length * 60); }); }
       else tmr = setTimeout(fin, minT + sh.text.length * 60);
-      const tap = (e) => { if (e.target.closest && e.target.closest('.cine-skip')) return; document.removeEventListener('pointerdown', tap); fin(); }; setTimeout(() => document.addEventListener('pointerdown', tap), 400); });
+      const tap = (e) => { if (e.target.closest && e.target.closest('.cine-skip')) return; fin(); }; untap = () => document.removeEventListener('pointerdown', tap); setTimeout(() => { if (!doneA) document.addEventListener('pointerdown', tap); }, 400); });
   }
   if (!skipAll && opts.title) { cur.fx = 'light'; const t = el('div', 'cine-title', opts.title); sw.appendChild(t); await sleep(2600); t.classList.add('out'); await sleep(700); t.remove(); }
   CAM = null; cur.props = null; sw.classList.remove('cine'); chs.innerHTML = ''; txt.className = ''; txt.textContent = '';

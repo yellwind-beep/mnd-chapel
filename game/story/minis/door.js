@@ -55,7 +55,7 @@
     K.run((dt, t) => { P('#141c3c', 0, 0, W, H); if (!pv) pv = mosaic('door', 192, 240); const c0 = 3, r0 = 3, tw = 24, th = 21; for (let r = 0; r < r0; r++) for (let c = 0; c < c0; c++) { const a = (Math.sin(t * .9) * .5 + .5) * 7, x = W / 2 + (c - 1.5) * tw + (c - 1) * a, y = 44 + r * th + (r - 1) * a * .4; q.drawImage(pv, c * 64, 40 + r * 56, 64, 56, x, y, tw - .6, th - .6); }
       K.txt('믿음의 문 모자이크', W / 2, 18, 12, '#ffe2a8'); K.txt(opened ? '큰 화면에서 진행 중…' : '눌러서 큰 화면으로 시작 ▶', W / 2, 32, 7.5, '#fff4e0'); A.hud.innerHTML = '<span>네 그림 · 조각 맞바꾸기</span><span>세로·가로 모두</span>'; });
     const sb = K.btn('▶ 큰 화면으로 시작', () => open()); sb.setAttribute('aria-label', '믿음의 문 모자이크 큰 화면으로 시작'); K.tap(() => open());
-    const finishAll = (sc) => { if (closed) return; closed = true; teardown(); window.__mgMusic = ''; setTimeout(() => A.finish(sc, true, '조각일 때는 몰랐어요. 맞춰 보니 하느님께서 함께하신 길이었어요.'), 60); };
+    const finishAll = (sc) => { if (closed) return; closed = true; if (A.score && total) A.score(Math.round(sc * 1000 + 2000 * Math.min(1, total / Math.max(1, moves + helps * 3)))); if (window.PaulSFX && sc >= .5) PaulSFX.play('door', .4); teardown(); window.__mgMusic = ''; setTimeout(() => A.finish(sc, true, '조각일 때는 몰랐어요. 맞춰 보니 하느님께서 함께하신 길이었어요.'), 60); };
     window.__play.win = () => { window.__lastMiss = 0; finishAll(1); };
 
     /* ── 큰 화면 ── */
@@ -117,5 +117,5 @@
     window.__door = { get phase() { return phase; }, get stage() { return si; }, get moves() { return moves; }, get open() { return !!root; }, get groups() { return gs.length; }, get cell() { return [cw, ch]; }, idle(v) { idle = v; }, next() { const g = helpOf(ts, S().C); if (!g) return null; const o = g.ts[0]; return { x: cellX(o.c) + cw / 2, y: cellY(o.r) + ch / 2, X: cellX(o.h) + cw / 2, Y: cellY(o.v) + ch / 2, n: g.ts.length }; },
       /* 규칙 시험: 마구 옮긴 뒤에도 칸이 겹치지 않고, 도움대로 하면 끝나는지 */ rule(i, n) { const s = STAGES[i], a = deal(s), ok = () => new Set(a.map((t) => t.c + ',' + t.r)).size === a.length && a.every((t) => t.c >= 0 && t.r >= 0 && t.c < s.C && t.r < s.R); const g0 = groups(a, s.C).length; for (let k = 0; k < n; k++) { const L = groups(a, s.C), g = pick(L), [x, y] = clampMove(g, RI(-3, 3), RI(-3, 3), s.C, s.R); if (x || y) move(a, g, x, y); if (!ok()) return 'BAD'; } let m = 0, g; while ((g = helpOf(a, s.C)) && m < 99) { move(a, g, -g.dx, -g.dy); m++; if (!ok()) return 'BAD2'; } return [g0, m, groups(a, s.C).length]; } };
   };
-  window.PAUL_MINI_AT.return = { before: { verse: 'door' }, step: { play: 'door', title: '믿음의 문 모자이크', desc: '흩어진 조각을 끌어 자리를 바꿔요. 맞는 조각끼리는 척 붙어 한 덩어리가 돼요.', cite: '사도 14,27', bg: 'upper' } };
+  window.PAUL_MINI_AT.return = { before: { place: '시리아 안티오키아 교회' }, step: { play: 'door', title: '믿음의 문 모자이크', desc: '흩어진 조각을 끌어 자리를 바꿔요. 맞는 조각끼리는 척 붙어 한 덩어리가 돼요.', cite: '사도 14,27', bg: 'upper' } };
 })();

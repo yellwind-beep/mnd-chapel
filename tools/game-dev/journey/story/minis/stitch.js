@@ -43,7 +43,7 @@
 .st5 h2{font:900 34px/1.15 'Gowun Batang','Noto Serif KR',serif;margin:0 0 8px}.st5 p{margin:8px 0}
 .st5 ol{list-style:none;margin:16px 0;padding:0;text-align:left;display:grid;gap:12px}.st5 li{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:center}.st5 li canvas{width:76px;height:60px;border-radius:10px;background:#3b2718}
 .st5 .say{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;text-align:left;margin:14px 0}.st5 .say img{width:64px;height:64px;image-rendering:pixelated;border-radius:12px}
-.st5 .go{width:100%;min-height:54px;border:0;border-radius:14px;background:#f2b233;color:#2a1806;font-weight:900;font-size:18px;margin-top:10px;box-shadow:0 4px 0 #7a4d0a}.st5 .go:active{transform:translateY(3px);box-shadow:none}
+.st5 .go{width:100%;min-height:54px;border:0;border-radius:14px;background:#e2b65c;color:#1f2a30!important;font-weight:900;font-size:18px;margin-top:10px;box-shadow:0 4px 0 #8a6420}.st5 .go:active{transform:translateY(3px);box-shadow:none}
 .st5 .sub{width:100%;min-height:46px;border:0;background:none;margin-top:4px;text-decoration:underline;text-underline-offset:4px}
 .st5 .sc{font-size:44px;font-weight:900;line-height:1.15;color:#ffd36b;font-variant-numeric:tabular-nums}.st5 .cite{font-size:14px;color:#dcc399}
 .st5 .live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -94,7 +94,7 @@
     const trackXY = (u) => { const s = Math.min(3, Math.floor(u / SIDE)), t = (u - s * SIDE - GT) * CS, F = N * CS; const x0 = L.bx, y0 = L.by; return s === 0 ? [x0 + t, y0 + F + OFF] : s === 1 ? [x0 + F + OFF, y0 + F - t] : s === 2 ? [x0 + F - t, y0 - OFF] : [x0 - OFF, y0 + t]; };
     const cellXY = (j) => [L.bx + (j % N + .5) * CS, L.by + (Math.floor(j / N) + .5) * CS];
     const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]; let note = 0, noteT = 0;
-    const stitch = (r, j) => { G.done[j] = 1; G.at[j] = stt; G.n++; r.s.n--; r.m++; note = stt - noteT < .5 ? Math.min(note + 1, 10) : 0; noteT = stt; tone(330 * Math.pow(2, SCALE[note] / 12), .05, 'triangle'); score += Math.round(10 * (1 + Math.min(5, chain) * .2)); const [x, y] = cellXY(j); threads.push({ r, x, y, c: r.s.c, l: .22 }); };
+    const stitch = (r, j) => { { const nw = performance.now(); if (nw - (stitch.t || 0) > 220) { stitch.t = nw; window.PaulSFX && PaulSFX.play('stitch', .2); } } G.done[j] = 1; G.at[j] = stt; G.n++; r.s.n--; r.m++; note = stt - noteT < .5 ? Math.min(note + 1, 10) : 0; noteT = stt; tone(330 * Math.pow(2, SCALE[note] / 12), .05, 'triangle'); score += Math.round(10 * (1 + Math.min(5, chain) * .2)); const [x, y] = cellXY(j); threads.push({ r, x, y, c: r.s.c, l: .22 }); };
     const puff = (x, y, c, n) => { if (calm) return; for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = 40 + Math.random() * 90; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, l: .6, c }); } };
     const leave = (r) => { /* 한 바퀴를 다 돌았는데 실이 남음 */
       chain = 0; if (G.slots.length >= G.max) { if (!G.saved) { G.saved = true; G.max++; say('제가 하나 들고 있을게요!', 'prisc'); tone(520, .12); buzz(30); } else { G.slots.push(r.s); lose(); return; } }

@@ -47,7 +47,7 @@ let popSkip = 0;
 const BASE_SCR = () => (/[?&](rhythm|mini)=1/.test(location.search) ? 'album' : 'home');
 function markIn() { try { if (!(history.state && history.state.paulIn)) history.pushState({ paulIn: 1 }, ''); } catch (e) {} }
 function markOut() { try { if (history.state && history.state.paulIn) { popSkip++; history.back(); } } catch (e) { popSkip = 0; } }
-function openFrame(u) { const f = $('frame'); markIn(); document.querySelectorAll('.scr').forEach((x) => x.classList.remove('on')); cancelAnimationFrame(loop); f.style.display = 'block'; fgo(u); f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} }; }
+function openFrame(u) { if (window.PaulVoice) PaulVoice.stop(); const f = $('frame'); markIn(); document.querySelectorAll('.scr').forEach((x) => x.classList.remove('on')); cancelAnimationFrame(loop); f.style.display = 'block'; fgo(u); f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} }; }
 addEventListener('popstate', () => {
   if (popSkip > 0) { popSkip--; if ($('frame').style.display === 'block' || !document.querySelector('.scr.on#' + BASE_SCR())) markIn(); return; }
   const dx = $('dxPop'); if (dx && !dx.hidden) { dx.hidden = true; markIn(); return; }
@@ -57,7 +57,7 @@ addEventListener('popstate', () => {
   if (/album=1/.test(u) || (!u && /[?&]rhythm=1/.test(location.search))) album(); else if (/[?&]try=/.test(u) || /[?&]mini=1/.test(location.search)) miniAlbum(); else home();
 });
 window.__back = { markIn, markOut };
-function show(id) { if (id === BASE_SCR()) markOut(); else markIn(); if (window.PaulSFX) PaulSFX.stop('sail'); document.querySelectorAll('.scr').forEach((s) => s.classList.toggle('on', s.id === id)); $('frame').style.display = 'none'; window.scrollTo(0, 0); }
+function show(id) { if (window.PaulVoice) PaulVoice.stop(); if (id === BASE_SCR()) markOut(); else markIn(); if (window.PaulSFX) PaulSFX.stop('sail'); document.querySelectorAll('.scr').forEach((s) => s.classList.toggle('on', s.id === id)); $('frame').style.display = 'none'; window.scrollTo(0, 0); }
 let loop = 0;
 function mapLoop(fn) { cancelAnimationFrame(loop); const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; const t0 = performance.now(); const f = () => { fn(reduce ? 99 : (performance.now() - t0) / 1000); if (!reduce) loop = requestAnimationFrame(f); }; f(); }
 const lastCity = (c) => c.route.filter((r) => r[0] !== '@').slice(-1)[0].replace('~', '');
@@ -213,7 +213,7 @@ function backupUI() {
 /* ---------- 미니게임 모음 (?mini=1): 리듬 말고 모든 놀이를 바로 해 보기 ---------- */
 const MNAME = { sort: '말씀 잇기', dash: '점프·숙이기 달리기', carry: '판자 다리 놓기', sneak: '한 칸씩 보드판', leak: '짐 내던지기', lamps: '좌우 계단 오르기' };
 const MINFO = { basket: { tag: ['세로 큰 화면', '🏅 이번 달 순위'], t: '약 1분' }, split2: { tag: ['전체 화면', '🏅 이번 달 순위'], t: '약 3분' }, books: { tag: ['전체 화면', '🏅 이번 달 순위'], t: '약 3분' }, stack: { tag: ['전체 화면', '🏅 이번 달 순위'], t: '약 3분' }, stitch: { tag: ['전체 화면', '🏅 이번 달 순위'], t: '약 2분' }, runner: { tag: ['세로 전체 화면', '🏅 이번 달 순위'], t: '약 3분' }, lights: { tag: ['큰 화면', '🏅 이번 달 순위'], t: '약 2분' }, door: { tag: ['전체 화면', '🏅 이번 달 순위'], t: '약 2분' }, altar: { tag: ['🏅 이번 달 순위'], t: '약 40초' }, letters: { tag: ['🏅 이번 달 순위'], t: '약 40초' }, sound: { tag: ['🏅 이번 달 순위'], t: '약 40초' }, oxen: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 1분' }, quake: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 2분 30초' }, revisit: { tag: ['세로 큰 화면', '🏅 이번 달 순위'], t: '약 2분' }, doubt: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 1분' }, dash: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 40초' }, carry: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 1분' }, sneak: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 3분' }, lamps: { tag: ['큰 화면', '⏱ 이번 달 순위'], t: '약 1분' }, leak: { tag: ['가로 화면', '⏱ 이번 달 순위'], t: '약 1분 반' }, sort: { tag: ['손가락으로 잇기', '⏱ 이번 달 순위'], t: '약 1분' } };
-const MTHUMB = { dash: 'city_hd', leak: 'storm_hd' };
+const MTHUMB = { dash: 'city_hd', leak: 'storm_hd', altar: 'th_altar', letters: 'th_letters', sound: 'th_sound', books: 'th_books', runner: 'th_runner', split2: 'th_split2', stack: 'th_stack', stitch: 'th_stitch', door: 'th_door', lights: 'th_lights', basket: 'th_basket', revisit: 'th_revisit', doubt: 'th_doubt', oxen: 'th_oxen', quake: 'th_quake' };
 function miniAlbum() {
   show('album'); stat('mini', 'list'); if (window.PaulSFX) PaulSFX.play('page', .4); if ($('alK')) $('alK').textContent = '바로 하는 놀이';
   $('alT').textContent = '바오로의 길 · 미니게임 모음'; $('alSub').textContent = '이야기 속 놀이를 바로 해 볼 수 있어요. 별은 지금까지 받은 가장 좋은 점수예요. 찬미가 리듬 게임은 따로 있어요.';
@@ -223,7 +223,7 @@ function miniAlbum() {
   let SS = {}; try { SS = JSON.parse(localStorage.getItem('paul-stars') || '{}'); } catch (e) {}
   const all = [];
   CH.forEach((c, i) => { const seq = (STORY[c.ep] && STORY[c.ep].seq) || []; const cnt = {};
-    seq.forEach((x) => { if (!x || !x.play || x.play === 'rhythm') return; const idx = cnt[x.play] = (cnt[x.play] === undefined ? 0 : cnt[x.play] + 1); all.push({ c, i, x, idx }); }); });
+    seq.forEach((x) => { if (!x || !x.play || x.play === 'rhythm' || x.skip) return; const idx = cnt[x.play] = (cnt[x.play] === undefined ? 0 : cnt[x.play] + 1); all.push({ c, i, x, idx }); }); });
   // 명예의 전당: 게임별 이번 달 1등(매달 1일 새로)
   const FG = [['dashe', '군중 달리기 · 쉬움'], ['dash', '군중 달리기 · 보통'], ['dashh', '군중 달리기 · 어려움'], ['doubt', '의심 풀기'], ['revisit', '왔던 길로 다시'], ['oxen', '황소를 돌려보내라'], ['quake', '지진의 밤'], ['basket', '성벽에서 바구니 내리기'], ['twoway', '두 갈래 길'], ['books', '마술책 태우기'], ['stack', '배에 짐 싣기'], ['stitch', '천막 꿰매기'], ['runner', '조카의 달음질'], ['lights', '빛을 전하라'], ['door', '믿음의 문'], ['altar', '알지 못하는 신의 제단'], ['letters', '편지 짝 맞추기'], ['sound', '물 깊이 재기'], ['rhythm', '찬미 리듬'], ['carry', '바오로 부축하기'], ['sneak', '경비병 몰래'], ['lamps', '등불 계단'], ['leak', '폭풍 속 짐 던지기']];
   const fame = el('div', 'fame'); fame.appendChild(el('b', 'fh', '🏆 이번 달 명예의 전당')); const fl = el('div', 'fl', '불러오는 중…'); fame.appendChild(fl); L.appendChild(fame);

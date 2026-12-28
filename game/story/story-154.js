@@ -537,7 +537,7 @@ function appChapel() { try { const id = localStorage.getItem('chapel') || ''; co
 function mkRank(G, getMiss, getCtrl) {
   /* 기록 겨루기: 게임마다 이번 달 순위(매달 1일 새로 시작). 시간 게임(계단·짐 던지기)은 빠를수록, 점수 게임(달리기·다리·보드판)은 점수가 높을수록 위.
      올릴 때 '성당 · 별명'을 적는다. 서버는 성당 홈페이지 구글 스크립트(type:'rank'). */
-  const RKP = /^dash/.test(G) || ['carry', 'sneak', 'doubt', 'revisit', 'oxen', 'quake'].includes(G);
+  const RKP = /^dash/.test(G) || ['carry', 'sneak', 'doubt', 'revisit', 'oxen', 'quake', 'basket', 'rhythm', 'altar', 'books', 'door', 'letters', 'lights', 'runner', 'sound', 'twoway', 'stack', 'stitch'].includes(G);
   const RK_URL = 'https://script.google.com/macros/s/AKfycbx-gFHU_phfT2KEgMIQEc4lPIZOSdz-cL_owQ6GxwQPAzwPcaYzNXo9fV_eUXAQ2n99/exec', rkId = (() => { try { let v = localStorage.getItem('paul-rank-id'); if (!v) { v = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-6); localStorage.setItem('paul-rank-id', v); } return v; } catch (e) { return ''; } })();
   const rkGet = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, rkSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   /* 부대 와이파이가 약해 응답이 오지 않으면 12초 뒤 실패로 보고 '다시' 단추를 보여 준다(서버는 한 사람의 가장 좋은 기록만 두므로 다시 올려도 겹치지 않음). */
@@ -559,7 +559,7 @@ function mkRank(G, getMiss, getCtrl) {
     const load = () => { list.textContent = '이번 달 순위를 불러오는 중…'; rkPost({ view: 1 }).then((r) => draw(r)); };
     const draw = (r, msg) => { list.innerHTML = ''; if (!r || !r.ok) { list.appendChild(el('div', 'rk-msg', msg || '지금은 순위를 불러올 수 없어요. 인터넷 연결을 확인해 주세요. 내 기록은 이 휴대폰에 남아 있어요.')); if (!msg) { const rb = el('button', 'btn ghost', '순위 다시 불러오기'); rb.onclick = load; list.appendChild(rb); } return; }
       if (r.newTop) { const nt = el('div', 'rk-new', '🥇 새 1등! 이번 달 명예의 전당에 이름이 올라갔어요'); list.appendChild(nt); }
-      list.appendChild(el('div', 'rk-h', `${r.month.replace('-', '년 ')}월 순위 · ${r.reset}에 새로 시작`));
+      if (!r.top) r.top = []; if (r.month) list.appendChild(el('div', 'rk-h', `${r.month.replace('-', '년 ')}월 순위 · ${r.reset}에 새로 시작`));
       if (!r.top.length) list.appendChild(el('div', 'rk-row', '아직 기록이 없어요. 첫 기록을 올려 보세요!'));
       r.top.forEach((t, i) => { const row = el('div', 'rk-row' + (t.me ? ' me' : '')); const nm = el('span', 'rk-nm'); nm.appendChild(el('b', '', t.n)); if (t.c) nm.appendChild(el('small', '', t.c)); row.append(el('span', 'rk-n', ['🥇', '🥈', '🥉'][i] || `${i + 1}`), nm, el('span', 'rk-s', rkFmt(t)), el('span', 'rk-f', RKP ? `${Number(t.s).toFixed(0)}초` : (t.f ? `떨어짐 ${t.f}` : '한 번에!'))); list.appendChild(row); });
       if (r.mine > 10) list.appendChild(el('div', 'rk-row me', `내 순위 ${r.mine}등`)); };
@@ -573,7 +573,7 @@ function mkRank(G, getMiss, getCtrl) {
 /* 몰래 세는 통계(이름 없이): 장 시작·끝, 놀이 시작·끝. 신부님 관리 화면(game/admin)에서 봄. */
 function stat(ev, k, once) { try { if (!/(^|\.)mndchapel\.kr$/.test(location.hostname) || /\/preview\//.test(location.pathname) || navigator.webdriver) return; /* 실제 사이트에서 사람이 한 것만 (점검 프로그램·미리보기 제외) */ if (once) { const fk = 'paul-st-' + ev + '-' + k + '-' + new Date().toISOString().slice(0, 7); if (localStorage.getItem(fk)) return; localStorage.setItem(fk, '1'); }
   fetch('https://script.google.com/macros/s/AKfycbx-gFHU_phfT2KEgMIQEc4lPIZOSdz-cL_owQ6GxwQPAzwPcaYzNXo9fV_eUXAQ2n99/exec', { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'stat', ev, k }) }).catch(() => {}); } catch (e) {} }
-function play(p) {
+function play(p) { if (window.PaulVoice) PaulVoice.stop();
   window.__plays = (window.__plays || []).concat(p.play); if (p.play !== 'rhythm') stat('gt', (p.play === 'sort' ? 'w' : '') + p.play + '_' + ID); window.__popX = null; window.__mgMusic = ''; try { $('ovl').classList.remove('lsfs', 'stfs'); } catch (e) {}
   return overlay((box, close) => {
     box.classList.add('game');
@@ -783,7 +783,7 @@ function play(p) {
         const R = rec(); R[p.song] = R[p.song] || {}; const old = R[p.song][diff]; const nb = !old || score > (old.score || 0); if (nb) R[p.song][diff] = { acc: Math.max(acc, old ? old.acc : 0), stars: acc >= .9 ? 3 : acc >= .6 ? 2 : 1, score, combo: best, grade: (old && old.acc > acc) ? old.grade : grade, fc: fc || !!(old && old.fc) }; else if (fc && !old.fc) R[p.song][diff].fc = true; try { localStorage.setItem(RK, JSON.stringify(R)); } catch (e) {}
         const MS = p.msgs || ['한밤의 감옥이 노래로 가득 찼어요. 다른 수인들이 숨죽여 듣고 있어요.', '떨렸지만 끝까지 불렀어요. 그 노래를 누군가 듣고 있었어요.', '목소리가 자꾸 끊겼어요. 그래도 실라스가 곁에서 계속 불러요.'];
         rj.className = 'rj'; rc.innerHTML = '';
-        finish(acc, acc >= .5, acc >= .9 ? MS[0] : acc >= .5 ? MS[1] : MS[2]);
+        finish(acc, acc >= .5, acc >= .9 ? MS[0] : acc >= .5 ? MS[1] : MS[2]); try { mkRank('rhythm', () => ms, () => ctrl).later(Math.max(10, (N + HT) * .5), ms, Math.round(acc * 1000 + best * 2)); } catch (e) {}
         const res = ctrl.querySelector('.result'); if (res) {
           const g = el('div', 'rgrade'); g.append(el('b', 'g' + grade, grade)); if (ap) g.appendChild(el('span', 'badge ap', '올퍼펙트!')); else if (fc) g.appendChild(el('span', 'badge fc', '풀콤보!')); if (nb) g.appendChild(el('span', 'badge nb', '새 기록'));
           const sc2 = el('div', 'rscore'); sc2.append(el('b', '', score.toLocaleString()), el('small', '', `정확도 ${Math.round(acc * 100)}% · 최고 콤보 ${best}`));
@@ -869,13 +869,17 @@ function play(p) {
         drawParts(dt);
         if (hold > 0) { P('rgba(11,13,18,.6)', 0, 40, 160, 30); q.fillStyle = '#ffe2a8'; q.font = 'bold 12px sans-serif'; q.textAlign = 'center'; q.fillText('다시 시작 ' + Math.ceil(hold), 80, 59); q.textAlign = 'left'; }
         hud.innerHTML = `<span>콤보 <b>${combo}</b></span><span>완벽 <b>${perfect}</b></span><span>남은 음 <b>${notes.filter((o) => !o.st).length}</b></span>`;
-        if (notes.every((o) => o.st)) { const sc = (perfect + good2 * .7) / N; finish(sc, sc >= .5, sc >= .9 ? '어둠 속에 노래가 울려 퍼졌어요. 다른 수인들이 귀를 기울여요.' : sc >= .5 ? '떨렸지만 끝까지 불렀어요. 그 노래를 누군가 듣고 있어요.' : (p.ok || '목소리가 자꾸 끊겼어요. 그래도 노래는 멈추지 않았어요.')); }
+        if (notes.every((o) => o.st)) { const sc = (perfect + good2 * .7) / N; mkRank('rhythm', () => miss, () => ctrl).later(Math.max(8, N * .62), miss, Math.round(sc * 1000)); finish(sc, sc >= .5, sc >= .9 ? '어둠 속에 노래가 울려 퍼졌어요. 다른 수인들이 귀를 기울여요.' : sc >= .5 ? '떨렸지만 끝까지 불렀어요. 그 노래를 누군가 듣고 있어요.' : (p.ok || '목소리가 자꾸 끊겼어요. 그래도 노래는 멈추지 않았어요.')); }
       });
     }
     /* ---- 4. 말씀 잇기: 두루마리 ---- */
     else if (window.PaulMinis && window.PaulMinis[p.play] && p.play !== 'basket' && !(window.PaulBig && window.PaulBig[p.play])) { /* 장마다 하나씩 더한 새 놀이(minis.js) */ window.__mgMusic = '';
       const W = 192, H = 112; MS = 3; SPR = 3; cv.width = W * MS; cv.height = H * MS; cv.classList.add('wide'); q.imageSmoothingEnabled = false;
-      window.PaulMinis[p.play]({ p, W, H, cv, q, P, pop, burst, drawParts, fig, hud, ctrl, el, finish, loop, buzz, sfx, tone });
+      /* 이번 달 순위: 놀이가 score(점수)를 알려 주면 끝날 때 순위 칸을 띄운다(한 번 하는 동안 가장 좋은 점수). 서버 이름은 영문자만(split2 → twoway) */
+      const RN = { split2: 'twoway' }[p.play] || p.play, mt0 = performance.now(); let mBest = 0; const score = (v) => { v = Math.round(+v || 0); if (v > mBest) mBest = v; };
+      const fin2 = (sc, good, msg) => { finish(sc, good, msg); if (mBest > 0 && !(window.__play || {}).noRank) mkRank(RN, () => window.__lastMiss || 0, () => ctrl).later((performance.now() - mt0) / 1000, window.__lastMiss || 0, mBest); };
+      window.__mgMusic = ({ altar: 'town', letters: 'wait', sound: 'tempest' })[p.play] || ''; if (window.PaulSFX) { const sx = ({ sound: 'storm', letters: 'page', altar: 'crowd' })[p.play]; if (sx) PaulSFX.play(sx, .35); }
+      window.PaulMinis[p.play]({ p, W, H, cv, q, P, pop, burst, drawParts, fig, hud, ctrl, el, finish: fin2, loop, buzz, sfx, tone, score });
     }
     else if (['dash', 'carry', 'sneak', 'leak', 'lamps', 'doubt', 'basket', 'revisit', 'oxen', 'quake'].includes(p.play)) { window.__mgMusic = '';
       /* 3~6장 미니게임: 군중 헤치고 달리기 / 바오로 부축하기 / 경비병 피해 걷기 */
@@ -908,7 +912,7 @@ function play(p) {
       if (LS) addEventListener('resize', function rs() { if (done) { removeEventListener('resize', rs); return; } if (landView()) { FS = true; $('ovl').classList.add('lsfs'); box.classList.add('lsfs'); } if (FS) fsSize(); });
       const lp = (e) => { const r = cv.getBoundingClientRect(), rot = FS && box.classList.contains('rot'); const u = rot ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width, v = rot ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height; return { x: u * FW - FOX, y: v * H, sx: u * FW }; };
       if (landView()) { FS = true; setTimeout(() => { $('ovl').classList.add('lsfs'); box.classList.add('lsfs'); fsSize(); }, 0); }
-      const goStart = () => { if (!RDY) return; if (lvPick && !lvPick.done) { lvPick.pick(lvPick.cur()); lvPick.done = 1; } RDY = false; fsOn(true); cdT = 2.4; window.__mgMusic = MUS; };
+      const goStart = () => { if (!RDY) return; if (lvPick && !lvPick.done) { lvPick.pick(lvPick.cur()); lvPick.done = 1; } RDY = false; fsOn(true); cdT = 2.4; window.__mgMusic = MUS; { const sx = ({ quake: 'quake', oxen: 'crowd', leak: 'storm', dash: 'crowd', doubt: 'crowd' })[G]; if (sx && window.PaulSFX) PaulSFX.play(sx, .4); } };
       /* 놀이 도중 화면이 꺼지거나 다른 앱으로 갔다 오면: 돌아온 즉시 부딪히지 않게 '준비하세요 3·2·1' 을 다시 센다 */
       document.addEventListener('visibilitychange', function vh() { if (done) { document.removeEventListener('visibilitychange', vh); return; } if (!document.hidden && LS && !RDY && !over) cdT = Math.max(cdT, 2.4); });
       window.__mgFrz = () => RDY || cdT > 0;
@@ -1025,7 +1029,7 @@ function play(p) {
       const btns = [];
       const hudUp = () => { hud.innerHTML = `<span>이은 조각 <b>${k}/${N0}</b></span><span>틀림 <b>${miss}</b>${DEC.length ? ` · 가짜 조각 ${DEC.length}개 섞임` : ''}</span>`; };
       const complete = () => { st.textContent = ''; scroll.classList.add('done'); pad.querySelectorAll('.tile').forEach((b) => { b.disabled = true; b.classList.add('used'); }); ending();
-        if (p.voice && window.PaulVoice && sndOn) setTimeout(() => PaulVoice.play(p.voice), 600);
+        if (p.voice && window.PaulVoice && sndOn) setTimeout(() => { if (ctrl.isConnected) PaulVoice.play(p.voice); }, 600);
         const sc = miss === 0 ? 1 : miss <= 2 ? .7 : .4; const wt = runT; pop(`⏱ ${wt.toFixed(1)}초`, 'gd', 50, 34); setTimeout(() => { setTimeout(() => { if (ctrl.isConnected) ctrl.appendChild(RKW.box(Math.max(wt, 0), miss)); }, 200); finish(sc, miss <= 3, miss === 0 ? (p.perfect || '한 번도 틀리지 않고 이었어요. 이 말씀, 오래 기억하세요.') : (p.good || '말씀을 이었어요!'));
           const res = ctrl.querySelector('.result'); if (res && p.voice && window.PaulVoice) { const vb = PaulVoice.button(p.voice); vb.style.minHeight = '44px'; res.appendChild(vb); } }, 2400); };
       window.__play.win = () => { while (k < N0) { slots[k].textContent = W0[k]; slots[k].classList.add('on'); k++; step(); } complete(); };
@@ -1356,6 +1360,8 @@ if (SHORT) { const sk = document.createElement('button'); sk.type = 'button'; sk
 function choiceVal(key) { if (key.includes(':')) { const [ep, k] = key.split(':'); const o = ep === ID ? S : get('paul-story-' + ep, {}); return ((o && o.ch) || {})[k]; } if (key === 'origin') { const M2 = get(MK, {}); return M2.me && M2.me.o; } if (key.includes('.')) { const [, k] = key.split('.'); const M2 = get(MK, {}); return (M2.choices || {})[k]; } return S.ch[key]; }
 async function runStep(st) {
   if (st && st.nop) return;
+  if (st && st.skip && !Q.get('try')) return; /* 이야기에서는 건너뛰는 놀이(노래 모음에만 남김) */
+  if (window.PaulVoice && !Array.isArray(st)) PaulVoice.stop(); /* 다음 장면으로 넘어가면 앞 장면의 낭독은 멈춘다 */
   if (Array.isArray(st) && SKIP) { lastLine = fill(st[1]); return; }
   if (st && !Array.isArray(st) && !((st.bg || st.cast) && !st.play) && !st.add && !st.pose && !st.drop && !st.quake && st.fx === undefined) SKIP = false;
   if (Array.isArray(st)) { for (const part of pages(fill(st[1]))) await show(st[0], part); lastLine = fill(st[1]); return; }
@@ -1401,7 +1407,7 @@ function drawProps(tt) {
     else if (k === 'beam') { const a = .22 + Math.sin(tt * 2) * .06; const gl = g.createLinearGradient(0, 0, 0, y); gl.addColorStop(0, `rgba(255,244,200,${a + .2})`); gl.addColorStop(1, 'rgba(255,244,200,0)'); g.fillStyle = gl; g.beginPath(); g.moveTo(x - 6, 0); g.lineTo(x + 6, 0); g.lineTo(x + 14, y); g.lineTo(x - 14, y); g.fill(); }
     else if (k === 'lamp') { px('#7a5a3a', x - 2, y - 3, 5, 3); px('#f7a24a', x, y - 6, 2, 3); const gl = g.createRadialGradient(x, y - 5, 1, x, y - 5, 26); gl.addColorStop(0, 'rgba(255,210,140,.35)'); gl.addColorStop(1, 'rgba(255,210,140,0)'); g.fillStyle = gl; g.fillRect(x - 26, y - 31, 52, 52); }
   } }
-async function cine(shots, opts = {}) {
+async function cine(shots, opts = {}) { if (window.PaulVoice) PaulVoice.stop();
   const sw = $('sw'); sw.classList.add('cine'); let skipAll = false, skipOne = null, au = null;
   chs.innerHTML = ''; const sk = document.createElement('button'); sk.className = 'ch cine-skip'; sk.textContent = '영상 건너뛰기'; sk.onclick = (e) => { e.stopPropagation(); skipAll = true; if (skipOne) skipOne(); }; chs.appendChild(sk);
   const vol = () => { try { const v = parseFloat(localStorage.getItem('paul-vol-s')); return isNaN(v) ? 1 : Math.max(0, Math.min(1, v)); } catch (e) { return 1; } };
@@ -1416,11 +1422,11 @@ async function cine(shots, opts = {}) {
     const cp = pagesOf(String(sh.text)); txt.textContent = cp[0]; const cEnd = []; { let a = 0; const tot = cp.reduce((n, x) => n + x.length, 0); cp.forEach((x) => { a += x.length; cEnd.push(a / tot); }); }
     const cT0 = performance.now(), cDur = (sh.min || 3500) + sh.text.length * 60; let cI = 0;
     const cTick = cp.length > 1 ? setInterval(() => { const f = (au && au.duration && au.currentTime > 0) ? au.currentTime / au.duration : (performance.now() - cT0) / cDur; let k = 0; while (k < cp.length - 1 && f > cEnd[k]) k++; if (k !== cI) { cI = k; txt.textContent = cp[k]; } }, 120) : 0;
-    await new Promise((res) => { let doneA = false, tmr = 0; const fin = () => { if (doneA) return; doneA = true; clearTimeout(tmr); clearInterval(cTick); if (au) { try { au.pause(); } catch (e) {} au = null; } skipOne = null; res(); };
+    await new Promise((res) => { let doneA = false, tmr = 0, untap = () => {}; const fin = () => { if (doneA) return; doneA = true; untap(); clearTimeout(tmr); clearInterval(cTick); if (au) { try { au.pause(); } catch (e) {} au = null; } skipOne = null; res(); };
       skipOne = fin; const minT = sh.min || 3500;
       if (sh.voice && sndOn) { au = new Audio('../voice/' + sh.voice + '.mp3'); au.volume = vol(); au.onended = () => { tmr = setTimeout(fin, 900); }; au.onerror = () => { tmr = setTimeout(fin, minT + sh.text.length * 60); }; const pr = au.play(); if (pr && pr.catch) pr.catch(() => { tmr = setTimeout(fin, minT + sh.text.length * 60); }); }
       else tmr = setTimeout(fin, minT + sh.text.length * 60);
-      const tap = (e) => { if (e.target.closest && e.target.closest('.cine-skip')) return; document.removeEventListener('pointerdown', tap); fin(); }; setTimeout(() => document.addEventListener('pointerdown', tap), 400); });
+      const tap = (e) => { if (e.target.closest && e.target.closest('.cine-skip')) return; fin(); }; untap = () => document.removeEventListener('pointerdown', tap); setTimeout(() => { if (!doneA) document.addEventListener('pointerdown', tap); }, 400); });
   }
   if (!skipAll && opts.title) { cur.fx = 'light'; const t = el('div', 'cine-title', opts.title); sw.appendChild(t); await sleep(2600); t.classList.add('out'); await sleep(700); t.remove(); }
   CAM = null; cur.props = null; sw.classList.remove('cine'); chs.innerHTML = ''; txt.className = ''; txt.textContent = '';
