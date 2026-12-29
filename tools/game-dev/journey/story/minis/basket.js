@@ -11,7 +11,7 @@
         const W = 128, Z = 192 / W, TOP = 46, GROUND = 640, RX = 64, Y0 = TOP + 12, YEND = GROUND - 15, rnd = (a, b) => a + Math.random() * (b - a);
         let H = 112 / Z, CH = 112;
         const hh = (a, b) => { let n = (a * 374761393 + b * 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
-        let state = 'ready', full = false, cd = 0, by = Y0, v = 0, holdT = 0, cam = 0, eye = 0, safe = 0, stun = 0, pull = 0, beatT = 0, sec = 0, introT = 5, landed = 0, creakCd = 0, everHeld = 0, PT = 0;
+        let lastSrc = '', state = 'ready', full = false, cd = 0, by = Y0, v = 0, holdT = 0, cam = 0, eye = 0, safe = 0, stun = 0, pull = 0, beatT = 0, sec = 0, introT = 5, landed = 0, creakCd = 0, everHeld = 0, PT = 0;
         const setFull = (on) => { full = on; X.$('ovl').classList.toggle('stfs', on); X.box.classList.toggle('stfs', on); const vw = Math.max(320, innerWidth), vh = Math.max(480, innerHeight); CH = on ? Math.round(Math.min(470, Math.max(260, 192 * vh / vw))) : 112; H = CH / Z; X.cv.height = CH * X.MS; X.q.imageSmoothingEnabled = false; };
         addEventListener('resize', function rs() { if (X.done) { removeEventListener('resize', rs); return; } if (full) setFull(true); });
         const holds = new Set(); let keyHold = false; const holding = () => (holds.size > 0 || keyHold) && !X.over && state === 'play' && cd <= 0;
@@ -32,11 +32,12 @@
         /* ③ 성 밖: 횃불 든 순찰병이 성벽 밑을 오가고, 구름이 걷히면 달빛 */
         const GP = { x: 8, d: 1, wait: 0 }, MO = { st: 'dark', t: 3.5 };
         const S1 = 288, S2 = 528, SECN = ['성벽 위 순찰병', '성벽의 창문들', '성 밖 · 횃불과 달빛'];
-        const caughtNow = () => { X.miss++; eye = 0; safe = 2; stun = 1.1; pull = 36; v = 0; holdT = 0; X.shk = 1.2; X.buzz([60, 40, 60]); X.sfx.no(); X.tone(880, .12, 'square', .04); X.tone(660, .16, 'square', .04, .14);
-          X.pop(['들켰어요! 줄을 끌어올려요', '“저기 누가 있다!”', '들켰어요! 잠깐 숨어요'][X.miss % 3], 'ms', 50, 30);
+        const CAUGHT = { a: '성벽 위 등불에 들켰어요!', w: '창가 사람에게 들켰어요!', c: '횃불에 들켰어요!', m: '달빛에 들켰어요!', r: '줄이 삐걱해 들켰어요!' };
+        const caughtNow = (src) => { X.miss++; eye = 0; safe = 2; stun = 1.1; pull = 36; v = 0; holdT = 0; X.shk = 1.2; X.buzz([60, 40, 60]); X.sfx.no(); X.tone(880, .12, 'square', .04); X.tone(660, .16, 'square', .04, .14);
+          X.pop(CAUGHT[src] || ['들켰어요! 줄을 끌어올려요', '“저기 누가 있다!”', '들켰어요! 잠깐 숨어요'][X.miss % 3], 'ms', 50, 30);
           if (GA.st !== 'walk') gaNext(); for (const w of WIN) if (w.st !== 'shut') { w.st = 'shut'; w.t = rnd(2, 3.5); } if (MO.st !== 'dark') { MO.st = 'dark'; MO.t = 3; } hudUp(); };
         const left = () => Math.max(0, Math.round((YEND - by) / 5));
-        const hudUp = () => { X.hud.innerHTML = `<span>꾹 누르면 내려가요 · 떼면 멈춤</span><span>남은 높이 <b>${left()}</b> · 들킴 <b>${X.miss}</b></span>`; };
+        const hudUp = () => { X.hud.innerHTML = `<span style="white-space:nowrap">${landed ? '성 밖에 닿았어요' : '꾹 → 내려감 · 떼면 멈춤'}</span><span style="white-space:nowrap">높이 <b>${left()}</b> · 들킴 <b>${X.miss}</b></span>`; };
         hudUp();
         window.__basket = () => ({ by, v, eye, miss: X.miss, sec, GA: GA.st, win: WIN.map((w) => w.st), wy: WIN.map((w) => w.y), GP: Math.round(GP.x), RX, MO: MO.st, over: X.over, state, full });
         const stoneCol = ['#4b4553', '#443f4c', '#504a58', '#3f3a47', '#47424f'];
@@ -77,12 +78,13 @@
           // 눈길(들킴 게이지)
           const lit = inA || inW || inC || inM;
           if (safe > 0 || landed) eye = Math.max(0, eye - dt * .8); else if (lit && moving) eye += dt * (inM ? 1.3 : 1.85); else eye = Math.max(0, eye - dt * .42);
-          if (eye >= 1 && !X.over) caughtNow();
+          if (lit && moving) lastSrc = inM ? 'm' : inW ? 'w' : inC ? 'c' : 'a';
+          if (eye >= 1 && !X.over) caughtNow(holdT > 3.6 && !lit ? 'r' : lastSrc);
           // 심장 소리: 빛이 가까울수록·눈길이 찰수록 빨라진다
           const danger = Math.max(eye, GA.st !== 'walk' && gaOn ? .35 : 0, WIN.some((w) => w.st !== 'shut' && Math.abs(by - w.y) < 40) ? .35 : 0, cOn && Math.abs(bx - tx2) < 50 ? .3 : 0, MO.st !== 'dark' ? .3 : 0);
           if (danger > .2 && !X.over && play) { beatT -= dt; if (beatT <= 0) { beatT = .95 - danger * .5; X.tone(58, .1, 'sine', .14); X.tone(52, .09, 'sine', .11, .13); } }
           // 도착
-          if (by >= YEND && !landed && !X.over) { landed = 1; v = 0; X.pop('성 밖에 닿았어요!', 'pf', 50, 30); X.tone(523, .1); X.tone(659, .12, 'triangle', .05, .1); X.tone(784, .2, 'triangle', .05, .2); X.burst(bx, by - cam, '#ffe2a8', 12);
+          if (by >= YEND && !landed && !X.over) { landed = 1; v = 0; hudUp(); X.pop('성 밖에 닿았어요!', 'pf', 50, 30); X.tone(523, .1); X.tone(659, .12, 'triangle', .05, .1); X.tone(784, .2, 'triangle', .05, .2); X.burst(bx, by - cam, '#ffe2a8', 12);
             setTimeout(() => { if (full) setFull(false); cam = Math.max(0, Math.min(GROUND + 16 - H, by - H * .5)); }, 1350);
             { const bs = (performance.now() - bkT0) / 1000; X.rankLater(bs, X.miss, Math.max(200, Math.round(3000 - bs * 12 - X.miss * 300))); }
             X.end(['한 번도 들키지 않고 성벽을 내려왔어요. 제자들이 어둠 속에서 사울을 받아 안아요.', '조마조마했지만 무사히 성 밖으로 나왔어요.', '여러 번 들킬 뻔했지만 끝내 성 밖으로 빠져나왔어요.']); }
@@ -147,6 +149,7 @@
           if (MO.st !== 'dark') { X.q.fillStyle = `rgba(150,175,255,${MO.st === 'warn' ? .1 * (1 - MO.t / 1.5) : .17})`; X.q.fillRect(-10, 0, W + 20, H); }
           X.q.globalCompositeOperation = 'source-over';
           if (MO.st === 'warn') { X.q.globalAlpha = .6 + .4 * Math.sin(tt * 10); txt('☾ 달이 구름 밖으로 나와요', W / 2, 34, 7, '#dce6ff'); X.q.globalAlpha = 1; }
+          else if (MO.st === 'lit' && !X.over) { txt('☾ 달빛 · 손 떼고 기다려요', W / 2, 30, 7, '#dce6ff'); X.P('rgba(220,230,255,.18)', W / 2 - 24, 34, 48, 1.5); X.P('#dce6ff', W / 2 - 24, 34, 48 * Math.max(0, MO.t / 2.1), 1.5); }
           if (cOn) { X.q.strokeStyle = 'rgba(255,190,110,.35)'; X.q.setLineDash([2, 2]); X.q.lineWidth = .7; X.q.beginPath(); X.q.arc(tx2, S(ty2), 44, 0, 7); X.q.stroke(); X.q.setLineDash([]); }
           if (lit && !safe) { X.q.strokeStyle = `rgba(255,120,90,${.6 + .4 * Math.sin(tt * 16)})`; X.q.lineWidth = 1; X.rrW(bx - 10, byS - 12, 20, 22, 4); X.q.stroke(); }
           X.drawParts(dt0); X.q.restore();
