@@ -32,7 +32,11 @@
           const arc = KINDS[k].how !== 'slide'; for (let i = 0; i < 5; i++) items.push({ x: X.W + 20 + (i - 2) * 11, y: arc ? GY - 18 - Math.sin(i / 4 * Math.PI) * (k === 'ox' || k === 'man' ? 40 : 26) : GY - 6, t: 'light' });
           if (breath < (LV.hb < .1 ? .75 : .65) && Math.random() < (LV.hb < .1 ? .85 : .7)) items.push({ x: X.W + 70, y: GY - 10, t: 'water' }); if (Math.random() < .12) items.push({ x: X.W + 95, y: GY - 34, t: 'wind' });
           spawn = Math.max(LV.spMin, LV.sp0 - X.T * .02) + Math.random() * .5; };
-        const hit = (o) => { if (inv > 0 || wind > 0) { o.hit = 2; X.burst(o.x, GY - 10, '#bfe6ff', 10); X.sfx.ok(); return; } o.hit = 1; X.miss++; hurt = LV.hb < .1 ? .45 : .6; inv = LV.inv; breath = Math.max(0, breath - LV.hb); X.shk = 1; X.buzz(40); X.sfx.no(); chain = 0; X.pop(['아야!', '비켜 주세요!', '잠깐만요!', '조심!'][X.miss % 4], 'ms', PX / X.W * 100, 30); hudUp(); };
+        const WHY = (k) => k === 'ox' ? '황소는 두 번 점프!' : k === 'man' ? '구경꾼은 두 번 점프!' : k === 'garland' ? '화환 줄은 ▼ 숙이기!' : '한 번 점프로 넘어요';
+        const hit = (o) => { if (inv > 0 || wind > 0) { o.hit = 2; X.burst(o.x, GY - 10, '#bfe6ff', 10); X.sfx.ok(); return; } o.hit = 1; X.miss++; hurt = LV.hb < .1 ? .45 : .6; inv = LV.inv; breath = Math.max(0, breath - LV.hb); X.shk = 1; X.buzz(40); X.sfx.no(); chain = 0; X.pop(['아야!', '비켜 주세요!', '잠깐만요!', '조심!'][X.miss % 4], 'ms', PX / X.W * 100, 30); X.pop(WHY(o.k), 'pf', 50, 44); hudUp(); };
+        /* 처음 보는 장애물은 다가올 때 넘는 법을 한 번 알려 준다(종류마다 한 번) */
+        const seen = {}; const CUE = (k) => (KINDS[k].how === 'jump' ? 'jump' : k);
+        const cueTxt = { jump: '▲ 한 번 점프로 넘어요', man: '구경꾼 · 두 번 점프!', ox: '황소 · 두 번 점프!', garland: '화환 줄 · ▼ 숙여서!' };
         X.loopW((dt, tt) => {
           X.T += dt; inv = Math.max(0, inv - dt); hurt = Math.max(0, hurt - dt); const wOn = wind > 0; wind = Math.max(0, wind - dt); if (wOn && wind <= 0) hudUp(); if (!holdSlide) slide = Math.max(0, slide - dt);
           if (!X.over) breath = Math.max(0, breath - dt * LV.drain);
@@ -50,6 +54,7 @@
           if (wind > 0) for (let i = 0; i < 10; i++) { const y = 20 + (i * 13) % 80, x = ((i * 37 - tt * 420) % X.W + X.W) % X.W; X.P('rgba(191,230,255,.5)', x, y, 16, 1); }
           // 장애물
           for (const o of obs) { o.x -= sp * dt; const K = KINDS[o.k], x = Math.round(o.x);
+            if (!X.over && !o.cue && o.x < X.W - 6) { o.cue = 1; const c = CUE(o.k); if (!seen[c] && !(wind > 0)) { seen[c] = 1; X.pop(cueTxt[c], 'gd', Math.min(80, o.x / X.W * 100), 26); } }
             if (o.k === 'jar') { X.P('#3a2414', x - 5, GY - 11, 10, 11); X.P('#b8683a', x - 4, GY - 10, 8, 9); X.P('#d8884a', x - 3, GY - 9, 2, 6); X.P('#8a4a24', x - 3, GY - 12, 6, 2); }
             else if (o.k === 'cart') { X.P('#3a2414', x - 10, GY - 13, 20, 9); X.P('#8a5a32', x - 9, GY - 12, 18, 7); X.P('#c9a14e', x - 8, GY - 15, 5, 3); X.P('#e8584a', x - 2, GY - 15, 4, 3); X.P('#e2b65c', x + 3, GY - 16, 5, 4); for (const wx of [-6, 6]) { X.P('#2a1a10', x + wx - 3, GY - 6, 6, 6); X.P('#6a4a2a', x + wx - 2, GY - 5, 4, 4); } }
             else if (o.k === 'man') X.fig({ x: o.x, y: GY, tx: o.x - 1, dir: -1, c: ['#7a3a2a', '#3a5a7a', '#6a6a2a'][Math.floor(o.ph) % 3], hair: '#3a2a1a', walk: 1 }, tt);
