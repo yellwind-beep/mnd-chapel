@@ -53,7 +53,7 @@
   M.door = (A) => { const K = kit(A), { W, H, P, q } = A; let opened = false, closed = false; let pv = null;
     /* ── 작은 화면: 미리보기 + 시작 ── */
     K.run((dt, t) => { P('#141c3c', 0, 0, W, H); if (!pv) pv = mosaic('door', 192, 240); const c0 = 3, r0 = 3, tw = 24, th = 21; for (let r = 0; r < r0; r++) for (let c = 0; c < c0; c++) { const a = (Math.sin(t * .9) * .5 + .5) * 7, x = W / 2 + (c - 1.5) * tw + (c - 1) * a, y = 44 + r * th + (r - 1) * a * .4; q.drawImage(pv, c * 64, 40 + r * 56, 64, 56, x, y, tw - .6, th - .6); }
-      K.txt('믿음의 문 모자이크', W / 2, 18, 12, '#ffe2a8'); K.txt(opened ? '큰 화면에서 진행 중…' : '눌러서 큰 화면으로 시작 ▶', W / 2, 32, 7.5, '#fff4e0'); A.hud.innerHTML = '<span>네 그림 · 조각 맞바꾸기</span><span>세로·가로 모두</span>'; });
+      K.txt('믿음의 문 모자이크', W / 2, 18, 12, '#ffe2a8'); K.txt(opened ? '큰 화면에서 진행 중…' : '눌러서 큰 화면으로 시작 ▶', W / 2, 33, 8.5, '#fff4e0'); A.hud.innerHTML = '<span>네 그림 · 조각 맞바꾸기</span><span>세로·가로 모두</span>'; });
     const sb = K.btn('▶ 큰 화면으로 시작', () => open()); sb.setAttribute('aria-label', '믿음의 문 모자이크 큰 화면으로 시작'); K.tap(() => open());
     const finishAll = (sc) => { if (closed) return; closed = true; if (A.score && total) A.score(Math.round(sc * 1000 + 2000 * Math.min(1, total / Math.max(1, moves + helps * 3)))); if (window.PaulSFX && sc >= .5) PaulSFX.play('door', .4); teardown(); window.__mgMusic = ''; setTimeout(() => A.finish(sc, true, '조각일 때는 몰랐어요. 맞춰 보니 하느님께서 함께하신 길이었어요.'), 60); };
     window.__play.win = () => { window.__lastMiss = 0; finishAll(1); };

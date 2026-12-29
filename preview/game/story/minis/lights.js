@@ -19,7 +19,7 @@
     let opened = false, closed = false;
     K.run((dt, t) => { P('#090c22', 0, 0, W, H); const g = q.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b1030'); g.addColorStop(1, '#2a1a24'); q.fillStyle = g; q.fillRect(0, 0, W, H);
       for (const l of pv) { l.x += l.vx * dt; l.y += l.vy * dt; if (l.x < 6 || l.x > W - 6) l.vx *= -1; if (l.y < 20 || l.y > H - 8) l.vy *= -1; const on = ((t * .6 + l.ph) % 4) < 1.4; if (on) { const rg = q.createRadialGradient(l.x, l.y, 0, l.x, l.y, 10); rg.addColorStop(0, 'rgba(255,220,140,.55)'); rg.addColorStop(1, 'rgba(255,220,140,0)'); q.fillStyle = rg; q.fillRect(l.x - 10, l.y - 10, 20, 20); } P(on ? '#ffe9a8' : '#7a4a2a', l.x - 1, l.y - 1, 2, 2); }
-      K.txt('빛을 전하라', W / 2, 40, 13, '#ffe2a8'); K.txt(opened ? '큰 화면에서 진행 중…' : '눌러서 큰 화면으로 시작 ▶', W / 2, 62, 7.5, '#fff4e0');
+      K.txt('빛을 전하라', W / 2, 40, 13, '#ffe2a8'); K.txt(opened ? '큰 화면에서 진행 중…' : '눌러서 큰 화면으로 시작 ▶', W / 2, 62, 8.5, '#fff4e0');
       A.hud.innerHTML = '<span>4단계 · 빛의 연쇄</span><span>세로·가로 모두</span>'; });
     const startBtn = K.btn('▶ 큰 화면으로 시작', () => open()); startBtn.setAttribute('aria-label', '빛을 전하라 큰 화면으로 시작');
     K.tap(() => open());
