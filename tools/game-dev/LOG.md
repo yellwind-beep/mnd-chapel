@@ -159,3 +159,4 @@
 - v158 미리보기 (2026-12-28): 브랜치 합침 — 다리 놓기(빗나간 쪽 알림, game/carry), 의심 풀기(맞힌 뒤 바르나바 말풍선·성경 출처, game/doubt), 등불 계단(안내·통과 카드 글자 키움, game/lamps), 왔던 길로 다시(도시 이름판이 사람 가리지 않게·글자 키움, game/revisit). 점검: mt3·큰 화면 봇·gd4 4장·allpages 크롬 통과(웹킷은 점검 환경에서 첫 화면이 예전 판까지 모두 멈춰 환경 문제로 봄).
 - v160 실제 게임 반영 (2026-12-29): 브랜치 합침 — 폭풍 속 짐 던지기(사람·빵 겹침 줄임, game/leak), 경비병 몰래(조사 을/를·과/와, game/sneak), 물 깊이 재기 새 판(추를 좌우로 내리기, game/sound) + 미리보기에 있던 v155~158 전부(새 도트 그림 17장, 아테네에서 찾아라, carry·doubt·lamps·revisit). 순위 서버: letters 최소 20초·최대 6000, sound 최소 30초·최대 30000.
 - v161 미리보기 (2026-12-29): game/basket(들킨 까닭 알림·달빛 기다림 막대), game/dash(부딪히면 넘는 법·처음 장애물 미리 안내) 합침. 점검 mt3·run/run2·gd4 lystra/damascus·allpages 통과.
+- v162 미리보기 (2026-12-30): game/revisit-1230(시작 그림·위 표시줄 글자 13px 이상), game/auto-20261230-0127(문·빛·편지 '눌러서 큰 화면으로 시작' 글자 키움) 합침. tests/에 run.py·stairs.py·leakbot.py 추가(bootstrap 이 /tmp 로 복사), allpages.py 는 webkit 이 없으면 건너뜀, 새 도구 tests/txtsize.py(캔버스 글자 실제 화면 크기, 12.5px 미만 찾기).
