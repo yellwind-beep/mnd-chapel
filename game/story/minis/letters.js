@@ -26,7 +26,7 @@
   M.letters = (A) => { const K = kit(A), { W, H, P, q } = A; let opened = false, closed = false;
     /* ── 작은 화면: 미리보기 + 시작 ── */
     K.run((dt, t) => { P('#2a1c14', 0, 0, W, H); q.fillStyle = '#e6d2a4'; q.fillRect(8, 6, W - 16, H - 12); q.fillStyle = 'rgba(70,130,160,.35)'; q.beginPath(); q.ellipse(W * .5, H * .66, 44, 17, .1, 0, 7); q.fill(); const Y = [48, 72, 96]; Y.forEach((y, i) => { const k = Math.min(1, Math.max(0, ((t * .45 + i * .2) % 1.5) * 1.1)); q.strokeStyle = COL[i]; q.lineWidth = 4; q.lineCap = 'round'; q.beginPath(); q.moveTo(26, y); q.lineTo(26 + (W - 52) * k, y); q.stroke(); const L = img('../spr/mg/letter.png'); if (L) q.drawImage(L, 17, y - 9, 16, 18); const rd = img('../spr/mg/rider.png'); if (rd && k > .1 && k < 1) q.drawImage(rd, 20 + (W - 52) * k, y - 15, 21, 19); q.fillStyle = COL[i]; q.beginPath(); q.moveTo(W - 34, y - 1); q.lineTo(W - 25, y - 10); q.lineTo(W - 16, y - 1); q.fill(); q.fillStyle = '#fff4da'; q.fillRect(W - 31, y - 1, 12, 9); });
-      K.rr(26, 9, W - 52, 25, 4, 'rgba(42,28,20,.88)'); K.txt('편지의 길', W / 2, 21, 12, '#ffe2a8'); K.txt(opened ? '큰 화면에서 진행 중…' : '눌러서 큰 화면으로 시작 ▶', W / 2, 31, 7, '#fff4e0'); A.hud.innerHTML = '<span>편지 네 통 · 길 잇기</span><span>세로·가로 모두</span>'; });
+      K.rr(26, 9, W - 52, 25, 4, 'rgba(42,28,20,.88)'); K.txt('편지의 길', W / 2, 21, 12, '#ffe2a8'); K.txt(opened ? '큰 화면에서 진행 중…' : '눌러서 큰 화면으로 시작 ▶', W / 2, 31.5, 8.5, '#fff4e0'); A.hud.innerHTML = '<span>편지 네 통 · 길 잇기</span><span>세로·가로 모두</span>'; });
     const sb = K.btn('▶ 큰 화면으로 시작', () => open()); sb.setAttribute('aria-label', '편지의 길 큰 화면으로 시작'); K.tap(() => open());
     const scOf = () => Math.max(.45, 1 - helps * .1);
     const finishAll = (sc) => { if (closed) return; closed = true; if (A.score) A.score(Math.round(sc * 1000 + fulls * 250 + Math.max(0, 1 - playT / 300) * 1500)); if (window.PaulSFX) PaulSFX.play('stamp', .35); teardown(); window.__mgMusic = ''; setTimeout(() => A.finish(sc, true, '바오로는 갇혀 있었지만, 말씀은 묶이지 않고 온 세상으로 길을 떠났어요.'), 60); };
@@ -116,3 +116,10 @@
   };
   window.PAUL_MINI_AT.rome = { before: { verse: 'useful' }, step: { play: 'letters', title: '편지의 길', desc: '편지에서 같은 표시의 집까지 길을 그어요. 길끼리는 엇갈릴 수 없어요.', cite: '사도 28,30-31', bg: 'rome' } };
 })();
+
+/* ── 놀이 정보 (공통 파일이 이것을 읽어 씀: 앨범 이름·태그·썸네일, 명예의 전당, 순위, 음악·효과음, 가로 화면) ──
+   name: 이름(명예의 전당·관리자)  alias: 이야기 제목이 없을 때 앨범 이름  rank: 순위 서버 이름(영문자만, 기본=놀이 이름, 0이면 순위 없음)
+   kind: '점수'(높을수록 위, 기본) / '시간'(빠를수록 위)  land: 가로 큰 화면  side: 큰 화면 양옆 버튼 안내  music·sfx: 시작할 때 음악·효과음
+   thumb: 앨범 그림(bg/<thumb>.png)  screen·t: 앨범 태그·걸리는 시간  order: 명예의 전당 순서  fame: 명예의 전당 줄을 직접 줄 때
+   새 순위 놀이는 순위 서버(Apps Script)의 점수게임_·최소초·최대점에도 총괄 창이 한 줄 넣어야 기록이 올라가요. */
+(window.PAUL_MINI_META = window.PAUL_MINI_META || {}).letters = {"name": "편지의 길", "music": "wait", "sfx": "page", "thumb": "th_letters2", "screen": "전체 화면", "t": "약 3분", "order": 17};

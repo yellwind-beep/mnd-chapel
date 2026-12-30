@@ -19,7 +19,7 @@
     let opened = false, closed = false;
     K.run((dt, t) => { P('#090c22', 0, 0, W, H); const g = q.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b1030'); g.addColorStop(1, '#2a1a24'); q.fillStyle = g; q.fillRect(0, 0, W, H);
       for (const l of pv) { l.x += l.vx * dt; l.y += l.vy * dt; if (l.x < 6 || l.x > W - 6) l.vx *= -1; if (l.y < 20 || l.y > H - 8) l.vy *= -1; const on = ((t * .6 + l.ph) % 4) < 1.4; if (on) { const rg = q.createRadialGradient(l.x, l.y, 0, l.x, l.y, 10); rg.addColorStop(0, 'rgba(255,220,140,.55)'); rg.addColorStop(1, 'rgba(255,220,140,0)'); q.fillStyle = rg; q.fillRect(l.x - 10, l.y - 10, 20, 20); } P(on ? '#ffe9a8' : '#7a4a2a', l.x - 1, l.y - 1, 2, 2); }
-      K.txt('빛을 전하라', W / 2, 40, 13, '#ffe2a8'); K.txt(opened ? '큰 화면에서 진행 중…' : '눌러서 큰 화면으로 시작 ▶', W / 2, 62, 7.5, '#fff4e0');
+      K.txt('빛을 전하라', W / 2, 40, 13, '#ffe2a8'); K.txt(opened ? '큰 화면에서 진행 중…' : '눌러서 큰 화면으로 시작 ▶', W / 2, 62, 8.5, '#fff4e0');
       A.hud.innerHTML = '<span>4단계 · 빛의 연쇄</span><span>세로·가로 모두</span>'; });
     const startBtn = K.btn('▶ 큰 화면으로 시작', () => open()); startBtn.setAttribute('aria-label', '빛을 전하라 큰 화면으로 시작');
     K.tap(() => open());
@@ -145,3 +145,10 @@
   };
   window.PAUL_MINI_AT.antioch = { before: { verse: 'light' }, step: { play: 'lights', title: '빛을 전하라', desc: '꺼진 등잔이 모인 곳을 눌러 빛을 번지게 하세요. 켜진 등잔이 옆 등잔에 빛을 전해요.', cite: '사도 13,47', bg: 'city' } };
 })();
+
+/* ── 놀이 정보 (공통 파일이 이것을 읽어 씀: 앨범 이름·태그·썸네일, 명예의 전당, 순위, 음악·효과음, 가로 화면) ──
+   name: 이름(명예의 전당·관리자)  alias: 이야기 제목이 없을 때 앨범 이름  rank: 순위 서버 이름(영문자만, 기본=놀이 이름, 0이면 순위 없음)
+   kind: '점수'(높을수록 위, 기본) / '시간'(빠를수록 위)  land: 가로 큰 화면  side: 큰 화면 양옆 버튼 안내  music·sfx: 시작할 때 음악·효과음
+   thumb: 앨범 그림(bg/<thumb>.png)  screen·t: 앨범 태그·걸리는 시간  order: 명예의 전당 순서  fame: 명예의 전당 줄을 직접 줄 때
+   새 순위 놀이는 순위 서버(Apps Script)의 점수게임_·최소초·최대점에도 총괄 창이 한 줄 넣어야 기록이 올라가요. */
+(window.PAUL_MINI_META = window.PAUL_MINI_META || {}).lights = {"name": "빛을 전하라", "thumb": "th_lights", "screen": "큰 화면", "t": "약 2분", "order": 14};

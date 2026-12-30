@@ -211,9 +211,12 @@ function backupUI() {
 }
 
 /* ---------- 미니게임 모음 (?mini=1): 리듬 말고 모든 놀이를 바로 해 보기 ---------- */
-const MNAME = { sort: '말씀 잇기', dash: '점프·숙이기 달리기', carry: '판자 다리 놓기', sneak: '한 칸씩 보드판', leak: '짐 내던지기', lamps: '좌우 계단 오르기' };
-const MINFO = { basket: { tag: ['세로 큰 화면', '🏅 이번 달 순위'], t: '약 1분' }, split2: { tag: ['전체 화면', '🏅 이번 달 순위'], t: '약 3분' }, books: { tag: ['전체 화면', '🏅 이번 달 순위'], t: '약 3분' }, stack: { tag: ['전체 화면', '🏅 이번 달 순위'], t: '약 3분' }, stitch: { tag: ['전체 화면', '🏅 이번 달 순위'], t: '약 2분' }, runner: { tag: ['세로 전체 화면', '🏅 이번 달 순위'], t: '약 3분' }, lights: { tag: ['큰 화면', '🏅 이번 달 순위'], t: '약 2분' }, door: { tag: ['전체 화면', '🏅 이번 달 순위'], t: '약 2분' }, altar: { tag: ['전체 화면', '🏅 이번 달 순위'], t: '약 4분' }, letters: { tag: ['전체 화면', '🏅 이번 달 순위'], t: '약 3분' }, sound: { tag: ['🏅 이번 달 순위'], t: '약 40초' }, oxen: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 1분' }, quake: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 2분 30초' }, revisit: { tag: ['세로 큰 화면', '🏅 이번 달 순위'], t: '약 2분' }, doubt: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 1분' }, dash: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 40초' }, carry: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 1분' }, sneak: { tag: ['가로 화면', '🏅 이번 달 순위'], t: '약 3분' }, lamps: { tag: ['큰 화면', '⏱ 이번 달 순위'], t: '약 1분' }, leak: { tag: ['가로 화면', '⏱ 이번 달 순위'], t: '약 1분 반' }, sort: { tag: ['손가락으로 잇기', '⏱ 이번 달 순위'], t: '약 1분' } };
-const MTHUMB = { dash: 'city_hd', leak: 'storm_hd', altar: 'th_altar', letters: 'th_letters2', sound: 'th_sound', books: 'th_books', runner: 'th_runner', split2: 'th_split2', stack: 'th_stack', stitch: 'th_stitch', door: 'th_door', lights: 'th_lights', basket: 'th_basket', revisit: 'th_revisit', doubt: 'th_doubt', oxen: 'th_oxen', quake: 'th_quake' };
+/* 놀이 이름·태그·썸네일은 놀이 파일마다 적은 정보(PAUL_MINI_META)에서 온다. 여기는 놀이 파일이 없는 '말씀 잇기'만. */
+const MNAME = { sort: '말씀 잇기' }, MINFO = { sort: { tag: ['손가락으로 잇기', '⏱ 이번 달 순위'], t: '약 1분' } }, MTHUMB = {};
+function miniMeta() { const M = window.PAUL_MINI_META || {}; for (const k in M) { const m = M[k];
+    if (m.alias || m.name) MNAME[k] = m.alias || m.name; if (m.thumb) MTHUMB[k] = m.thumb;
+    const tag = []; if (m.screen) tag.push(m.screen); if (m.rank !== 0) tag.push(m.kind === '시간' ? '⏱ 이번 달 순위' : '🏅 이번 달 순위'); MINFO[k] = { tag, t: m.t || '' }; }
+  return M; }
 function miniAlbum() {
   show('album'); stat('mini', 'list'); if (window.PaulSFX) PaulSFX.play('page', .4); if ($('alK')) $('alK').textContent = '바로 하는 놀이';
   $('alT').textContent = '바오로의 길 · 미니게임 모음'; $('alSub').textContent = '이야기 속 놀이를 바로 해 볼 수 있어요. 별은 지금까지 받은 가장 좋은 점수예요. 찬미가 리듬 게임은 따로 있어요.';
@@ -225,7 +228,9 @@ function miniAlbum() {
   CH.forEach((c, i) => { const seq = (STORY[c.ep] && STORY[c.ep].seq) || []; const cnt = {};
     seq.forEach((x) => { if (!x || !x.play || x.play === 'rhythm' || x.skip) return; const idx = cnt[x.play] = (cnt[x.play] === undefined ? 0 : cnt[x.play] + 1); all.push({ c, i, x, idx }); }); });
   // 명예의 전당: 게임별 이번 달 1등(매달 1일 새로)
-  const FG = [['dashe', '군중 달리기 · 쉬움'], ['dash', '군중 달리기 · 보통'], ['dashh', '군중 달리기 · 어려움'], ['doubt', '의심 풀기'], ['revisit', '왔던 길로 다시'], ['oxen', '황소를 돌려보내라'], ['quake', '지진의 밤'], ['basket', '성벽에서 바구니 내리기'], ['twoway', '두 갈래 길'], ['books', '마술책 태우기'], ['stack', '배에 짐 싣기'], ['stitch', '천막 꿰매기'], ['runner', '조카의 달음질'], ['lights', '빛을 전하라'], ['door', '믿음의 문'], ['altar', '아테네에서 찾아라'], ['letters', '편지의 길'], ['sound', '물 깊이 재기'], ['rhythm', '찬미 리듬'], ['carry', '바오로 부축하기'], ['sneak', '경비병 몰래'], ['lamps', '등불 계단'], ['leak', '폭풍 속 짐 던지기']];
+  /* 명예의 전당 줄: 놀이 파일의 정보(order 순서) + 찬미 리듬. 이름은 놀이 파일의 name. */
+  const MM = Object.assign({ rhythm: { name: '찬미 리듬', order: 19 } }, miniMeta()); const FG = Object.entries(MM).filter(([, m]) => m.rank !== 0)
+    .sort((a, b) => (a[1].order || 99) - (b[1].order || 99)).flatMap(([k, m]) => m.fame || [[m.rank || k, m.name || k]]);
   const fame = el('div', 'fame'); fame.appendChild(el('b', 'fh', '🏆 이번 달 명예의 전당')); const fl = el('div', 'fl', '불러오는 중…'); fame.appendChild(fl); L.appendChild(fame);
   const fameFail = () => { fl.innerHTML = ''; fl.appendChild(el('div', 'fe', '지금은 불러올 수 없어요. 인터넷 연결을 확인해 주세요.')); const rb = el('button', 'frt', '명예의 전당 다시 불러오기'); rb.type = 'button'; rb.onclick = loadFame; fl.appendChild(rb); };
   function loadFame() { fl.textContent = '불러오는 중…'; const fn0 = fame.querySelector('.fn'); if (fn0) fn0.remove();

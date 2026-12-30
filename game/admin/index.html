@@ -54,6 +54,8 @@ const CH = [["damascus","다마스쿠스 가는 길"],["jerusalem","바르나바
 const CHN = Object.fromEntries(CH);
 const GAMES = [['dashe','군중 달리기 · 쉬움','점수'],['dash','군중 달리기 · 보통','점수'],['dashh','군중 달리기 · 어려움','점수'],['doubt','의심 풀기','점수'],['revisit','왔던 길로 다시','점수'],['oxen','황소를 돌려보내라','점수'],['quake','지진의 밤','점수'],['basket','바구니 내리기','점수'],['twoway','두 갈래 길','점수'],['books','마술책 태우기','점수'],['stack','배에 짐 싣기','점수'],['stitch','천막 꿰매기','점수'],['runner','조카의 달음질','점수'],['lights','빛을 전하라','점수'],['door','믿음의 문','점수'],['altar','아테네에서 찾아라','점수'],['letters','편지의 길','점수'],['sound','물 깊이 재기','점수'],['rhythm','찬미 리듬','점수'],['carry','바오로 부축하기','점수'],['sneak','경비병 몰래','점수'],['lamps','등불 계단','시간'],['leak','폭풍 속 짐 던지기','시간'],['wjerusalem','말씀 잇기 · 바르나바가 내민 손','시간'],['wsplit','말씀 잇기 · 갈라선 두 사람','시간'],['wathens','말씀 잇기 · 알지 못하는 신에게','시간'],['wmiletus','말씀 잇기 · 눈물의 작별','시간'],['wrome','말씀 잇기 · 달릴 길을 다 달려','시간'],['wreturn','말씀 잇기 · 시리아 안티오키아','시간']];
 const GN = Object.fromEntries(GAMES.map((g) => [g[0], g[1]]));
+/* 새 놀이는 놀이 파일의 정보(배포할 때 story/minis/meta.json 으로 모음)에서 저절로 더한다. 위 목록에 없는 순위 놀이만. */
+fetch('../story/minis/meta.json', { cache: 'no-store' }).then((r) => r.json()).then((M) => { Object.entries(M).filter(([, m]) => m.rank !== 0).sort((a, b) => (a[1].order || 99) - (b[1].order || 99)).forEach(([k, m]) => (m.fame || [[m.rank || k, m.name || k]]).forEach(([g, nm]) => { if (GN[g]) return; GAMES.push([g, nm, m.kind || '점수']); GN[g] = nm; })); }).catch(() => {});
 const PLAYN = { dash: '군중 달리기', carry: '바오로 부축하기', sneak: '경비병 몰래', lamps: '등불 계단', leak: '폭풍 속 짐 던지기', wsort: '말씀 잇기' };
 const $ = (id) => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };

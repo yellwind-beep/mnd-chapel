@@ -1,0 +1,189 @@
+{
+ "altar": {
+  "name": "아테네에서 찾아라",
+  "music": "town",
+  "sfx": "crowd",
+  "thumb": "th_altar",
+  "screen": "전체 화면",
+  "t": "약 4분",
+  "order": 16
+ },
+ "basket": {
+  "name": "성벽에서 바구니 내리기",
+  "thumb": "th_basket",
+  "screen": "세로 큰 화면",
+  "t": "약 1분",
+  "order": 8
+ },
+ "books": {
+  "name": "마술책 태우기",
+  "thumb": "th_books",
+  "screen": "전체 화면",
+  "t": "약 3분",
+  "order": 10
+ },
+ "carry": {
+  "name": "바오로 부축하기",
+  "alias": "판자 다리 놓기",
+  "land": 1,
+  "side": 1,
+  "music": "dusk",
+  "screen": "가로 화면",
+  "t": "약 1분",
+  "order": 20
+ },
+ "dash": {
+  "name": "군중 달리기 · 보통",
+  "alias": "점프·숙이기 달리기",
+  "fame": [
+   [
+    "dashe",
+    "군중 달리기 · 쉬움"
+   ],
+   [
+    "dash",
+    "군중 달리기 · 보통"
+   ],
+   [
+    "dashh",
+    "군중 달리기 · 어려움"
+   ]
+  ],
+  "land": 1,
+  "side": 1,
+  "music": "run",
+  "sfx": "crowd",
+  "thumb": "city_hd",
+  "screen": "가로 화면",
+  "t": "약 40초",
+  "order": 1
+ },
+ "door": {
+  "name": "믿음의 문",
+  "thumb": "th_door",
+  "screen": "전체 화면",
+  "t": "약 2분",
+  "order": 15
+ },
+ "doubt": {
+  "name": "의심 풀기",
+  "land": 1,
+  "music": "barnabas",
+  "sfx": "crowd",
+  "thumb": "th_doubt",
+  "screen": "가로 화면",
+  "t": "약 1분",
+  "order": 4
+ },
+ "lamps": {
+  "name": "등불 계단",
+  "alias": "좌우 계단 오르기",
+  "kind": "시간",
+  "screen": "큰 화면",
+  "t": "약 1분",
+  "order": 22
+ },
+ "leak": {
+  "name": "폭풍 속 짐 던지기",
+  "alias": "짐 내던지기",
+  "kind": "시간",
+  "land": 1,
+  "side": 1,
+  "music": "tempest",
+  "sfx": "storm",
+  "thumb": "storm_hd",
+  "screen": "가로 화면",
+  "t": "약 1분 반",
+  "order": 23
+ },
+ "letters": {
+  "name": "편지의 길",
+  "music": "wait",
+  "sfx": "page",
+  "thumb": "th_letters2",
+  "screen": "전체 화면",
+  "t": "약 3분",
+  "order": 17
+ },
+ "lights": {
+  "name": "빛을 전하라",
+  "thumb": "th_lights",
+  "screen": "큰 화면",
+  "t": "약 2분",
+  "order": 14
+ },
+ "oxen": {
+  "name": "황소를 돌려보내라",
+  "land": 1,
+  "music": "town",
+  "sfx": "crowd",
+  "thumb": "th_oxen",
+  "screen": "가로 화면",
+  "t": "약 1분",
+  "order": 6
+ },
+ "quake": {
+  "name": "지진의 밤",
+  "land": 1,
+  "music": "tense",
+  "sfx": "quake",
+  "thumb": "th_quake",
+  "screen": "가로 화면",
+  "t": "약 2분 30초",
+  "order": 7
+ },
+ "revisit": {
+  "name": "왔던 길로 다시",
+  "thumb": "th_revisit",
+  "screen": "세로 큰 화면",
+  "t": "약 2분",
+  "order": 5
+ },
+ "runner": {
+  "name": "조카의 달음질",
+  "thumb": "th_runner",
+  "screen": "세로 전체 화면",
+  "t": "약 3분",
+  "order": 13
+ },
+ "sneak": {
+  "name": "경비병 몰래",
+  "alias": "한 칸씩 보드판",
+  "land": 1,
+  "side": 1,
+  "music": "sneak",
+  "screen": "가로 화면",
+  "t": "약 3분",
+  "order": 21
+ },
+ "sound": {
+  "name": "물 깊이 재기",
+  "music": "tempest",
+  "sfx": "storm",
+  "thumb": "th_sound",
+  "t": "약 40초",
+  "order": 18
+ },
+ "split2": {
+  "name": "두 갈래 길",
+  "rank": "twoway",
+  "thumb": "th_split2",
+  "screen": "전체 화면",
+  "t": "약 3분",
+  "order": 9
+ },
+ "stack": {
+  "name": "배에 짐 싣기",
+  "thumb": "th_stack",
+  "screen": "전체 화면",
+  "t": "약 3분",
+  "order": 11
+ },
+ "stitch": {
+  "name": "천막 꿰매기",
+  "thumb": "th_stitch",
+  "screen": "전체 화면",
+  "t": "약 2분",
+  "order": 12
+ }
+}

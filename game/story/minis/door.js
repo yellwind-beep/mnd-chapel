@@ -53,7 +53,7 @@
   M.door = (A) => { const K = kit(A), { W, H, P, q } = A; let opened = false, closed = false; let pv = null;
     /* ── 작은 화면: 미리보기 + 시작 ── */
     K.run((dt, t) => { P('#141c3c', 0, 0, W, H); if (!pv) pv = mosaic('door', 192, 240); const c0 = 3, r0 = 3, tw = 24, th = 21; for (let r = 0; r < r0; r++) for (let c = 0; c < c0; c++) { const a = (Math.sin(t * .9) * .5 + .5) * 7, x = W / 2 + (c - 1.5) * tw + (c - 1) * a, y = 44 + r * th + (r - 1) * a * .4; q.drawImage(pv, c * 64, 40 + r * 56, 64, 56, x, y, tw - .6, th - .6); }
-      K.txt('믿음의 문 모자이크', W / 2, 18, 12, '#ffe2a8'); K.txt(opened ? '큰 화면에서 진행 중…' : '눌러서 큰 화면으로 시작 ▶', W / 2, 32, 7.5, '#fff4e0'); A.hud.innerHTML = '<span>네 그림 · 조각 맞바꾸기</span><span>세로·가로 모두</span>'; });
+      K.txt('믿음의 문 모자이크', W / 2, 18, 12, '#ffe2a8'); K.txt(opened ? '큰 화면에서 진행 중…' : '눌러서 큰 화면으로 시작 ▶', W / 2, 33, 8.5, '#fff4e0'); A.hud.innerHTML = '<span>네 그림 · 조각 맞바꾸기</span><span>세로·가로 모두</span>'; });
     const sb = K.btn('▶ 큰 화면으로 시작', () => open()); sb.setAttribute('aria-label', '믿음의 문 모자이크 큰 화면으로 시작'); K.tap(() => open());
     const finishAll = (sc) => { if (closed) return; closed = true; if (A.score && total) A.score(Math.round(sc * 1000 + 2000 * Math.min(1, total / Math.max(1, moves + helps * 3)))); if (window.PaulSFX && sc >= .5) PaulSFX.play('door', .4); teardown(); window.__mgMusic = ''; setTimeout(() => A.finish(sc, true, '조각일 때는 몰랐어요. 맞춰 보니 하느님께서 함께하신 길이었어요.'), 60); };
     window.__play.win = () => { window.__lastMiss = 0; finishAll(1); };
@@ -119,3 +119,10 @@
   };
   window.PAUL_MINI_AT.return = { before: { place: '시리아 안티오키아 교회' }, step: { play: 'door', title: '믿음의 문 모자이크', desc: '흩어진 조각을 끌어 자리를 바꿔요. 맞는 조각끼리는 척 붙어 한 덩어리가 돼요.', cite: '사도 14,27', bg: 'upper' } };
 })();
+
+/* ── 놀이 정보 (공통 파일이 이것을 읽어 씀: 앨범 이름·태그·썸네일, 명예의 전당, 순위, 음악·효과음, 가로 화면) ──
+   name: 이름(명예의 전당·관리자)  alias: 이야기 제목이 없을 때 앨범 이름  rank: 순위 서버 이름(영문자만, 기본=놀이 이름, 0이면 순위 없음)
+   kind: '점수'(높을수록 위, 기본) / '시간'(빠를수록 위)  land: 가로 큰 화면  side: 큰 화면 양옆 버튼 안내  music·sfx: 시작할 때 음악·효과음
+   thumb: 앨범 그림(bg/<thumb>.png)  screen·t: 앨범 태그·걸리는 시간  order: 명예의 전당 순서  fame: 명예의 전당 줄을 직접 줄 때
+   새 순위 놀이는 순위 서버(Apps Script)의 점수게임_·최소초·최대점에도 총괄 창이 한 줄 넣어야 기록이 올라가요. */
+(window.PAUL_MINI_META = window.PAUL_MINI_META || {}).door = {"name": "믿음의 문", "thumb": "th_door", "screen": "전체 화면", "t": "약 2분", "order": 15};
