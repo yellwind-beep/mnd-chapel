@@ -6,7 +6,7 @@ if [ "${1:-}" != "--force" ]; then python3 $D/scripts/guard.py check || exit 1; 
 python3 - <<'PY'
 import shutil
 shutil.rmtree('/home/claude/mnd-chapel/tools/game-dev/journey', ignore_errors=True)
-shutil.copytree('/home/claude/journey','/home/claude/mnd-chapel/tools/game-dev/journey', ignore=shutil.ignore_patterns('audio','voice','sfx','__pycache__','*.wav'))
+shutil.copytree('/home/claude/journey','/home/claude/mnd-chapel/tools/game-dev/journey', ignore=shutil.ignore_patterns('audio','voice','sfx','__pycache__','*.wav','.base','*.theirs'))
 PY
 cp /home/claude/shell_e2e.py $D/tests/ 2>/dev/null
 cp /home/claude/newch/*.py $D/scripts/newch/ 2>/dev/null; cp /home/claude/rhythm/map*.py $D/scripts/rhythm/ 2>/dev/null
