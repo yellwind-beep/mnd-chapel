@@ -7,6 +7,10 @@
     {
       "source": "/gj/jubo/:file*",
       "destination": "https://www.gunjong.or.kr/upfiles/jubo/:file*"
+    },
+    {
+      "source": "/preview/game/:dir(audio|voice|sfx)/:path*",
+      "destination": "/game/:dir/:path*"
     }
   ],
   "headers": [

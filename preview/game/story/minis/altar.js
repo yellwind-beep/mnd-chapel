@@ -188,3 +188,10 @@
   };
   window.PAUL_MINI_AT.athens = { before: { place: '아레오파고스' }, step: { play: 'altar', title: '아테네에서 찾아라', desc: '북적이는 아테네 그림을 밀고 크게 해 보며 ‘알지 못하는 신에게’ 제단과 사람들을 찾아요.', cite: '사도 17,16-34', bg: 'agora' } };
 })();
+
+/* ── 놀이 정보 (공통 파일이 이것을 읽어 씀: 앨범 이름·태그·썸네일, 명예의 전당, 순위, 음악·효과음, 가로 화면) ──
+   name: 이름(명예의 전당·관리자)  alias: 이야기 제목이 없을 때 앨범 이름  rank: 순위 서버 이름(영문자만, 기본=놀이 이름, 0이면 순위 없음)
+   kind: '점수'(높을수록 위, 기본) / '시간'(빠를수록 위)  land: 가로 큰 화면  side: 큰 화면 양옆 버튼 안내  music·sfx: 시작할 때 음악·효과음
+   thumb: 앨범 그림(bg/<thumb>.png)  screen·t: 앨범 태그·걸리는 시간  order: 명예의 전당 순서  fame: 명예의 전당 줄을 직접 줄 때
+   새 순위 놀이는 순위 서버(Apps Script)의 점수게임_·최소초·최대점에도 총괄 창이 한 줄 넣어야 기록이 올라가요. */
+(window.PAUL_MINI_META = window.PAUL_MINI_META || {}).altar = {"name": "아테네에서 찾아라", "music": "town", "sfx": "crowd", "thumb": "th_altar", "screen": "전체 화면", "t": "약 4분", "order": 16};

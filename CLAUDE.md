@@ -48,6 +48,8 @@
 - 놀이마다 파일 하나: 원본 `tools/game-dev/journey/story/minis/<놀이이름>.js` → 배포되면 `preview/game/story/minis/<놀이이름>.js`, `game/story/minis/<놀이이름>.js`.
   - 작은 놀이는 `PaulMinis.<이름> = (A) => …`(공통 도구 `minis/_kit.js` 의 `PaulKit`), 큰 화면 놀이(dash·carry·sneak·leak·lamps·doubt·basket)는 `PaulBig.<이름> = (X) => …`(X = story.js 큰 화면 틀이 넘기는 살아 있는 값: `X.miss`, `X.FS`, `X.loopW` …).
   - 이야기 속 넣을 자리는 그 놀이 파일 안의 `PAUL_MINI_AT.<장>` 에 적는다.
+  - **놀이 정보도 그 놀이 파일 끝에** `PAUL_MINI_META.<이름> = { name, alias, rank, kind, land, side, music, sfx, thumb, screen, t, order }` 로 적는다(뜻은 파일 안 설명). 앨범 이름·태그·썸네일, 명예의 전당, 순위(점수/시간), 시작 음악·효과음, 가로 큰 화면, 관리자 화면 목록을 공통 파일이 여기서 읽는다. 큰 화면 놀이는 `PaulBig.<이름>` 만 있으면 저절로 큰 화면 틀로 간다.
+  - 그래서 **새 놀이 = 놀이 파일 하나**(+ 그림·소리 파일). index 두 곳의 놀이 파일 목록과 `story/minis/meta.json` 은 배포할 때 `tools/game-dev/scripts/minis_build.py` 가 저절로 만든다(작업 창은 시험할 때 돌려 보되 index.html 은 커밋하지 않음). 순위 놀이면 순위 서버(Apps Script)의 점수게임_·최소초·최대점 한 줄만 총괄 창이 넣는다.
   - 놀이 파일 이름에는 버전 번호를 넣지 않는다. 불러올 때 `?v=번호` 로 붙인다(`deploy_preview.py` 가 바꿔 씀).
 - **작업 창**(놀이 하나를 맡은 창):
   - 최신 main 에서 새 브랜치 `game/<놀이이름>-<월일>`(예: `game/basket-1230`, 같은 날 또 하면 `-1230b`) 을 만들어 맡은 놀이 파일만 고친다. 고친 원본을 미리 보이고 싶으면 같은 파일을 `preview/game/story/minis/<놀이이름>.js` 에도 복사할 수 있다(그 파일 하나만).
@@ -56,9 +58,11 @@
 - **브랜치가 '비어 있는지'(작업 창이 그 놀이를 고를 수 있는지)**: 브랜치는 지우지 않아도 된다(이 작업 환경에서는 원격 브랜치를 지울 수 없음). 그 놀이의 `game/<놀이이름>`·`game/<놀이이름>-*` 브랜치마다 놀이 파일(`tools/game-dev/journey/story/minis/<놀이이름>.js`)이 main 의 그 파일 기록 어딘가와 같으면(=이미 합쳐짐) 비어 있는 것으로 본다. 아직 합쳐지지 않은 브랜치가 하나라도 있으면 그 놀이는 고르지 않는다.
   - 확인: `git fetch origin '+refs/heads/game/*:refs/remotes/origin/game/*'` 뒤, 브랜치 파일 `git rev-parse origin/game/X:<파일>` 이 `git log --format=%h origin/main -- <파일>` 의 어느 커밋 `git rev-parse <커밋>:<파일>` 과 같은지 본다.
 - **총괄 창**(공통 파일·배포 담당):
-  - 공통 파일(story.js, chapters, sw.js 등)과 버전 번호는 총괄 창만 고친다. 새 놀이를 더하면 `story/index.html`·`index.html` 의 놀이 파일 목록에 한 줄 넣는다.
-  - 합치기 전에 최신 main 을 받는다(`git pull --rebase origin main`). 브랜치를 합친 뒤 전체 놀이가 열리는지 확인한다: `python3 /tmp/mt3.py`(새 놀이 15개), 큰 화면 봇(`/tmp/run.py`·`bridge2.py`·`board2.py`·`stairs.py`·`leakbot.py`·`doubt.py`), `python3 /tmp/gd4.py <장>`(15장), `python3 /tmp/allpages.py`.
-  - 확인한 뒤에만 `deploy_preview.py` → sw.js 번호 → sync.sh → 커밋 → main 에 push 한다.
+  - **총괄 창은 한 번에 하나만** 연다. 공통 파일(story.js, chapters, sw.js 등)과 버전 번호는 총괄 창만 고친다.
+  - 합치기 전에 `python3 tools/game-dev/scripts/guard.py pull` 로 최신 main 을 받고 다른 창이 바꾼 파일을 이 창 원본(/home/claude/journey)에 합친다(`git pull` 만 하면 원본은 옛것 그대로라 배포 때 되돌아감). 브랜치를 합친 뒤 전체 놀이가 열리는지 확인한다: `python3 /tmp/mt3.py`(새 놀이 15개), 큰 화면 봇(`/tmp/run.py`·`bridge2.py`·`board2.py`·`stairs.py`·`leakbot.py`·`doubt.py`), `python3 /tmp/gd4.py <장>`(15장), `python3 /tmp/allpages.py`.
+  - 확인한 뒤에만 `deploy_preview.py` → sw.js 번호(실제 게임일 때) → sync.sh → 커밋 → main 에 push → `guard.py mark` 한다.
+  - **안전장치**: `deploy_preview.py`·`sync.sh` 는 먼저 `guard.py check` 를 돌려, 다른 창이 main 에 새로 올렸거나 이 창 원본이 다른 창의 고침을 아직 안 받았거나 같은 파일을 양쪽에서 고쳤거나 버전 번호가 이미 쓴 번호면 멈춘다. 멈추면 안내대로 `guard.py pull`(양쪽에서 고친 파일은 `<파일>.theirs` 를 보고 직접 합친 뒤 `guard.py mark`). `--force` 는 신부님 확인을 받은 때만.
+  - 미리보기에는 실제 게임과 **다른** 소리 파일(audio·voice·sfx)만 들어간다. 같은 파일은 `vercel.json` 이 `/game/` 의 것을 내보낸다(미리보기에 파일이 있으면 그것이 먼저).
 - **알림**(신부님이 휴대폰으로 확인): 일이 끝나면 `PushNotification` 도구로 한 줄 알림을 보낸다(200자 안, 쉬운 말, 첫머리에 놀이 이름).
   - 작업 창: 브랜치를 push 한 뒤 — 예: "의심 풀기 고침 완료: game/doubt-1230 브랜치에 올림. 총괄 창에서 합치면 반영돼요."
   - 총괄 창: 미리보기·실제 게임에 배포한 뒤 — 예: "v143 실제 게임 반영: 의심 풀기·바구니 내리기 합침."

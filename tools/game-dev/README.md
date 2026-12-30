@@ -19,8 +19,12 @@
 - 서버가 죽으면 `bash /home/claude/srv.sh`
 
 ## 배포
+0. `python3 tools/game-dev/scripts/guard.py pull` — 최신 main + 다른 창이 바꾼 파일을 원본에 합침 (기준 커밋은 원본의 `.base`)
 1. `python3 /home/claude/deploy_preview.py <V>` (미리보기) → `python3 /home/claude/deploy_preview.py <V> /home/claude/mnd-chapel/game` (실제)
+   - 먼저 `guard.py check --v <V>` 로 안전 확인, `minis_build.py` 로 놀이 파일 목록·`meta.json` 을 새로 만든다. 미리보기에는 실제 게임과 다른 소리 파일만 복사.
+   - `/home/claude/deploy_preview.py` 는 `tools/game-dev/scripts/deploy_preview.py` 를 가리키는 바로가기(도구는 저장소 안에서 바로 고친다).
 2. `sw.js` 의 `chapel-vNN` 번호 하나 올리기
 3. `bash tools/game-dev/sync.sh` 후 커밋: `git -c user.name=yellwind-beep -c user.email=yellwind-beep@users.noreply.github.com commit`
 4. `git -c push.negotiate=true push origin HEAD:main` (거부되면 `git -c pull.rebase=true pull origin main` 후 다시)
+5. `python3 tools/game-dev/scripts/guard.py mark` — 지금 커밋을 원본의 기준으로 기록
 - 버전 번호 V 는 `game/story/` 안 `chapters-V.js` 의 가장 큰 수 + 1.

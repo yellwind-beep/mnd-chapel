@@ -1,5 +1,13 @@
-import os,shutil,re,sys,glob
-V=sys.argv[1]; SRC='/home/claude/journey'; DST=sys.argv[2] if len(sys.argv)>2 else '/home/claude/mnd-chapel/preview/game'
+import os,shutil,re,sys,glob,subprocess,filecmp
+# 쓰는 법: python3 deploy_preview.py <버전> [실제 게임 폴더] [--force]
+#   먼저 안전장치(guard.py)로 이 창 원본이 뒤처져 다른 창의 작업을 되돌리지 않는지, 버전 번호가 새 번호인지 확인한다.
+FORCE='--force' in sys.argv; ARGS=[a for a in sys.argv[1:] if a!='--force']
+V=ARGS[0]; SRC='/home/claude/journey'; DST=ARGS[1] if len(ARGS)>1 else '/home/claude/mnd-chapel/preview/game'
+LIVE='/home/claude/mnd-chapel/game'; PREVIEW=os.path.realpath(DST)!=os.path.realpath(LIVE)
+G=os.path.join(os.path.dirname(os.path.realpath(__file__)),'guard.py')
+if not FORCE and subprocess.run([sys.executable,G,'check','--v',V]).returncode: sys.exit(1)
+# 놀이 파일 목록(index 두 곳)과 놀이 정보 모음(story/minis/meta.json)을 놀이 파일에서 새로 만든다
+subprocess.run([sys.executable,os.path.join(os.path.dirname(G),'minis_build.py'),SRC],check=True)
 shutil.rmtree(DST); os.makedirs(DST+'/story')
 def cp(a,b): shutil.copy(os.path.join(SRC,a),os.path.join(DST,b))
 for f in ['world-geo','world','frames','dex','shell']: cp(f+'.js',f'{f}-{V}.js')
@@ -17,18 +25,29 @@ for i in '1234':
     open(f'{DST}/ch{i}/index.html','w').write(t)
 # 놀이 파일: 이름에 버전을 넣지 않고 그대로 복사, 불러올 때 ?v=버전 (story/minis/<놀이>.js)
 if os.path.isdir(SRC+'/story/minis'): shutil.copytree(SRC+'/story/minis',DST+'/story/minis')
-shutil.copytree(SRC+'/audio',DST+'/audio')
+def snd(d):
+    # 실제 게임(game/)과 내용이 같은 소리 파일은 미리보기에 복사하지 않는다.
+    # 미리보기 주소로 오는 요청은 파일이 없으면 vercel.json 이 /game/<d>/ 의 같은 파일로 돌려준다.
+    if not PREVIEW: shutil.copytree(SRC+'/'+d,DST+'/'+d); return
+    n=0
+    for root,_,fs in os.walk(SRC+'/'+d):
+        for f in fs:
+            a=os.path.join(root,f); rel=os.path.relpath(a,SRC); l=os.path.join(LIVE,rel)
+            if os.path.isfile(l) and filecmp.cmp(a,l,shallow=False): continue
+            os.makedirs(os.path.dirname(os.path.join(DST,rel)),exist_ok=True); shutil.copy(a,os.path.join(DST,rel)); n+=1
+    print(f'{d}: 실제 게임과 다른 파일 {n}개만 미리보기에 둠')
+snd('audio')
 shutil.copy(SRC+'/music.js',DST+'/music.js')
 shutil.copy(SRC+'/hero.png',DST+'/hero.png')
 shutil.copy(SRC+'/finale.png',DST+'/finale.png')
 shutil.copy(SRC+'/faces.js',DST+'/faces.js')
 shutil.copy(SRC+'/armor.js',DST+'/armor.js')
 shutil.copy(SRC+'/sfx.js',DST+'/sfx.js')
-shutil.copytree(SRC+'/sfx',DST+'/sfx')
+snd('sfx')
 shutil.copytree(SRC+'/bg',DST+'/bg')
 if os.path.isdir(SRC+'/admin'): shutil.copytree(SRC+'/admin',DST+'/admin')
 shutil.copy(SRC+'/voice.js',DST+'/voice.js')
-shutil.copytree(SRC+'/voice',DST+'/voice')
+snd('voice')
 shutil.copytree(SRC+'/tex',DST+'/tex')
 shutil.copytree(SRC+'/rhythm',DST+'/rhythm')
 shutil.copytree(SRC+'/faces',DST+'/faces')

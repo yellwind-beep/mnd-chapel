@@ -537,7 +537,8 @@ function appChapel() { try { const id = localStorage.getItem('chapel') || ''; co
 function mkRank(G, getMiss, getCtrl) {
   /* 기록 겨루기: 게임마다 이번 달 순위(매달 1일 새로 시작). 시간 게임(계단·짐 던지기)은 빠를수록, 점수 게임(달리기·다리·보드판)은 점수가 높을수록 위.
      올릴 때 '성당 · 별명'을 적는다. 서버는 성당 홈페이지 구글 스크립트(type:'rank'). */
-  const RKP = /^dash/.test(G) || ['carry', 'sneak', 'doubt', 'revisit', 'oxen', 'quake', 'basket', 'rhythm', 'altar', 'books', 'door', 'letters', 'lights', 'runner', 'sound', 'twoway', 'stack', 'stitch'].includes(G);
+  /* 점수 놀이(높을수록 위): 리듬·달리기 단계 + 놀이 파일의 정보(PAUL_MINI_META)에서 kind 가 '시간'이 아닌 순위 놀이 */
+  const RKP = /^dash/.test(G) || G === 'rhythm' || Object.entries(window.PAUL_MINI_META || {}).some(([k, m]) => m.rank !== 0 && (m.rank || k) === G && m.kind !== '시간');
   const RK_URL = 'https://script.google.com/macros/s/AKfycbx-gFHU_phfT2KEgMIQEc4lPIZOSdz-cL_owQ6GxwQPAzwPcaYzNXo9fV_eUXAQ2n99/exec', rkId = (() => { try { let v = localStorage.getItem('paul-rank-id'); if (!v) { v = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-6); localStorage.setItem('paul-rank-id', v); } return v; } catch (e) { return ''; } })();
   const rkGet = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, rkSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   /* 부대 와이파이가 약해 응답이 오지 않으면 12초 뒤 실패로 보고 '다시' 단추를 보여 준다(서버는 한 사람의 가장 좋은 기록만 두므로 다시 올려도 겹치지 않음). */
@@ -876,12 +877,12 @@ function play(p) { if (window.PaulVoice) PaulVoice.stop();
     else if (window.PaulMinis && window.PaulMinis[p.play] && p.play !== 'basket' && !(window.PaulBig && window.PaulBig[p.play])) { /* 장마다 하나씩 더한 새 놀이(minis.js) */ window.__mgMusic = '';
       const W = 192, H = 112; MS = 3; SPR = 3; cv.width = W * MS; cv.height = H * MS; cv.classList.add('wide'); q.imageSmoothingEnabled = false;
       /* 이번 달 순위: 놀이가 score(점수)를 알려 주면 끝날 때 순위 칸을 띄운다(한 번 하는 동안 가장 좋은 점수). 서버 이름은 영문자만(split2 → twoway) */
-      const RN = { split2: 'twoway' }[p.play] || p.play, mt0 = performance.now(); let mBest = 0; const score = (v) => { v = Math.round(+v || 0); if (v > mBest) mBest = v; };
-      const fin2 = (sc, good, msg) => { finish(sc, good, msg); if (mBest > 0 && !(window.__play || {}).noRank) mkRank(RN, () => window.__lastMiss || 0, () => ctrl).later((performance.now() - mt0) / 1000, window.__lastMiss || 0, mBest); };
-      window.__mgMusic = ({ altar: 'town', letters: 'wait', sound: 'tempest' })[p.play] || ''; if (window.PaulSFX) { const sx = ({ sound: 'storm', letters: 'page', altar: 'crowd' })[p.play]; if (sx) PaulSFX.play(sx, .35); }
+      const MI = (window.PAUL_MINI_META || {})[p.play] || {}, RN = MI.rank || p.play, mt0 = performance.now(); let mBest = 0; const score = (v) => { v = Math.round(+v || 0); if (v > mBest) mBest = v; };
+      const fin2 = (sc, good, msg) => { finish(sc, good, msg); if (mBest > 0 && MI.rank !== 0 && !(window.__play || {}).noRank) mkRank(RN, () => window.__lastMiss || 0, () => ctrl).later((performance.now() - mt0) / 1000, window.__lastMiss || 0, mBest); };
+      window.__mgMusic = MI.music || ''; if (window.PaulSFX && MI.sfx) PaulSFX.play(MI.sfx, .35);
       window.PaulMinis[p.play]({ p, W, H, cv, q, P, pop, burst, drawParts, fig, hud, ctrl, el, finish: fin2, loop, buzz, sfx, tone, score });
     }
-    else if (['dash', 'carry', 'sneak', 'leak', 'lamps', 'doubt', 'basket', 'revisit', 'oxen', 'quake'].includes(p.play)) { window.__mgMusic = '';
+    else if (window.PaulBig && window.PaulBig[p.play]) { window.__mgMusic = ''; /* 큰 화면 놀이: 놀이 파일이 PaulBig.<이름> 을 주면 저절로 여기로 */
       /* 3~6장 미니게임: 군중 헤치고 달리기 / 바오로 부축하기 / 경비병 피해 걷기 */
       const W = 192, H = 112, G = p.play; MS = 2; SPR = 2; cv.width = W * MS; cv.height = H * MS; cv.classList.add('wide'); q.imageSmoothingEnabled = false;
       const bgI = new Image(); bgI.src = '../bg/' + (p.bg || 'city') + '.png'; const bgHD = new Image(); if (p.play === 'dash') bgHD.src = '../bg/city_hd.png';
@@ -899,7 +900,7 @@ function play(p) { if (window.PaulVoice) PaulVoice.stop();
       let up = () => {};
       /* 가로 큰 화면(달리기·다리 놓기·보드판): 처음 누르면 화면 전체로, 휴대폰을 세워 들고 있으면 그림을 90° 돌려 그린다(옆으로 돌려 잡기).
          양옆 빈 곳에는 버튼을 그림으로 그린다. 게임마다 전용 음악(run / dusk / sneak). */
-      const LS = ['dash', 'carry', 'sneak', 'leak', 'doubt', 'oxen', 'quake'].includes(G), MUS = { dash: 'run', carry: 'dusk', sneak: 'sneak', leak: 'tempest', doubt: 'barnabas', oxen: 'town', quake: 'tense' }[G] || '';
+      const MB = (window.PAUL_MINI_META || {})[G] || {}, LS = !!MB.land, MUS = MB.music || ''; /* 가로 큰 화면·음악은 놀이 파일의 정보에서 */
       let FS = false, FW = W, FOX = 0, RDY = LS, cdT = 0, lvPick = null; const fsB = [], fsHeld = {};
       const fsSize = () => { if (!FS) { box.classList.remove('rot'); FW = W; FOX = 0; MS = 2; } else { const vw = innerWidth, vh = innerHeight, L = Math.max(vw, vh), S = Math.min(vw, vh); box.classList.toggle('rot', vh > vw); FW = Math.round(Math.max(W, Math.min(W + 110, H * L / S))); FOX = Math.floor((FW - W) / 2);
           MS = Math.max(2, Math.min(6, Math.round(S * (window.devicePixelRatio || 1) / H))); }
@@ -912,7 +913,7 @@ function play(p) { if (window.PaulVoice) PaulVoice.stop();
       if (LS) addEventListener('resize', function rs() { if (done) { removeEventListener('resize', rs); return; } if (landView()) { FS = true; $('ovl').classList.add('lsfs'); box.classList.add('lsfs'); } if (FS) fsSize(); });
       const lp = (e) => { const r = cv.getBoundingClientRect(), rot = FS && box.classList.contains('rot'); const u = rot ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width, v = rot ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height; return { x: u * FW - FOX, y: v * H, sx: u * FW }; };
       if (landView()) { FS = true; setTimeout(() => { $('ovl').classList.add('lsfs'); box.classList.add('lsfs'); fsSize(); }, 0); }
-      const goStart = () => { if (!RDY) return; if (lvPick && !lvPick.done) { lvPick.pick(lvPick.cur()); lvPick.done = 1; } RDY = false; fsOn(true); cdT = 2.4; window.__mgMusic = MUS; { const sx = ({ quake: 'quake', oxen: 'crowd', leak: 'storm', dash: 'crowd', doubt: 'crowd' })[G]; if (sx && window.PaulSFX) PaulSFX.play(sx, .4); } };
+      const goStart = () => { if (!RDY) return; if (lvPick && !lvPick.done) { lvPick.pick(lvPick.cur()); lvPick.done = 1; } RDY = false; fsOn(true); cdT = 2.4; window.__mgMusic = MUS; { const sx = MB.sfx; if (sx && window.PaulSFX) PaulSFX.play(sx, .4); } };
       /* 놀이 도중 화면이 꺼지거나 다른 앱으로 갔다 오면: 돌아온 즉시 부딪히지 않게 '준비하세요 3·2·1' 을 다시 센다 */
       document.addEventListener('visibilitychange', function vh() { if (done) { document.removeEventListener('visibilitychange', vh); return; } if (!document.hidden && LS && !RDY && !over) cdT = Math.max(cdT, 2.4); });
       window.__mgFrz = () => RDY || cdT > 0;
@@ -950,7 +951,7 @@ function play(p) { if (window.PaulVoice) PaulVoice.stop();
           lvPick.list.forEach((L, i) => { const x = x0 + i * (bw + gap), y = 42, h = 46; lvPick.boxes.push([x, y, bw, h]); rrW(x, y, bw, h, 6); q.fillStyle = i === cur ? 'rgba(70,52,22,.92)' : 'rgba(16,12,22,.88)'; q.fill(); q.strokeStyle = i === cur ? `rgba(255,214,120,${pa.toFixed(2)})` : 'rgba(226,182,92,.55)'; q.lineWidth = 1; q.stroke();
             q.fillStyle = ['#9fd48a', '#ffe2a8', '#f4a07a'][i] || '#ffe2a8'; q.font = '700 10px sans-serif'; q.fillText(L.nm, x + bw / 2, y + 17); q.fillStyle = '#e9dcc0'; q.font = '600 5.6px sans-serif'; L.d.split(' · ').forEach((t, j) => q.fillText(t, x + bw / 2, y + 28 + j * 7.5)); });
           q.textAlign = 'left'; return; }
-        if (RDY) { { const t1 = innerWidth > innerHeight ? '화면을 누르면 시작해요' : '화면을 누르면 가로 큰 화면으로 시작해요'; q.font = '700 9px sans-serif'; const w1 = q.measureText(t1).width; q.font = '700 8px sans-serif'; const w2 = q.measureText(innerWidth > innerHeight ? (['dash', 'carry', 'sneak', 'leak'].includes(G) ? '버튼은 화면 양옆에 있어요' : '소리를 켜면 더 재밌어요') : '휴대폰을 옆으로 돌려 잡고 해요').width; const pw = Math.min(ww - 12, Math.max(w1, w2) + 24), px = ww / 2 - pw / 2, py = H / 2 - 21, pa = .75 + .25 * Math.sin((tt || 0) * 3); rrW(px, py, pw, 33, 6); q.fillStyle = 'rgba(16,12,22,.86)'; q.fill(); q.strokeStyle = `rgba(226,182,92,${pa.toFixed(2)})`; q.lineWidth = 1; q.stroke(); q.fillStyle = '#ffe2a8'; } q.font = '700 9px sans-serif'; q.fillText(innerWidth > innerHeight ? '화면을 누르면 시작해요' : '화면을 누르면 가로 큰 화면으로 시작해요', ww / 2, H / 2 - 8); q.font = '700 8px sans-serif'; q.fillStyle = '#f4ecdd'; q.fillText(innerWidth > innerHeight ? (['dash', 'carry', 'sneak', 'leak'].includes(G) ? '버튼은 화면 양옆에 있어요' : '소리를 켜면 더 재밌어요') : '휴대폰을 옆으로 돌려 잡고 해요', ww / 2, H / 2 + 6); }
+        if (RDY) { { const t1 = innerWidth > innerHeight ? '화면을 누르면 시작해요' : '화면을 누르면 가로 큰 화면으로 시작해요'; q.font = '700 9px sans-serif'; const w1 = q.measureText(t1).width; q.font = '700 8px sans-serif'; const w2 = q.measureText(innerWidth > innerHeight ? (MB.side ? '버튼은 화면 양옆에 있어요' : '소리를 켜면 더 재밌어요') : '휴대폰을 옆으로 돌려 잡고 해요').width; const pw = Math.min(ww - 12, Math.max(w1, w2) + 24), px = ww / 2 - pw / 2, py = H / 2 - 21, pa = .75 + .25 * Math.sin((tt || 0) * 3); rrW(px, py, pw, 33, 6); q.fillStyle = 'rgba(16,12,22,.86)'; q.fill(); q.strokeStyle = `rgba(226,182,92,${pa.toFixed(2)})`; q.lineWidth = 1; q.stroke(); q.fillStyle = '#ffe2a8'; } q.font = '700 9px sans-serif'; q.fillText(innerWidth > innerHeight ? '화면을 누르면 시작해요' : '화면을 누르면 가로 큰 화면으로 시작해요', ww / 2, H / 2 - 8); q.font = '700 8px sans-serif'; q.fillStyle = '#f4ecdd'; q.fillText(innerWidth > innerHeight ? (MB.side ? '버튼은 화면 양옆에 있어요' : '소리를 켜면 더 재밌어요') : '휴대폰을 옆으로 돌려 잡고 해요', ww / 2, H / 2 + 6); }
         else { q.font = '700 9px sans-serif'; q.fillText(box.classList.contains('rot') ? '휴대폰을 옆으로 돌려 잡으세요' : '준비하세요', ww / 2, H / 2 - 12); q.font = '900 22px sans-serif'; q.fillStyle = '#fff4e0'; q.fillText(String(Math.ceil(cdT)), ww / 2, H / 2 + 16); }
         q.textAlign = 'left'; };
       let RK = mkRank(G, () => miss, () => ctrl), rankBox = RK.box, rankLater = RK.later; let playT = 0;
@@ -958,16 +959,7 @@ function play(p) { if (window.PaulVoice) PaulVoice.stop();
         if (!frz && !over) playT += dt; fn(frz ? 0 : dt, tt); if (FS) { q.setTransform(MS, 0, 0, MS, 0, 0); fsSide(tt); } if (frz) rdyDraw(tt); });
       /* 큰 화면 놀이 파일(story/minis/<놀이>.js)에 넘기는 살아 있는 값 — 읽고 쓰면 이 틀의 변수를 바로 읽고 쓴다 */
       const X = { get $() { return $; }, get BARN() { return BARN; }, get FOX() { return FOX; }, get FS() { return FS; }, get FW() { return FW; }, get H() { return H; }, get MEc() { return MEc; }, get MS() { return MS; }, get P() { return P; }, get PAUL() { return PAUL; }, get RDY() { return RDY; }, get RK() { return RK; }, set RK(v) { RK = v; }, get SPR() { return SPR; }, get T() { return T; }, set T(v) { T = v; }, get W() { return W; }, get aiLoad() { return aiLoad; }, get bgDraw() { return bgDraw; }, get box() { return box; }, get btnRow() { return btnRow; }, get burst() { return burst; }, get buzz() { return buzz; }, get cdT() { return cdT; }, get ctrl() { return ctrl; }, get cv() { return cv; }, get done() { return done; }, get drawParts() { return drawParts; }, get end() { return end; }, get fig() { return fig; }, get hud() { return hud; }, get hudFS() { return hudFS; }, set hudFS(v) { hudFS = v; }, get loop() { return loop; }, get loopW() { return loopW; }, get lp() { return lp; }, get lvPick() { return lvPick; }, set lvPick(v) { lvPick = v; }, get meF() { return meF; }, get miss() { return miss; }, set miss(v) { miss = v; }, get mkBtn() { return mkBtn; }, get mkRank() { return mkRank; }, get over() { return over; }, get parts() { return parts; }, get playT() { return playT; }, get pop() { return pop; }, get q() { return q; }, get rankBox() { return rankBox; }, set rankBox(v) { rankBox = v; }, get rankLater() { return rankLater; }, set rankLater(v) { rankLater = v; }, get rrW() { return rrW; }, get sfx() { return sfx; }, get shk() { return shk; }, set shk(v) { shk = v; }, get sideFS() { return sideFS; }, set sideFS(v) { sideFS = v; }, get specOf() { return specOf; }, get tone() { return tone; }, get up() { return up; }, set up(v) { up = v; } };
-      if (G === 'dash') { if (!(window.PaulBig && window.PaulBig.dash)) { pop('놀이를 불러오지 못했어요. 새로고침해 주세요', 'ms', 50, 40); return; } window.PaulBig.dash(X); }
-      if (G === 'carry') { if (!(window.PaulBig && window.PaulBig.carry)) { pop('놀이를 불러오지 못했어요. 새로고침해 주세요', 'ms', 50, 40); return; } window.PaulBig.carry(X); }
-      if (G === 'sneak') { if (!(window.PaulBig && window.PaulBig.sneak)) { pop('놀이를 불러오지 못했어요. 새로고침해 주세요', 'ms', 50, 40); return; } window.PaulBig.sneak(X); }
-      if (G === 'doubt') { if (!(window.PaulBig && window.PaulBig.doubt)) { pop('놀이를 불러오지 못했어요. 새로고침해 주세요', 'ms', 50, 40); return; } window.PaulBig.doubt(X); }
-      if (G === 'leak') { if (!(window.PaulBig && window.PaulBig.leak)) { pop('놀이를 불러오지 못했어요. 새로고침해 주세요', 'ms', 50, 40); return; } window.PaulBig.leak(X); }
-      if (G === 'basket') { if (!(window.PaulBig && window.PaulBig.basket)) { pop('놀이를 불러오지 못했어요. 새로고침해 주세요', 'ms', 50, 40); return; } window.PaulBig.basket(X); }
-      if (G === 'revisit') { if (!(window.PaulBig && window.PaulBig.revisit)) { pop('놀이를 불러오지 못했어요. 새로고침해 주세요', 'ms', 50, 40); return; } window.PaulBig.revisit(X); }
-      if (G === 'oxen') { if (!(window.PaulBig && window.PaulBig.oxen)) { pop('놀이를 불러오지 못했어요. 새로고침해 주세요', 'ms', 50, 40); return; } window.PaulBig.oxen(X); }
-      if (G === 'quake') { if (!(window.PaulBig && window.PaulBig.quake)) { pop('놀이를 불러오지 못했어요. 새로고침해 주세요', 'ms', 50, 40); return; } window.PaulBig.quake(X); }
-      if (G === 'lamps') { if (!(window.PaulBig && window.PaulBig.lamps)) { pop('놀이를 불러오지 못했어요. 새로고침해 주세요', 'ms', 50, 40); return; } window.PaulBig.lamps(X); }
+      window.PaulBig[G](X); /* 놀이마다 따로 적던 줄을 하나로: 놀이 파일의 PaulBig.<놀이>(X) */
     }
     else if (p.play === 'sort') {
       /* 말씀 잇기 2.0 — 조각을 이을수록 장면이 움직이고, 성경에 없는 말(가짜 조각)도 섞여 있다 */
