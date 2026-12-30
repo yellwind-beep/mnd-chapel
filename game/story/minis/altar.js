@@ -173,7 +173,7 @@
     const pause = () => { if (mode !== 'play') { if (mode === 'menu' && !ALL) done(); return; } mode = 'pause'; const d = ov('<h2>잠시 멈춤</h2>'); d.append(mkb('계속하기', 'go', () => { clearOv(); mode = 'play'; }), mkb('처음부터 다시', 'sub', () => menu()), mkb(ALL ? '처음 화면으로' : '이야기로 넘어가기', 'sub', () => (ALL ? menu() : done()))); };
     const vis = () => { if (document.visibilityState !== 'visible') pause(); }; document.addEventListener('visibilitychange', vis); addEventListener('resize', fit);
     const close = () => { dead = true; cancelAnimationFrame(raf); removeEventListener('resize', fit); document.removeEventListener('visibilitychange', vis); root.remove(); window.__mgMusic = ''; };
-    const done = () => { if (A.q && A.W) { const im = pic('bg/agora'); if (im) A.q.drawImage(im, 0, 0, A.W, A.H); } close(); A.finish(sc, true, sc >= 1 ? '아테네의 수많은 우상 사이에서 그 제단을 찾았어요. 바오로는 바로 거기서 하느님을 전했어요.' : '북적이는 아테네를 끝까지 둘러보았어요. 알지 못하는 분을 알려 주려고요.'); };
+    const done = () => { { const im = pic('bg/agora'); const cv = A.q && A.q.canvas; if (cv && cv.width && im) { const CW = cv.width, CH = cv.height, s = Math.max(CW / im.width, CH / im.height), w = im.width * s, h = im.height * s; A.q.save(); A.q.setTransform(1, 0, 0, 1, 0, 0); A.q.imageSmoothingEnabled = false; A.q.drawImage(im, (CW - w) / 2, CH - h, w, h); A.q.restore(); } /* 결과 카드 뒤 그림 칸을 화면 배율과 상관없이 꽉 채움 */ } close(); A.finish(sc, true, sc >= 1 ? '아테네의 수많은 우상 사이에서 그 제단을 찾았어요. 바오로는 바로 거기서 하느님을 전했어요.' : '북적이는 아테네를 끝까지 둘러보았어요. 알지 못하는 분을 알려 주려고요.'); };
 
     const frame = (now) => { if (dead) return; raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; tt += dt;
       if (mode === 'play') { left -= dt; if (left <= 0) { left = 0; roundEnd(false); } }
