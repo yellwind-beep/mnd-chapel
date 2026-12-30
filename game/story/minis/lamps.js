@@ -77,7 +77,7 @@
           if (state === 'clear') { const ns = stOf(k), cy2 = HH * .36; X.q.fillStyle = 'rgba(0,0,0,.5)'; X.q.fillRect(0, 0, X.W, HH); rr(18, cy2 - 26, X.W - 36, 64, 8); X.q.fillStyle = 'rgba(30,22,16,.92)'; X.q.fill(); X.q.strokeStyle = 'rgba(255,214,140,.7)'; X.q.lineWidth = 1; X.q.stroke();
             X.q.textAlign = 'center'; X.q.fillStyle = '#ffe2a8'; X.q.font = '700 10px sans-serif'; X.q.fillText(`${ns}단계 통과!`, X.W / 2, cy2 - 9); X.q.fillStyle = '#fff4e0'; X.q.font = '700 8px sans-serif'; X.q.fillText(STG[ns][0], X.W / 2, cy2 + 6); X.q.fillStyle = '#e4d8c4'; X.q.font = '700 8px sans-serif'; X.q.fillText(STG[ns][1], X.W / 2, cy2 + 18); if (clrT <= 0 && Math.sin(tt * 5) > -.3) { X.q.fillStyle = '#ffd27a'; X.q.font = '700 8.5px sans-serif'; X.q.fillText('화면을 누르면 이어서 올라요', X.W / 2, cy2 + 31); } X.q.textAlign = 'left'; }
           X.drawParts(dt); hudUp();
-          if (state === 'top' && outT > 0 && !X.over) { outT -= dt; if (outT <= 0) { setFull(false); window.__mgMusic = ''; const fin = runT; setTimeout(() => { if (X.ctrl.isConnected) X.ctrl.appendChild(X.rankBox(fin)); }, 1700); X.end([`${runT.toFixed(1)}초 만에, 한 번도 떨어지지 않고 위층 방에 닿았어요. 등불이 많이 켜져 있었다 (사도 20,8).`, `${runT.toFixed(1)}초 · 몇 번 떨어졌지만 다시 올라 위층 방에 닿았어요. 방 안 가득 등불이 켜져요.`, `${runT.toFixed(1)}초 · 여러 번 떨어졌지만 끝내 위층 방에 닿았어요. 등불이 하나둘 켜져요.`]); } }
+          if (state === 'top' && outT > 0 && !X.over) { outT -= dt; if (outT <= 0) { setFull(false); window.__mgMusic = ''; const fin = runT; X.rankLater(fin); X.end([`${runT.toFixed(1)}초 만에, 한 번도 떨어지지 않고 위층 방에 닿았어요. 등불이 많이 켜져 있었다 (사도 20,8).`, `${runT.toFixed(1)}초 · 몇 번 떨어졌지만 다시 올라 위층 방에 닿았어요. 방 안 가득 등불이 켜져요.`, `${runT.toFixed(1)}초 · 여러 번 떨어졌지만 끝내 위층 방에 닿았어요. 등불이 하나둘 켜져요.`]); } }
         });
   };
 })();

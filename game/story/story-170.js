@@ -560,15 +560,17 @@ function mkRank(G, getMiss, getCtrl) {
     const load = () => { list.textContent = '이번 달 순위를 불러오는 중…'; rkPost({ view: 1 }).then((r) => draw(r)); };
     const draw = (r, msg) => { list.innerHTML = ''; if (!r || !r.ok) { list.appendChild(el('div', 'rk-msg', msg || '지금은 순위를 불러올 수 없어요. 인터넷 연결을 확인해 주세요. 내 기록은 이 휴대폰에 남아 있어요.')); if (!msg) { const rb = el('button', 'btn ghost', '순위 다시 불러오기'); rb.onclick = load; list.appendChild(rb); } return; }
       if (r.newTop) { const nt = el('div', 'rk-new', '🥇 새 1등! 이번 달 명예의 전당에 이름이 올라갔어요'); list.appendChild(nt); }
-      if (!r.top) r.top = []; if (r.month) list.appendChild(el('div', 'rk-h', `${r.month.replace('-', '년 ')}월 순위 · ${r.reset}에 새로 시작`));
-      if (!r.top.length) list.appendChild(el('div', 'rk-row', '아직 기록이 없어요. 첫 기록을 올려 보세요!'));
+      if (!r.top) r.top = []; if (r.month) list.appendChild(el('div', 'rk-h', `${r.month.replace('-', '년 ')}월 순위${r.reset ? ` · ${r.reset}에 새로 시작` : ''}`));
+      if (!r.top.length) list.appendChild(el('div', 'rk-msg', '아직 기록이 없어요. 첫 기록을 올려 보세요!'));
       r.top.forEach((t, i) => { const row = el('div', 'rk-row' + (t.me ? ' me' : '')); const nm = el('span', 'rk-nm'); nm.appendChild(el('b', '', t.n)); if (t.c) nm.appendChild(el('small', '', t.c)); row.append(el('span', 'rk-n', ['🥇', '🥈', '🥉'][i] || `${i + 1}`), nm, el('span', 'rk-s', rkFmt(t)), el('span', 'rk-f', RKP ? `${Number(t.s).toFixed(0)}초` : (t.f ? `떨어짐 ${t.f}` : '한 번에!'))); list.appendChild(row); });
       if (r.mine > 10) list.appendChild(el('div', 'rk-row me', `내 순위 ${r.mine}등`)); };
     load();
     go.onclick = () => { const n0 = inp.value.trim().slice(0, 8), b0 = inB.value.trim().slice(0, 8); if (!n0) { inp.focus(); inp.placeholder = '이름을 적어 주세요'; return; } const nm = b0 ? `${n0} ${b0}` : n0, ch = AC || inC.value.trim().slice(0, 14); rkSet('paul-rank-nm', n0); rkSet('paul-rank-bap', b0); rkSet('paul-rank-name', nm); if (!AC) rkSet('paul-rank-chapel', ch); go.disabled = true; go.textContent = '올리는 중…'; list.textContent = '올리는 중…';
       rkPost({ prog: progSummary(), name: nm, chapel: ch, sec: Math.round(sec * 10) / 10, falls: falls == null ? getMiss() : falls, pts: pts || 0 }).then((r) => { draw(r, '기록을 올리지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); if (r && r.ok) { go.textContent = r.mine ? `${r.mine}등으로 올렸어요` : '올렸어요'; if (r.overall && r.overall.mine) { ovl.style.display = ''; ovl.textContent = `🏆 이달의 전체 순위 ${r.overall.mine}등 · ${r.overall.s}점 (${r.overall.total}명 중)`; } if (r.newTop) { tone(784, .12); tone(1047, .2, 'triangle', .05, .12); } } else { go.disabled = false; go.textContent = '다시 올리기'; } }); };
     return wrap; };
-  const rankLater = (sec, falls, pts) => setTimeout(() => { const c = getCtrl(); if (c && c.isConnected) c.appendChild(rankBox(sec, falls, pts)); }, 1700);
+  /* 점수 등록 칸은 결과(별) 바로 아래, '다시 하기·계속' 단추 위에 넣는다(단추 아래에 붙이면 휴대폰 화면 밖으로 밀려 안 보이고, 계속을 누르면 사라졌음). */
+  const rankLater = (sec, falls, pts) => setTimeout(() => { const c = getCtrl(); if (!(c && c.isConnected)) return; const bx = rankBox(sec, falls, pts), row = c.querySelector(':scope > .row');
+    if (row) c.insertBefore(bx, row); else c.appendChild(bx); try { const sc = c.closest('.card, .ovl, #ovl') || c; (row || bx).scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 1700);
   return { box: rankBox, later: rankLater, get top() { return topR; } };
 }
 /* 몰래 세는 통계(이름 없이): 장 시작·끝, 놀이 시작·끝. 신부님 관리 화면(game/admin)에서 봄. */
@@ -878,9 +880,13 @@ function play(p) { if (window.PaulVoice) PaulVoice.stop();
       const W = 192, H = 112; MS = 3; SPR = 3; cv.width = W * MS; cv.height = H * MS; cv.classList.add('wide'); q.imageSmoothingEnabled = false;
       /* 이번 달 순위: 놀이가 score(점수)를 알려 주면 끝날 때 순위 칸을 띄운다(한 번 하는 동안 가장 좋은 점수). 서버 이름은 영문자만(split2 → twoway) */
       const MI = (window.PAUL_MINI_META || {})[p.play] || {}, RN = MI.rank || p.play, mt0 = performance.now(); let mBest = 0; const score = (v) => { v = Math.round(+v || 0); if (v > mBest) mBest = v; };
-      const fin2 = (sc, good, msg) => { finish(sc, good, msg); if (mBest > 0 && MI.rank !== 0 && !(window.__play || {}).noRank) mkRank(RN, () => window.__lastMiss || 0, () => ctrl).later((performance.now() - mt0) / 1000, window.__lastMiss || 0, mBest); };
+      let rkShown = false; /* 놀이가 자기 결과 화면에 순위 칸을 이미 보였으면 이야기 결과에서는 다시 띄우지 않음 */
+      const rankIn = (host, before, pts) => { const v = Math.round(+pts || mBest); if (!(v > 0) || MI.rank === 0 || (window.__play || {}).noRank || !host) return null; rkShown = true;
+        const bx = mkRank(RN, () => window.__lastMiss || 0, () => ctrl).box((performance.now() - mt0) / 1000, window.__lastMiss || 0, v); bx.classList.add('rank-in');
+        if (before && before.parentNode === host) host.insertBefore(bx, before); else host.appendChild(bx); return bx; };
+      const fin2 = (sc, good, msg) => { finish(sc, good, msg); if (mBest > 0 && !rkShown && MI.rank !== 0 && !(window.__play || {}).noRank) mkRank(RN, () => window.__lastMiss || 0, () => ctrl).later((performance.now() - mt0) / 1000, window.__lastMiss || 0, mBest); };
       window.__mgMusic = MI.music || ''; if (window.PaulSFX && MI.sfx) PaulSFX.play(MI.sfx, .35);
-      window.PaulMinis[p.play]({ p, W, H, cv, q, P, pop, burst, drawParts, fig, hud, ctrl, el, finish: fin2, loop, buzz, sfx, tone, score });
+      window.PaulMinis[p.play]({ p, W, H, cv, q, P, pop, burst, drawParts, fig, hud, ctrl, el, finish: fin2, loop, buzz, sfx, tone, score, rankIn });
     }
     else if (window.PaulBig && window.PaulBig[p.play]) { window.__mgMusic = ''; /* 큰 화면 놀이: 놀이 파일이 PaulBig.<이름> 을 주면 저절로 여기로 */
       /* 3~6장 미니게임: 군중 헤치고 달리기 / 바오로 부축하기 / 경비병 피해 걷기 */
