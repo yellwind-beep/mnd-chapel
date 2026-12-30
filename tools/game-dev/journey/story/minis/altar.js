@@ -169,7 +169,7 @@
     let sc = 1 / 3;
     const result = () => { mode = 'over'; if (A.score) A.score(pts); const r = totFound / Math.max(1, totNeed), s = r >= 1 ? 3 : r >= .7 ? 2 : 1, nb = pts > (rec.best || 0); sc = Math.max(sc, s / 3); if (nb) { rec.best = pts; try { localStorage.setItem(SK, JSON.stringify(rec)); } catch (e) {} }
       const d = ov(`<div class="st" aria-label="별 ${s}개">${'★'.repeat(s)}${'☆'.repeat(3 - s)}</div><h2>${s === 3 ? '모두 찾았어요' : '아테네를 다 둘러봤어요'}</h2><div class="sc">${pts}점</div><p>${totFound}/${totNeed} 찾음 · 힌트 ${hints}번 · 잘못 누름 ${wrong}번${nb ? '<br><b>새 최고 기록!</b>' : ''}</p><p class="c2">“여러분이 알지 못하고 섬기는 그분을 내가 여러분에게 선포하려고 합니다.” (사도 17,23)</p>`);
-      d.append(mkb(ALL ? '다시 하기' : '이야기로 넘어가기', 'go', () => (ALL ? menu() : done()))); if (!ALL) d.append(mkb('한 번 더 하기', 'sub', () => menu())); };
+      d.append(mkb(ALL ? '다시 하기' : '이야기로 넘어가기', 'go', () => (ALL ? menu() : done()))); if (!ALL) d.append(mkb('한 번 더 하기', 'sub', () => menu())); if (A.rankIn) A.rankIn(d, d.querySelector('button'), pts); /* 이번 달 순위 등록 칸을 이 결과 화면 안에 */ };
     const pause = () => { if (mode !== 'play') { if (mode === 'menu' && !ALL) done(); return; } mode = 'pause'; const d = ov('<h2>잠시 멈춤</h2>'); d.append(mkb('계속하기', 'go', () => { clearOv(); mode = 'play'; }), mkb('처음부터 다시', 'sub', () => menu()), mkb(ALL ? '처음 화면으로' : '이야기로 넘어가기', 'sub', () => (ALL ? menu() : done()))); };
     const vis = () => { if (document.visibilityState !== 'visible') pause(); }; document.addEventListener('visibilitychange', vis); addEventListener('resize', fit);
     const close = () => { dead = true; cancelAnimationFrame(raf); removeEventListener('resize', fit); document.removeEventListener('visibilitychange', vis); root.remove(); window.__mgMusic = ''; };
