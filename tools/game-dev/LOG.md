@@ -164,3 +164,4 @@
 - v164 미리보기 (2026-12-30): 여러 창 안전장치(scripts/guard.py — 배포·sync 전에 뒤처진 원본·겹친 고침·쓴 버전 번호면 멈춤, pull/mark), 놀이 정보를 놀이 파일 끝 PAUL_MINI_META 로(story.js·shell.js·관리자 화면이 읽음, 큰 화면 놀이는 PaulBig 만 있으면 됨), minis_build.py 가 index 놀이 목록·story/minis/meta.json 자동 생성, 미리보기는 실제 게임과 다른 소리 파일만(vercel.json 이 /game/ 것을 내보냄, 47MB→6.6MB). 화면·놀이 동작은 그대로.
 - v165 실제 게임 (2026-12-30): 미리보기 v161~164 전부 반영(바구니 내리기·달려가기, 왔던 길로 다시·문·빛·편지 글자, 여러 창 안전장치·놀이 정보 PAUL_MINI_META·소리 공유). 첫 화면이 story/short.js 를 못 찾던 것 고침(deploy_preview 가 첫 화면의 short 이름도 바꿈). sw chapel-v271.
 - v166 미리보기 (2026-12-30): 아이 그림(t_boy·t_girl·유티코 서기·걷기·누운 그림)을 어른 그림체로 다시 만듦 — 청년·여인·티모테오 그림을 아이 비율(머리 0.9, 몸 0.64)로 줄이고 원래 색으로 맞춤(/home/claude/kidify.py 방식). 예전 만화풍 큰 머리 그림이 튀던 것.
+- v167 실제 게임 (2026-12-30): 미리보기 v166(아이 그림을 어른 그림체로) 반영. sw chapel-v272.
