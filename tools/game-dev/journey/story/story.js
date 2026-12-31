@@ -108,7 +108,7 @@ function aiTint(A, im, hex) { /* 초록 계열 픽셀만 밝기를 유지한 채
 let PSC = 1; const INDOOR = new Set(['room', 'upper', 'jail2', 'prison', 'workshop']);
 function aiPerson(x, y, sp, pose, dir, step) {
   const A = aiLoad(sp.ai); if (!A.ok) return false;
-  const HD = PSC >= 2 && A.h ? 2 : 1;
+  const HD = (PSC >= 2 || (pose === 'arms' && A.harm)) && A.h ? 2 : 1;
   let walking = step >= 0 && (pose === 'stand' || !pose || pose === 'back'); const WH = walking && HD > 1 && A.wh; const bobW = walking && !WH && (A.noWalk || HD > 1) ? (step % 2) * HD : 0; if (A.noWalk || (HD > 1 && !WH)) walking = false;
   const ARM = HD > 1 && pose === 'arms' && A.harm, PZ = HD > 1 && (pose === 'sit' || pose === 'kneel' || pose === 'lie') && A['p_' + pose] ? pose : HD > 1 && pose === 'pray' && A.p_kneel ? 'kneel' : null; /* 기도 → 무릎 꿇은 그림 */ let im = WH ? A.wh : walking ? A.w : PZ ? A['p_' + PZ] : ARM ? A.harm : HD > 1 ? A.h : A.i; if (sp.ai.startsWith('t_') || sp.ai.startsWith('me_')) im = aiTint(A, im, sp.robe || '#7a6a5a');
   const an = WH ? A.awh : walking ? A.aw : PZ ? A['a_' + PZ] : ARM ? A.am : HD > 1 ? A.ah : A.ai, f = dir < 0 ? -1 : 1, iw = HD > 1 ? A.h.naturalWidth : A.i.naturalWidth, ih = HD > 1 ? A.h.naturalHeight : A.i.naturalHeight;
@@ -122,7 +122,7 @@ function aiPerson(x, y, sp, pose, dir, step) {
   else if (pose === 'sit' || pose === 'kneel') { const cut = an.top + Math.round(H * .58), low = an.fy - cut, sq = Math.round(low * .38); g.drawImage(im, 0, 0, iw, cut, -an.cx, -(cut - an.top) - sq - an.top, iw, cut); g.drawImage(im, 0, cut, iw, low + 1, -an.cx, -sq - 1, iw, sq + 1); }
   else { g.drawImage(im, 0, 0, iw, ih, -an.cx, -an.fy, iw, ih); if (HD > 1) g.scale(HD, HD);
     const sh = -H / HD * .68, top = -H / HD; const arm = (x0, y0, x1, y1) => { g.strokeStyle = '#1a120c'; g.lineWidth = 6; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = rc; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.fillStyle = '#1a120c'; g.fillRect(x1 - 3, y1 - 3, 6, 6); g.fillStyle = skin; g.fillRect(x1 - 2, y1 - 2, 4, 4); };
-    if (pose === 'arms' && !ARM) { arm(-6, sh, -10, top - 2); arm(6, sh, 11, top - 3); }
+    if (pose === 'arms' && !ARM && HD < 2) { arm(-6, sh, -10, top - 2); arm(6, sh, 11, top - 3); }
     else if (pose === 'point') arm(4, sh + 2, 20, sh + 4);
     else if (pose === 'bound') { const hy = Math.round(top * .44); /* 손목 높이에 쇠고랑 두 개와 사슬 */ g.fillStyle = '#1a120c'; g.fillRect(-7, hy - 1, 14, 4); g.fillStyle = '#6e6e68'; g.fillRect(-6, hy, 12, 2); g.fillStyle = '#b8b8b0'; for (let i = -5; i < 6; i += 2) g.fillRect(i, hy, 1, 1); g.fillStyle = '#1a120c'; g.fillRect(-9, hy - 2, 4, 5); g.fillRect(5, hy - 2, 4, 5); g.fillStyle = '#9a9a92'; g.fillRect(-8, hy - 1, 2, 3); g.fillRect(6, hy - 1, 2, 3); } }
   g.restore(); return true;
@@ -602,7 +602,7 @@ function play(p) { if (window.PaulVoice) PaulVoice.stop();
       const mv = Math.abs(a.tx - a.x) > .6 || a.walk, walking = mv && !A.noWalk && a.pose !== 'kneel', tpl = a.ai.startsWith('t_') || a.ai.startsWith('me_');
       if (MS >= 3 && A.h) { /* 2026-12-26: 가로 전체 화면처럼 촘촘한 화면에선 이야기 장면과 같은 128px 그림 */
         const wk = mv && a.pose !== 'kneel', kn = a.pose === 'kneel' && A.p_kneel, ar = a.pose === 'arms' && A.harm;
-        let im = wk && A.wh ? A.wh : kn ? A.p_kneel : ar ? A.harm : A.h; if (tpl) im = aiTint(A, im, a.c || '#7a6a5a'); const an = wk && A.wh ? A.awh : kn ? A.a_kneel : ar ? A.am : A.ah, k = (a.sc || 2) / 4 / (SPR || MS), f = a.dir < 0 ? -1 : 1, bob = wk && !A.wh ? Math.floor(performance.now() / 140) % 2 : 0;
+        let im = wk && A.wh ? A.wh : kn ? A.p_kneel : ar ? A.harm : A.h; if (tpl) im = aiTint(A, im, a.c || '#7a6a5a'); const an = wk && A.wh ? A.awh : kn ? A.a_kneel : ar ? A.am : A.ah, k = (a.sc || 2) / 4 / (SPR || MS), f = a.dir < 0 ? -1 : 1, bob = wk && !A.wh ? Math.floor(performance.now() / 140) % 2 : a.pose === 'arms' && !ar ? Math.abs(Math.sin(tt * 6 + a.x)) * 2 : 0; /* 팔 든 그림이 없는 사람은 막대기 팔 대신 살짝 뛴다 */
         q.fillStyle = 'rgba(0,0,0,.28)'; q.fillRect(-6, 0, 13, 1); q.fillRect(-4, 1, 9, 1);
         q.save(); q.translate(0, -bob); q.scale(f * k, k); q.imageSmoothingEnabled = false;
         if (wk && A.wh) { const fr = Math.floor(performance.now() / 110) % 8; q.drawImage(im, (fr % 4) * 128, Math.floor(fr / 4) * 128, 128, 128, -an.cx, -an.fy, 128, 128); }
@@ -970,7 +970,7 @@ function play(p) { if (window.PaulVoice) PaulVoice.stop();
     else if (p.play === 'sort') {
       /* 말씀 잇기 2.0 — 조각을 이을수록 장면이 움직이고, 성경에 없는 말(가짜 조각)도 섞여 있다 */
       const W0 = p.words, N0 = W0.length, DEC = p.decoys || [], KIND = p.stage || 'gather';
-      const W = 192, H = 112; MS = 2; cv.width = W * MS; cv.height = H * MS; cv.classList.add('wide'); q.imageSmoothingEnabled = false;
+      const W = 192, H = 112; MS = 4; SPR = 2; /* 촘촘한 인물 그림(팔 든 그림 포함)을 쓰려고 화면을 4배로 */ cv.width = W * MS; cv.height = H * MS; cv.classList.add('wide'); q.imageSmoothingEnabled = false;
       const bgI = new Image(); bgI.src = '../bg/' + (p.bg || 'city') + '.png';
       const scroll = el('div', 'scroll'); const slots = W0.map(() => { const s2 = el('span', 'slot', '　'); scroll.appendChild(s2); return s2; }); box.insertBefore(scroll, hud);
       const pad = el('div', 'tiles'); ctrl.appendChild(pad);
@@ -1026,7 +1026,7 @@ function play(p) { if (window.PaulVoice) PaulVoice.stop();
       const order = pieces.map((_, i) => i); for (let tries = 0; tries < 20; tries++) { for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } let run = 0; for (let i = 1; i < order.length; i++) if (pieces[order[i]].i >= 0 && pieces[order[i]].i === pieces[order[i - 1]].i + 1) run++; const decEnd = DEC.length && order.slice(-DEC.length).every((o) => pieces[o].i < 0); if (run <= Math.floor(N0 / 3) && !decEnd && pieces[order[0]].i !== 0) break; }
       const btns = [];
       const hudUp = () => { hud.innerHTML = `<span>이은 조각 <b>${k}/${N0}</b></span><span>틀림 <b>${miss}</b>${DEC.length ? ` · 가짜 조각 ${DEC.length}개 섞임` : ''}</span>`; };
-      const complete = () => { st.textContent = ''; scroll.classList.add('done'); pad.querySelectorAll('.tile').forEach((b) => { b.disabled = true; b.classList.add('used'); }); ending();
+      const complete = () => { st.textContent = ''; { const d0 = box.querySelector('p.mut'); if (d0) d0.style.setProperty('display', 'none', 'important'); } /* 끝나면 놀이 설명은 접는다(잘려 보이지 않게) */ scroll.classList.add('done'); pad.querySelectorAll('.tile').forEach((b) => { b.disabled = true; b.classList.add('used'); }); ending();
         if (p.voice && window.PaulVoice && sndOn) setTimeout(() => { if (ctrl.isConnected) PaulVoice.play(p.voice); }, 600);
         const sc = miss === 0 ? 1 : miss <= 2 ? .7 : .4; const wt = runT; pop(`⏱ ${wt.toFixed(1)}초`, 'gd', 50, 34); setTimeout(() => { setTimeout(() => { if (ctrl.isConnected) ctrl.appendChild(RKW.box(Math.max(wt, 0), miss)); }, 200); finish(sc, miss <= 3, miss === 0 ? (p.perfect || '한 번도 틀리지 않고 이었어요. 이 말씀, 오래 기억하세요.') : (p.good || '말씀을 이었어요!'));
           const res = ctrl.querySelector('.result'); if (res && p.voice && window.PaulVoice) { const vb = PaulVoice.button(p.voice); vb.style.minHeight = '44px'; res.appendChild(vb); } }, 2400); };
@@ -1046,7 +1046,7 @@ function play(p) { if (window.PaulVoice) PaulVoice.stop();
       pad.appendChild(el('div', 'whub', '잇기'));
       /* 작은 휴대폰에서도 한 화면에: 장면 그림 높이를 줄여 맞추고, 바퀴 조각끼리 겹치면 글씨를 줄이고 서로 밀어낸다 */
       box.classList.add('wsort');
-      { const d0 = box.querySelector('p.mut'); if (d0 && innerHeight <= 700) { const f = (d0.textContent.match(/^.*?[.!?](?=\s|$)/) || [d0.textContent])[0]; if (f !== d0.textContent) { d0.title = d0.textContent; d0.textContent = f; } } }
+      { const d0 = box.querySelector('p.mut'); if (d0 && innerHeight <= 760) { const f = (d0.textContent.match(/^.*?[.!?](?=\s|$)/) || [d0.textContent])[0]; if (f !== d0.textContent) { d0.title = d0.textContent; d0.textContent = f; } } }
       const fitSort = () => { if (!pad.isConnected || fin) return; cv.style.height = ''; pad.style.height = '';
         const over = () => box.scrollHeight - box.clientHeight; let o = over();
         if (o > 0) { const ch = cv.getBoundingClientRect().height, nh = Math.max(72, ch - o); cv.style.height = nh + 'px'; o = over(); }
