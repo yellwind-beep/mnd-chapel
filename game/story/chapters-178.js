@@ -4366,6 +4366,7 @@ const STORY = {
       },
       {
        "id": "workshop",
+        "face": "aquila",
        "name": "아퀼라네 공방 · 짐 옮기기",
        "desc": "프리스킬라와 아퀼라를 도와 공방 짐을 안전한 곳으로 옮긴다",
        "tag": "help",
@@ -5978,7 +5979,7 @@ const STORY = {
     "두 해가 지난 뒤에 포르키우스 페스투스가 펠릭스의 후임으로 부임하였다. 그때까지 펠릭스는 바오로를 가둔 채 내버려 두었다. (사도 24,27)"
    ],
    {
-    "bg": "agora",
+    "bg": "rome",
     "t": "day",
     "place": "카이사리아, 아그리파스 임금 앞",
     "cast": [
@@ -7976,7 +7977,7 @@ Object.assign(STORY, {
        "desc": "평생 제우스를 섬긴 사람. 지금 제물을 준비하고 있다",
        "tag": "talk",
        "scene": {
-        "bg": "agora",
+        "bg": "city",
         "t": "day",
         "place": "성 앞 제우스 신전",
         "cast": [
