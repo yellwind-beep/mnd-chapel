@@ -5,13 +5,17 @@
   window.PaulBig.leak = (X) => {
         /* 폭풍(사도 27장): 과일 닌자식 '짐 내던지기' — 화물칸에서 솟는 짐을 손가락으로 그어 바다로. 사람·빵 바구니는 긋지 않기.
            뱃전에서 물이 새면 톡 눌러 막기. 놓친 짐·새는 물로 물이 차오르고, 가득 차면 그 구간을 다시. 3구간: 짐(27,18) → 배의 기구(27,19) → 밀(27,38).
-           시간 겨루기(⏱)와 이번 달 순위. 가로 큰 화면, 폭풍 밤 갑판 배경(bg/storm_hd.png), 음악 'tempest'. */
+           점수 겨루기(시간은 안 셈): 끊기지 않고 던지면 ×2(8개)·×3(20개), 한 번 그어 여러 개면 덤, 구간을 마칠 때 배에 물이 적을수록 덤. 사람·빵을 긋거나 짐을 놓치면 배수가 처음부터. 물이 가득 차면 그 구간 점수를 돌려놓고 −200. 순위 이름은 leakp(예전 초 기록 leak 과 안 섞이게). 가로 큰 화면, 폭풍 밤 갑판 배경(bg/storm_hd.png), 음악 'tempest'. */
         const bgS = new Image(); bgS.src = '../bg/storm_hd.png';
         const SEC = [{ t: '1구간 · 짐을 바다에', c: '사도 27,18', need: 16, kinds: ['crate', 'sack', 'amph', 'crate'], haz: .1, gap: [1.0, 1.5], many: 2 },
           { t: '2구간 · 배의 기구도', c: '사도 27,19', need: 12, kinds: ['spar', 'rope', 'pulley', 'crate'], haz: .14, gap: [.9, 1.35], many: 2 },
           { t: '3구간 · 밀을 바다에', c: '사도 27,38', need: 22, kinds: ['wheat', 'wheat', 'sack', 'wheat'], haz: .16, gap: [.7, 1.1], many: 3 }];
         const LK = [[34, 86], [56, 90], [80, 92], [128, 90], [150, 84]];
         let sec = 0, got = 0, water = .1, state = 'play', clrT = 0, runT = 0, spawnT = .8, flashT = 0, boltT = 3, slowT = 0, combo = 0, comboT = 0, bubT = 1.5, sinkT = 0, light = 0, falls = 0;
+        /* 점수: 짐 하나 50(돛대 80) × 배수, 한 번 그어 2개째 +50·3개째부터 +100, 새는 곳 막기 30, 구간 끝 (물이 적을수록) 최대 300 */
+        let dryB = 0, score = 0, secScore = 0, run = 0, best = 0, stroke = 0, strokeT = 0; const floats = [], mul = () => (run >= 20 ? 3 : run >= 8 ? 2 : 1);
+        const add = (n, x, y, big) => { score = Math.max(0, score + n); floats.push({ x: Math.max(16, Math.min(X.W - 16, x)), y, t: 0, s: (n > 0 ? '+' : '−') + Math.abs(n), c: n < 0 ? '#ff9a86' : big ? '#ffd27a' : '#fff4e0', z: big ? 8.5 : 6.5 }); };
+        const cool = () => { if (run >= 8) X.pop('배수가 끊겼어요', 'ms', 50, 40); run = 0; };
         const items = [], bits = [], leaks = [], trail = []; let leakT = 4, down = null;
         const SZ = { crate: [12, 1], sack: [11, 1], amph: [10, 1], spar: [16, 2], rope: [11, 1], pulley: [10, 1], wheat: [11, 1], bread: [11, 1], man: [10, 1] };
         const spawn = () => { const S2 = SEC[sec], n = 1 + Math.floor(Math.random() * S2.many); let hzSide = 0;
@@ -39,27 +43,28 @@
         const splitItem = (it, ang) => { const col = { crate: '#9a6234', sack: '#d6ba80', wheat: '#e2c27a', amph: '#ba6234', spar: '#aa7842', rope: '#8a6a3a', pulley: '#a0784a' }[it.k] || '#9a6234';
           for (const sd of [-1, 1]) bits.push({ x: it.x, y: it.y, vx: it.vx * .4 + Math.cos(ang + Math.PI / 2) * sd * 34 + (it.x < 96 ? -40 : 40), vy: it.vy * .3 - 30, r: it.r, vr: sd * 6, half: sd, k: it.k, col, life: 2 });
           const n = it.k === 'wheat' ? 16 : 8; for (let i = 0; i < n; i++) X.parts.push({ x: it.x, y: it.y, vx: (Math.random() - .5) * 90, vy: -Math.random() * 70, life: .7, col: it.k === 'wheat' ? '#ffd27a' : col }); };
-        const plugAt = (x, y) => { let b = -1, bd = 11; leaks.forEach((l, i) => { const d = Math.hypot(LK[l.s][0] - x, LK[l.s][1] - y); if (d < bd) { bd = d; b = i; } }); if (b < 0) return false; const l = leaks.splice(b, 1)[0]; X.burst(LK[l.s][0], LK[l.s][1], '#bfe6ff', 8); water = Math.max(0, water - .03); X.tone(880, .06, 'triangle', .04); X.pop('막았어요!', 'gd', (LK[l.s][0]) / X.W * 100, 70); return true; };
+        const plugAt = (x, y) => { let b = -1, bd = 11; leaks.forEach((l, i) => { const d = Math.hypot(LK[l.s][0] - x, LK[l.s][1] - y); if (d < bd) { bd = d; b = i; } }); if (b < 0) return false; const l = leaks.splice(b, 1)[0]; X.burst(LK[l.s][0], LK[l.s][1], '#bfe6ff', 8); water = Math.max(0, water - .03); X.tone(880, .06, 'triangle', .04); score += 30; X.pop('막았어요! +30', 'gd', (LK[l.s][0]) / X.W * 100, 70); return true; };
         const cut = (x0, y0, x1, y1) => { if (state !== 'play' || X.cdT > 0) return; const dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy; if (L2 < .5) return;
           for (const it of items) { if (it.dead || it.hitT > 0) continue; const t = Math.max(0, Math.min(1, ((it.x - x0) * dx + (it.y - y0) * dy) / L2)), cx = x0 + dx * t, cy = y0 + dy * t, rr = it.haz ? SZ[it.k][0] * .7 : SZ[it.k][0] + 2; /* 사람·빵은 몸통을 그어야만 실수(스치면 봐줌) */
             if (Math.hypot(it.x - cx, it.y - cy) > rr) continue;
-            if (it.haz) { it.dead = 1; X.miss++; falls++; water = Math.min(1, water + .16); X.shk = 1; X.buzz(60); X.sfx.no(); flashT = .35; combo = 0; X.pop(it.k === 'man' ? '안 돼요! 사람이에요' : '빵은 남겨 둬요 (27,35)', 'ms', it.x / X.W * 100, 30); X.burst(it.x, it.y, '#ff8a6a', 10); continue; }
+            if (it.haz) { it.dead = 1; X.miss++; falls++; water = Math.min(1, water + .16); X.shk = 1; X.buzz(60); X.sfx.no(); flashT = .35; combo = 0; cool(); add(-100, it.x, it.y - 10); X.pop(it.k === 'man' ? '안 돼요! 사람이에요' : '빵은 남겨 둬요 (27,35)', 'ms', it.x / X.W * 100, 30); X.burst(it.x, it.y, '#ff8a6a', 10); continue; }
             it.hp--; it.hitT = .12; if (it.hp > 0) { X.tone(300, .05, 'square', .03); X.burst(it.x, it.y, '#ffe2a8', 5); it.vy -= 30; X.pop('한 번 더!', 'gd', it.x / X.W * 100, 24); continue; }
-            it.dead = 1; got++; combo++; comboT = .35; light = Math.min(1, light + .02); water = Math.max(0, water - .012); splitItem(it, Math.atan2(dy, dx)); if (combo % 2 === 1) (window.PaulSFX && PaulSFX.play('splash', .22));
+            it.dead = 1; got++; combo++; comboT = .35; const m0 = mul(); run++; best = Math.max(best, run); stroke = strokeT > 0 ? stroke + 1 : 1; strokeT = .45;
+            add((it.k === 'spar' ? 80 : 50) * mul() + (stroke > 2 ? 100 : stroke > 1 ? 50 : 0), it.x, it.y - 8, stroke > 1 || mul() > 1); if (mul() > m0) { X.pop(`점수 ${mul()}배!`, 'pf', 50, 40); X.tone(784, .1); X.tone(1175, .18, 'triangle', .05, .1); } light = Math.min(1, light + .02); water = Math.max(0, water - .012); splitItem(it, Math.atan2(dy, dx)); if (combo % 2 === 1) (window.PaulSFX && PaulSFX.play('splash', .22));
             X.tone(520 + Math.min(10, combo) * 60, .06, 'triangle', .045); X.buzz(8); } };
         const lpt = (e) => { const p2 = X.lp(e); return [p2.x, p2.y]; };
-        X.cv.addEventListener('pointerdown', (e) => { if (state === 'clear' && clrT <= 0) { state = 'play'; return; } if (state !== 'play') return; try { X.cv.setPointerCapture(e.pointerId); } catch (e2) {} const [x, y] = lpt(e); down = { x, y, t: performance.now(), moved: 0 }; trail.length = 0; trail.push({ x, y, t: X.T }); combo = 0; });
+        X.cv.addEventListener('pointerdown', (e) => { if (state === 'clear' && clrT <= 0) { state = 'play'; return; } if (state !== 'play') return; try { X.cv.setPointerCapture(e.pointerId); } catch (e2) {} const [x, y] = lpt(e); down = { x, y, t: performance.now(), moved: 0 }; trail.length = 0; trail.push({ x, y, t: X.T }); combo = 0; strokeT = 0; });
         X.cv.addEventListener('pointermove', (e) => { if (!down) return; const [x, y] = lpt(e), lt = trail[trail.length - 1]; if (lt) { cut(lt.x, lt.y, x, y); down.moved += Math.hypot(x - lt.x, y - lt.y); } trail.push({ x, y, t: X.T }); if (trail.length > 24) trail.shift(); });
         const upH = () => { if (!down) return; if (down.moved < 4) { if (!plugAt(down.x, down.y)) cut(down.x - 3, down.y - 3, down.x + 3, down.y + 3); } if (combo >= 3) { X.pop(`${combo}연속!`, 'pf', 50, 20); if (combo >= 5) slowT = .7; X.tone(660, .1); X.tone(990, .16, 'triangle', .05, .1); } combo = 0; down = null; };
         X.cv.addEventListener('pointerup', upH); X.cv.addEventListener('pointercancel', upH);
-        window.__leak = () => ({ state, sec, got, need: SEC[sec].need, water, items: items.filter((it) => !it.dead).map((it) => ({ x: it.x, y: it.y, haz: it.haz, k: it.k, vy: it.vy })), leaks: leaks.map((l) => LK[l.s]) });
+        window.__leak = () => ({ score, run, best, state, sec, got, need: SEC[sec].need, water, items: items.filter((it) => !it.dead).map((it) => ({ x: it.x, y: it.y, haz: it.haz, k: it.k, vy: it.vy })), leaks: leaks.map((l) => LK[l.s]) });
         window.__leakCut = (x0, y0, x1, y1) => cut(x0, y0, x1, y1); window.__leakTap = (x, y) => plugAt(x, y); window.__leakGo = () => { if (state === 'clear') { clrT = 0; state = 'play'; } };
         X.hud.innerHTML = '<span>짐을 그어 바다로 · 새는 곳은 톡</span><span></span>';
-        X.hudFS = () => ({ l: `${SEC[sec].t} (${SEC[sec].c})`, r: `⏱ ${runT.toFixed(1)}초 · 던짐 ${got}/${SEC[sec].need}`, p: (sec + got / SEC[sec].need) / 3 });
+        X.hudFS = () => ({ l: `${SEC[sec].t} (${SEC[sec].c})`, r: `🏅 ${score}점${mul() > 1 ? ` ×${mul()}` : ''} · 던짐 ${Math.min(got, SEC[sec].need)}/${SEC[sec].need}`, p: (sec + got / SEC[sec].need) / 3 });
         X.sideFS = () => { const x = 6, y = 18, h = 46; X.q.fillStyle = 'rgba(10,22,34,.85)'; X.rrW(x, y, 13, h, 3); X.q.fill(); X.q.strokeStyle = 'rgba(120,170,210,.8)'; X.q.lineWidth = .5; X.q.stroke(); const wh = (h - 4) * water; X.q.fillStyle = water > .7 ? '#e48a6a' : '#5aa0d8'; X.q.fillRect(x + 2, y + 2 + (h - 4) - wh, 9, wh); X.q.fillStyle = '#d8f0ff'; X.q.fillRect(x + 2, y + 2 + (h - 4) - wh, 9, .5); X.q.fillStyle = '#d8ecff'; X.q.font = '700 5.5px sans-serif'; X.q.textAlign = 'center'; X.q.fillText('물', x + 6.5, y + h + 7); X.q.textAlign = 'left';
-          const rx = X.FOX + X.W + 6; X.q.fillStyle = 'rgba(255,226,168,.9)'; X.q.font = '700 5.5px sans-serif'; X.q.textAlign = 'center'; X.q.fillText('던짐', rx + 6.5, 22); X.q.font = '800 9px sans-serif'; X.q.fillText(String(got), rx + 6.5, 33); X.q.font = '700 5px sans-serif'; X.q.fillStyle = 'rgba(244,236,221,.75)'; X.q.fillText(`/${SEC[sec].need}`, rx + 6.5, 40); X.q.textAlign = 'left'; };
+          const rx = X.FOX + X.W + 6; X.q.fillStyle = 'rgba(255,226,168,.9)'; X.q.font = '700 5.5px sans-serif'; X.q.textAlign = 'center'; X.q.fillText('던짐', rx + 6.5, 22); X.q.font = '800 9px sans-serif'; X.q.fillText(String(got), rx + 6.5, 33); X.q.font = '700 5px sans-serif'; X.q.fillStyle = 'rgba(244,236,221,.75)'; X.q.fillText(`/${SEC[sec].need}`, rx + 6.5, 40); if (mul() > 1) { X.q.fillStyle = mul() > 2 ? '#ffb35a' : '#ffd27a'; X.q.font = '800 11px sans-serif'; X.q.fillText(`×${mul()}`, rx + 6.5, 56); } X.q.textAlign = 'left'; };
         X.loopW((dt0, tt) => {
-          const dt = slowT > 0 ? dt0 * .4 : dt0; slowT = Math.max(0, slowT - dt0); X.T += dt; comboT = Math.max(0, comboT - dt0); flashT = Math.max(0, flashT - dt0);
+          const dt = slowT > 0 ? dt0 * .4 : dt0; slowT = Math.max(0, slowT - dt0); X.T += dt; comboT = Math.max(0, comboT - dt0); strokeT = Math.max(0, strokeT - dt0); flashT = Math.max(0, flashT - dt0);
           if (state === 'play' && dt0 > 0) runT += dt0;
           if (state === 'clear' && dt0 > 0) clrT -= dt0;
           if (state === 'play' && dt > 0 && !X.over) {
@@ -68,16 +73,16 @@
             for (const l of leaks) { l.t += dt; water += dt * .022; }
             boltT -= dt; if (boltT <= 0) { flashT = .25; boltT = 4 + Math.random() * 4; X.tone(70, .4, 'sawtooth', .03); }
             bubT -= dt; if (bubT < -2.6) bubT = 10 + Math.random() * 6;
-            if (water >= 1) { state = 'sink'; sinkT = 1.4; X.miss++; falls++; X.shk = 1.2; X.buzz(80); X.sfx.no(); X.pop('물이 가득 찼어요! 이 구간을 다시 해요', 'ms', 50, 30); }
+            if (water >= 1) { state = 'sink'; sinkT = 1.4; X.miss++; falls++; X.shk = 1.2; X.buzz(80); X.sfx.no(); cool(); score = secScore; add(-200, 96, 50, 1); X.pop('물이 가득 찼어요! 이 구간을 다시 해요', 'ms', 50, 30); }
           }
           if (state === 'sink') { sinkT -= dt0; if (sinkT <= 0) { items.length = 0; leaks.length = 0; got = 0; water = .25; state = 'play'; spawnT = 1; } }
           for (const it of items) { if (it.dead) continue; it.vy += 170 * dt; it.x += it.vx * dt; it.y += it.vy * dt; it.r += it.vr * dt; it.hitT = Math.max(0, it.hitT - dt); if (it.x < 4 || it.x > X.W - 4) it.vx *= -.6;
-            if (it.vy > 0 && it.y > 122) { it.dead = 1; if (!it.haz && state === 'play') { water = Math.min(1, water + .05); X.pop('놓쳤어요', 'ms', Math.max(10, Math.min(90, it.x / X.W * 100)), 74); } } }
+            if (it.vy > 0 && it.y > 122) { it.dead = 1; if (!it.haz && state === 'play') { water = Math.min(1, water + .05); cool(); X.pop('놓쳤어요', 'ms', Math.max(10, Math.min(90, it.x / X.W * 100)), 74); } } }
           for (let i = items.length - 1; i >= 0; i--) if (items[i].dead) items.splice(i, 1);
           for (const b of bits) { b.vy += 170 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt; b.life -= dt; if (!b.spl && b.y > 98 && (b.x < 26 || b.x > 160 || b.y > 104)) { b.spl = 1; for (let i = 0; i < 7; i++) X.parts.push({ x: b.x, y: 100, vx: (Math.random() - .5) * 50, vy: -30 - Math.random() * 50, life: .5, col: '#e8f6ff' }); } }
           for (let i = bits.length - 1; i >= 0; i--) if (bits[i].life <= 0 || bits[i].y > 130) bits.splice(i, 1);
-          if (state === 'play' && got >= SEC[sec].need && !X.over) { items.length = 0; leaks.length = 0; if (sec < 2) { sec++; got = 0; state = 'clear'; clrT = .8; water = Math.max(0, water - .25); X.pop('▲ 배가 가벼워져요', 'gd', 50, 30); X.tone(660, .12); X.tone(990, .16, 'triangle', .05, .1); } else { state = 'done'; X.tone(523, .1); X.tone(784, .14, 'triangle', .05, .1); X.tone(1047, .3, 'triangle', .05, .22); X.pop('배가 버텨요!', 'pf', 50, 22); const fin = runT; X.rankLater(fin, falls);
-            X.end([`${fin.toFixed(1)}초 만에, 한 번도 잘못 긋지 않고 세 구간을 마쳤어요. "용기를 내시오" (27,22)`, `${fin.toFixed(1)}초 · 몇 번 실수했지만 배는 버텼어요.`, `${fin.toFixed(1)}초 · 여러 번 물이 찼지만 끝까지 손을 놓지 않았어요.`]); } }
+          if (state === 'play' && got >= SEC[sec].need && !X.over) { items.length = 0; leaks.length = 0; dryB = Math.round((1 - Math.min(1, water)) * 30) * 10; add(dryB, 96, 60, 1); secScore = score; if (sec < 2) { sec++; got = 0; state = 'clear'; clrT = .8; water = Math.max(0, water - .25); X.pop('▲ 배가 가벼워져요', 'gd', 50, 30); X.tone(660, .12); X.tone(990, .16, 'triangle', .05, .1); } else { state = 'done'; X.tone(523, .1); X.tone(784, .14, 'triangle', .05, .1); X.tone(1047, .3, 'triangle', .05, .22); X.pop('배가 버텨요!', 'pf', 50, 22); const fin = runT; X.rankLater(fin, falls, score);
+            X.end([`${score}점! 한 번도 잘못 긋지 않고 세 구간을 마쳤어요. 가장 길게 이어 던진 짐은 ${best}개예요. "용기를 내시오" (27,22)`, `${score}점 · 몇 번 실수했지만 배는 버텼어요. 가장 길게 이어 던진 짐은 ${best}개예요.`, `${score}점 · 여러 번 실수했지만 끝까지 손을 놓지 않았어요.`]); } }
           // 그리기 — 폭풍 밤 갑판
           X.q.save(); if (X.shk > 0) { X.q.translate((Math.random() - .5) * X.shk * 3, 0); X.shk = Math.max(0, X.shk - dt0 * 3); }
           const bob = Math.sin(tt * 1.4) * 1.2 + water * 4 - light * 2;
@@ -102,9 +107,10 @@
           if (state === 'sink') { X.q.fillStyle = `rgba(30,70,140,${Math.min(.45, sinkT * .4)})`; X.q.fillRect(0, 0, X.W, X.H); }
           if (slowT > 0) { X.q.strokeStyle = `rgba(190,220,255,${slowT * .5})`; X.q.lineWidth = 2; X.q.strokeRect(1, 1, X.W - 2, X.H - 2); }
           X.q.restore(); X.drawParts(dt);
+          for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t += dt0; if (f.t > .9) { floats.splice(i, 1); continue; } X.q.globalAlpha = Math.min(1, (.9 - f.t) * 3); X.q.font = `800 ${f.z}px sans-serif`; X.q.textAlign = 'center'; X.q.lineWidth = 1.6; X.q.lineJoin = 'round'; X.q.strokeStyle = 'rgba(10,16,28,.85)'; const fy = f.y - f.t * 14; X.q.strokeText(f.s, f.x, fy); X.q.fillStyle = f.c; X.q.fillText(f.s, f.x, fy); X.q.globalAlpha = 1; X.q.textAlign = 'left'; }
           if (state === 'clear') { const cy2 = X.H * .4; X.q.fillStyle = 'rgba(0,0,0,.45)'; X.q.fillRect(0, 0, X.W, X.H); X.rrW(26, cy2 - 20, X.W - 52, 46, 6); X.q.fillStyle = 'rgba(16,22,34,.94)'; X.q.fill(); X.q.strokeStyle = 'rgba(226,182,92,.8)'; X.q.lineWidth = .8; X.q.stroke(); X.q.textAlign = 'center';
-            X.q.fillStyle = '#ffe2a8'; X.q.font = '700 8px sans-serif'; X.q.fillText(`${sec}구간 통과! ▲ 배가 가벼워져요`, X.W / 2, cy2 - 6); X.q.fillStyle = '#fff4e0'; X.q.font = '700 7.5px sans-serif'; X.q.fillText(`${SEC[sec].t} (${SEC[sec].c})`, X.W / 2, cy2 + 6); if (clrT <= 0 && Math.sin(tt * 5) > -.3) { X.q.fillStyle = '#ffd27a'; X.q.font = '700 6.5px sans-serif'; X.q.fillText('화면을 누르면 이어서 해요', X.W / 2, cy2 + 18); } X.q.textAlign = 'left'; }
-          if (!X.FS) X.hud.innerHTML = `<span>${SEC[sec].t}</span><span>⏱ <b>${runT.toFixed(1)}</b>초 · 던짐 <b>${got}</b>/${SEC[sec].need}</span>`;
+            X.q.fillStyle = '#ffe2a8'; X.q.font = '700 8px sans-serif'; X.q.fillText(`${sec}구간 통과! 물이 적어 +${dryB}점`, X.W / 2, cy2 - 6); X.q.fillStyle = '#fff4e0'; X.q.font = '700 7.5px sans-serif'; X.q.fillText(`${SEC[sec].t} (${SEC[sec].c})`, X.W / 2, cy2 + 6); if (clrT <= 0 && Math.sin(tt * 5) > -.3) { X.q.fillStyle = '#ffd27a'; X.q.font = '700 6.5px sans-serif'; X.q.fillText('화면을 누르면 이어서 해요', X.W / 2, cy2 + 18); } X.q.textAlign = 'left'; }
+          if (!X.FS) X.hud.innerHTML = `<span>${SEC[sec].t}</span><span>🏅 <b>${score}</b>점 · 던짐 <b>${Math.min(got, SEC[sec].need)}</b>/${SEC[sec].need}</span>`;
         });
   };
 })();
@@ -114,4 +120,4 @@
    kind: '점수'(높을수록 위, 기본) / '시간'(빠를수록 위)  land: 가로 큰 화면  side: 큰 화면 양옆 버튼 안내  music·sfx: 시작할 때 음악·효과음
    thumb: 앨범 그림(bg/<thumb>.png)  screen·t: 앨범 태그·걸리는 시간  order: 명예의 전당 순서  fame: 명예의 전당 줄을 직접 줄 때
    새 순위 놀이는 순위 서버(Apps Script)의 점수게임_·최소초·최대점에도 총괄 창이 한 줄 넣어야 기록이 올라가요. */
-(window.PAUL_MINI_META = window.PAUL_MINI_META || {}).leak = {"name": "폭풍 속 짐 던지기", "alias": "짐 내던지기", "kind": "시간", "land": 1, "side": 1, "music": "tempest", "sfx": "storm", "thumb": "storm_hd", "screen": "가로 화면", "t": "약 1분 반", "order": 23};
+(window.PAUL_MINI_META = window.PAUL_MINI_META || {}).leak = {"name": "폭풍 속 짐 던지기", "alias": "짐 내던지기", "rank": "leakp", "kind": "점수", "land": 1, "side": 1, "music": "tempest", "sfx": "storm", "thumb": "storm_hd", "screen": "가로 화면", "t": "약 1분 반", "order": 23};
