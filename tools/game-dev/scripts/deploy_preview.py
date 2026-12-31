@@ -58,3 +58,11 @@ for hp in glob.glob(DST+'/**/index.html',recursive=True):
 for hp in [DST+'/index.html', DST+'/story/index.html']:
     t=open(hp).read(); t=re.sub(r'(src="(?:story/)?minis/[\w-]+\.js)\?v=[^"]*"', r'\1?v='+V+'"', t); open(hp,'w').write(t)
 print('ok', sorted(glob.glob(DST+'/**',recursive=True))[:4])
+# 마지막 확인: 새 버전 파일이 실제로 들어갔는지 (2026-12-31 v174 가 game/ 없이 커밋된 일 뒤로 넣음)
+bad=[]
+for f in ['shell','story/story','story/chapters']:
+    if not os.path.isfile(f'{DST}/{f}-{V}.js'): bad.append(f'{f}-{V}.js 없음')
+for hp in [DST+'/index.html', DST+'/story/index.html']:
+    if f'-{V}.js' not in open(hp).read(): bad.append(os.path.relpath(hp,DST)+f' 에 -{V}.js 참조 없음')
+if bad: print('⛔ 배포 확인 실패:', '; '.join(bad)); sys.exit(1)
+print(f'✅ 배포 확인: {os.path.relpath(DST,"/home/claude/mnd-chapel")} 가 v{V} (shell·story·chapters 와 index 참조 모두 새 번호)')
