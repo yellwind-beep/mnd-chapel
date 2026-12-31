@@ -535,7 +535,7 @@ function progPush() { try { if (!/(^|\.)mndchapel\.kr$/.test(location.hostname) 
   fetch('https://script.google.com/macros/s/AKfycbx-gFHU_phfT2KEgMIQEc4lPIZOSdz-cL_owQ6GxwQPAzwPcaYzNXo9fV_eUXAQ2n99/exec', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'rank', progOnly: 1, id, name: nm, chapel: appChapel() || localStorage.getItem('paul-rank-chapel') || '', prog: progSummary() }) }).catch(() => {}); } catch (e) {} }
 function appChapel() { try { const id = localStorage.getItem('chapel') || ''; const d = JSON.parse(localStorage.getItem('church-data-v2-' + (id || 'default')) || 'null'); if (!d || !Array.isArray(d.chapels)) return ''; const c = d.chapels.find((x) => x.id === (d.chapel || id)); return c && c.name ? String(c.name).slice(0, 14) : ''; } catch (e) { return ''; } }
 function mkRank(G, getMiss, getCtrl) {
-  /* 기록 겨루기: 게임마다 이번 달 순위(매달 1일 새로 시작). 시간 게임(계단·짐 던지기)은 빠를수록, 점수 게임(달리기·다리·보드판)은 점수가 높을수록 위.
+  /* 기록 겨루기: 게임마다 이번 달 순위(매달 1일 새로 시작). 시간 게임(계단)은 빠를수록, 점수 게임(달리기·다리·보드판·짐 던지기)은 점수가 높을수록 위.
      올릴 때 '성당 · 별명'을 적는다. 서버는 성당 홈페이지 구글 스크립트(type:'rank'). */
   /* 점수 놀이(높을수록 위): 리듬·달리기 단계 + 놀이 파일의 정보(PAUL_MINI_META)에서 kind 가 '시간'이 아닌 순위 놀이 */
   const RKP = /^dash/.test(G) || G === 'rhythm' || Object.entries(window.PAUL_MINI_META || {}).some(([k, m]) => m.rank !== 0 && (m.rank || k) === G && m.kind !== '시간');
@@ -960,7 +960,7 @@ function play(p) { if (window.PaulVoice) PaulVoice.stop();
         if (RDY) { { const t1 = innerWidth > innerHeight ? '화면을 누르면 시작해요' : '화면을 누르면 가로 큰 화면으로 시작해요'; q.font = '700 9px sans-serif'; const w1 = q.measureText(t1).width; q.font = '700 8px sans-serif'; const w2 = q.measureText(innerWidth > innerHeight ? (MB.side ? '버튼은 화면 양옆에 있어요' : '소리를 켜면 더 재밌어요') : '휴대폰을 옆으로 돌려 잡고 해요').width; const pw = Math.min(ww - 12, Math.max(w1, w2) + 24), px = ww / 2 - pw / 2, py = H / 2 - 21, pa = .75 + .25 * Math.sin((tt || 0) * 3); rrW(px, py, pw, 33, 6); q.fillStyle = 'rgba(16,12,22,.86)'; q.fill(); q.strokeStyle = `rgba(226,182,92,${pa.toFixed(2)})`; q.lineWidth = 1; q.stroke(); q.fillStyle = '#ffe2a8'; } q.font = '700 9px sans-serif'; q.fillText(innerWidth > innerHeight ? '화면을 누르면 시작해요' : '화면을 누르면 가로 큰 화면으로 시작해요', ww / 2, H / 2 - 8); q.font = '700 8px sans-serif'; q.fillStyle = '#f4ecdd'; q.fillText(innerWidth > innerHeight ? (MB.side ? '버튼은 화면 양옆에 있어요' : '소리를 켜면 더 재밌어요') : '휴대폰을 옆으로 돌려 잡고 해요', ww / 2, H / 2 + 6); }
         else { q.font = '700 9px sans-serif'; q.fillText(box.classList.contains('rot') ? '휴대폰을 옆으로 돌려 잡으세요' : '준비하세요', ww / 2, H / 2 - 12); q.font = '900 22px sans-serif'; q.fillStyle = '#fff4e0'; q.fillText(String(Math.ceil(cdT)), ww / 2, H / 2 + 16); }
         q.textAlign = 'left'; };
-      let RK = mkRank(G, () => miss, () => ctrl), rankBox = RK.box, rankLater = RK.later; let playT = 0;
+      let RK = mkRank(((window.PAUL_MINI_META || {})[G] || {}).rank || G, () => miss, () => ctrl), rankBox = RK.box, rankLater = RK.later; let playT = 0;
       const loopW = (fn) => loop((dt, tt) => { if (FS) { q.setTransform(MS, 0, 0, MS, FOX * MS, 0); q.imageSmoothingEnabled = false; } const frz = RDY || cdT > 0; if (cdT > 0 && !RDY) cdT -= dt;
         if (!frz && !over) playT += dt; fn(frz ? 0 : dt, tt); if (FS) { q.setTransform(MS, 0, 0, MS, 0, 0); fsSide(tt); } if (frz) rdyDraw(tt); });
       /* 큰 화면 놀이 파일(story/minis/<놀이>.js)에 넘기는 살아 있는 값 — 읽고 쓰면 이 틀의 변수를 바로 읽고 쓴다 */

@@ -86,7 +86,8 @@
  "leak": {
   "name": "폭풍 속 짐 던지기",
   "alias": "짐 내던지기",
-  "kind": "시간",
+  "rank": "leakp",
+  "kind": "점수",
   "land": 1,
   "side": 1,
   "music": "tempest",
