@@ -56,7 +56,8 @@
   - main 에 직접 push 하지 않는다. 브랜치를 push 하고 총괄 창(또는 신부님)에게 알린다.
   - 공통 파일(story.js, chapters.js, short*.js, shell.js, index.html, minis/_kit.js, sw.js, LOG.md)과 버전 번호는 건드리지 않는다. 공통 파일을 바꿔야 하면 총괄 창에 부탁한다.
 - **브랜치가 '비어 있는지'(작업 창이 그 놀이를 고를 수 있는지)**: 브랜치는 지우지 않아도 된다(이 작업 환경에서는 원격 브랜치를 지울 수 없음). 그 놀이의 `game/<놀이이름>`·`game/<놀이이름>-*` 브랜치마다 놀이 파일(`tools/game-dev/journey/story/minis/<놀이이름>.js`)이 main 의 그 파일 기록 어딘가와 같으면(=이미 합쳐짐) 비어 있는 것으로 본다. 아직 합쳐지지 않은 브랜치가 하나라도 있으면 그 놀이는 고르지 않는다.
-  - 확인: `git fetch origin '+refs/heads/game/*:refs/remotes/origin/game/*'` 뒤, 브랜치 파일 `git rev-parse origin/game/X:<파일>` 이 `git log --format=%h origin/main -- <파일>` 의 어느 커밋 `git rev-parse <커밋>:<파일>` 과 같은지 본다.
+  - 확인은 **`python3 tools/game-dev/scripts/free_games.py`** 로 한다(놀이마다 '비어 있음' / '막힘: 브랜치'. `--free` 는 비어 있는 놀이 이름만). 속으로는: 브랜치 파일 `git rev-parse origin/game/X:<파일>` 이 `git log --format=%h origin/main -- <파일>` 의 어느 커밋 `git rev-parse <커밋>:<파일>` 과 같은지 본다.
+  - 양쪽 변경을 섞어 합쳤거나(파일이 똑같지 않음), 다른 브랜치·판에 같은 고침이 이미 들어간 브랜치는 총괄 창이 **`tools/game-dev/merged_branches.txt`** 에 '브랜치 이름 마지막커밋 # 까닭'을 적는다. 그 브랜치에 새 커밋이 생기면 다시 막힘으로 본다.
 - **총괄 창**(공통 파일·배포 담당):
   - **총괄 창은 한 번에 하나만** 연다. 공통 파일(story.js, chapters, sw.js 등)과 버전 번호는 총괄 창만 고친다.
   - 합치기 전에 `python3 tools/game-dev/scripts/guard.py pull` 로 최신 main 을 받고 다른 창이 바꾼 파일을 이 창 원본(/home/claude/journey)에 합친다(`git pull` 만 하면 원본은 옛것 그대로라 배포 때 되돌아감). 브랜치를 합친 뒤 전체 놀이가 열리는지 확인한다: `python3 /tmp/mt3.py`(새 놀이 15개), 큰 화면 봇(`/tmp/run.py`·`bridge2.py`·`board2.py`·`stairs.py`·`leakbot.py`·`doubt.py`), `python3 /tmp/gd4.py <장>`(15장), `python3 /tmp/allpages.py`.
