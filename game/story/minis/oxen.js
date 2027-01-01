@@ -52,7 +52,8 @@
     if (E.big) banner('1구간 · 길목을 지켜라', '금빛 길에 들어오면 그 길을 누르기', 2.4);
 
     const block = (l) => { if (cool[l] > 0) return; arm[l] = .4;
-      if (kid && Math.abs(kid.y - LY[l]) < 13) { cool[l] = .5; S.combo = 0; add(-50); say('아이가 있어요! −50', kid.x, LY[l] - 30, '#ffb09a'); E.sfx.no(); E.buzz(30); return; }
+      const o0 = head(l); /* 아이보다 앞서(제단 쪽으로) 지나간 황소는 막아도 된다 — 아이가 붙잡고 있는 황소만 기다리기 */
+      if (kid && Math.abs(kid.y - LY[l]) < 13 && !(o0 && o0.x < kid.x - 4)) { cool[l] = .5; S.combo = 0; add(-50); say('아이가 있어요! −50', kid.x, LY[l] - 30, '#ffb09a'); E.sfx.no(); E.buzz(30); return; }
       const o = head(l); if (!o || o.x > FAR) { cool[l] = .35; if (o) say('아직 멀어요', 78, LY[l] - 22, '#e6dcc8', 6); E.tone(240, .05); return; }
       if (o.gar) { cool[l] = .25; say('화환을 그어서 벗겨요', o.x + 18, LY[l] - 24, '#ffc6dc', 6); E.tone(260, .06); return; }
       if (o.x <= PZ1) { /* 완벽 */ S.combo++; S.best = Math.max(S.best, S.combo); S.perf++; const g = 100 + Math.min(S.combo, 10) * 10; add(g); o.chain = 1; turn(o, 2); lit[l] = .5; slow = .09; shk = .25; E.buzz(18);
@@ -74,15 +75,17 @@
 
     const spawn = () => { const p2 = S.t >= T1, free = [0, 1, 2].filter((l) => !ox.some((o) => o.l === l && !o.back && !o.gone && o.x > W - 40)); if (!free.length) { sp = .3; return; }
       /* 동시에 여러 길: 시간이 갈수록 두 길·세 길 동시 돌진이 잦아진다 */
-      const multi = S.t < 4 ? 1 : Math.random() < Math.min(.75, .3 + S.t * .012) ? (p2 && free.length === 3 && Math.random() < .35 ? 3 : 2) : 1;
+      const multi = S.t < 4 ? 1 : Math.random() < Math.min(.75, .3 + S.t * .012) ? (p2 && free.length === 3 && S.fire < 2 && Math.random() < .35 ? 3 : 2) : 1;
       const ls = shufL(free).slice(0, multi); if (multi >= 3) { say('세 길 동시 돌진!', W / 2 + 20, 24, '#ffb07a', 8); E.tone(180, .2, 'sawtooth', .05); E.buzz(25); } else if (multi === 2 && Math.random() < .3) say('두 길에서 와요!', W / 2 + 20, 24, '#ffd0a0', 7);
-      const base = 34 + Math.min(28, S.t * .7);
-      ls.forEach((l, j) => { const n = S.t < 6 ? 1 : multi >= 2 ? pick([1, 1, 2]) : p2 ? pick([1, 2, 2, 3]) : pick([1, 2, 2]), rush = S.t > 8 && Math.random() < Math.min(.3, .08 + S.t * .005), v = (base + R(-3, 3)) * (rush ? 1.6 : 1), g0 = p2 && j === 0 && !rush && (S.t < T1 + 3 || Math.random() < .42);
+      const base = (34 + Math.min(28, S.t * .7)) * (S.fire >= 2 ? .88 : 1); /* 두 번 뚫리면 조금 느리게 — 처음 하는 사람도 끝까지 */
+      ls.forEach((l, j) => { const n = S.t < 6 ? 1 : multi >= 2 ? pick([1, 1, 2]) : p2 ? pick([1, 2, 2, 3]) : pick([1, 2, 2]), rush = S.t > 8 && S.fire < 2 && Math.random() < Math.min(.3, .08 + S.t * .005) * (S.fire ? .5 : 1), v = (base + R(-3, 3)) * (rush ? 1.6 : 1), g0 = p2 && j === 0 && !rush && (S.t < T1 + 3 || Math.random() < .42);
         for (let i = 0; i < n; i++) ox.push({ l, x: W + 4 + i * 27 + j * R(0, 14), v0: v, v, c: (seed++) % 3, gar: g0 && i === 0 ? 1 : 0, ph: R(0, 4), st: 0, stop: 0, rush: rush ? 1 : 0 });
         if (rush) say('성난 황소!', W - 30, LY[l] - 24, '#ff9a7a', 6.5); });
       sp = Math.max(.85, (p2 ? 1.9 : 2.1) - S.t * .03) + multi * .35 + R(0, .3); };
     const shufL = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-    const reach = () => { S.fire++; S.combo = 0; shk = .7; E.buzz(60); E.sfx.no(); say(['제단 불이 커졌어요!', '한 번만 더 닿으면 끝!', '제물이…'][S.fire - 1] || '', 58, 26, '#ff9a7a', 8); };
+    const reach = () => { S.fire++; S.combo = 0; shk = .7; E.buzz(60); E.sfx.no(); say(['제단 불이 커졌어요!', '한 번만 더 닿으면 끝!', '제물이…'][S.fire - 1] || '', 58, 26, '#ff9a7a', 8);
+      /* 뚫리면 잠깐 숨 고르기: 오던 황소가 멈칫하고 다음 황소는 조금 늦게 — 잘하는 사람은 뚫리지 않으니 그대로 */
+      if (S.fire < 3 && !boss) { for (const o of ox) if (!o.back && !o.gone) o.stop = Math.max(o.stop, .8); sp = Math.max(sp, 2.2); if (S.fire === 1) say('금빛 길에 들어오면 눌러요', W / 2 + 20, 40, '#ffe9a8', 6); } };
     const finish = (lost) => { if (S.over) return; S.over = 1; const bonus = lost ? 0 : (3 - S.fire) * 100; add(bonus);
       const rate = S.perf / Math.max(1, S.back + S.fire), sc = lost ? .4 : S.fire === 0 ? (rate >= .3 ? 1 : .88) : S.fire === 1 ? .78 : .62;
       E.fin({ sc, pts: S.pts, fires: S.fire, msgs: [`${S.pts}점 · 황소를 모두 돌려보냈어요. 사도들은 군중이 제물을 바치지 못하게 가까스로 말렸어요. (사도 14,18 참조)`, `${S.pts}점 · 몇 번 뚫렸지만 가까스로 군중을 말렸어요. (사도 14,18 참조)`, `${S.pts}점 · 군중을 말리기는 쉽지 않았어요. 그래도 사도들은 끝까지 외쳤어요.`] }); };
