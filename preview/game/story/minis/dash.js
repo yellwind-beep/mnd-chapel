@@ -5,10 +5,10 @@
   window.PaulBig.dash = (X) => {
         /* 리스트라: 쿠키런식 옆으로 달리기 — 누르면 점프(두 번 누르면 이단 점프), 꾹 누르거나 ▼ 로 숙이기.
            항아리·구경꾼은 뛰어넘고, 황소는 이단 점프, 화환 줄은 숙여서 지나간다. 숨(체력)은 줄어들고 물병으로 채운다. 빛 3개마다 성령의 바람(잠깐 질주·무적). */
-        /* 세 단계: 쉬움·보통·어려움 — 시작 화면에서 고른다. 단계마다 순위가 따로(dashe·dash·dashh). 보통은 처음 만든 그대로. */
+        /* 세 단계: 쉬움·보통·어려움 — 시작 화면에서 고른다. 단계마다 순위가 따로(dashe·dash·dashh). 보통은 처음 만든 그대로(화면 설명은 '조금 빠르게 · 황소 가끔'). */
         const DLV = [
           { k: 'dashe', nm: '쉬움', d: '천천히 · 장애물 적게', goal: 3200, sp0: 1.8, spMin: 1.0, v0: 76, vAdd: 24, hb: .08, inv: 1.5, drain: .009, hx: 1, pools: [['jar', 'jar', 'garland'], ['jar', 'cart', 'garland', 'man'], ['jar', 'cart', 'man', 'garland', 'ox']] },
-          { k: 'dash', nm: '보통', d: '처음 만든 그대로', goal: 4600, sp0: 1.45, spMin: .75, v0: 84, vAdd: 34, hb: .14, inv: 1.1, drain: .013, hx: 3, pools: [['jar', 'jar', 'cart', 'garland'], ['jar', 'cart', 'man', 'garland', 'ox'], ['cart', 'man', 'ox', 'garland', 'jar', 'ox']] },
+          { k: 'dash', nm: '보통', d: '조금 빠르게 · 황소 가끔', goal: 4600, sp0: 1.45, spMin: .75, v0: 84, vAdd: 34, hb: .14, inv: 1.1, drain: .013, hx: 3, pools: [['jar', 'jar', 'cart', 'garland'], ['jar', 'cart', 'man', 'garland', 'ox'], ['cart', 'man', 'ox', 'garland', 'jar', 'ox']] },
           { k: 'dashh', nm: '어려움', d: '빠르게 · 황소 자주', goal: 5400, sp0: 1.25, spMin: .62, v0: 96, vAdd: 44, hb: .18, inv: .9, drain: .016, hx: 3, pools: [['jar', 'cart', 'man', 'garland'], ['cart', 'man', 'ox', 'garland', 'ox'], ['man', 'ox', 'garland', 'ox', 'cart', 'man']] }];
         let LV = DLV[1]; try { const sv = localStorage.getItem('paul-dash-lv'); if (sv != null && DLV[+sv]) LV = DLV[+sv]; } catch (e) {}
         const pickLv = (i) => { LV = DLV[i]; GOAL = LV.goal; try { localStorage.setItem('paul-dash-lv', String(i)); } catch (e) {} X.RK = X.mkRank(LV.k, () => X.miss, () => X.ctrl); X.rankBox = X.RK.box; X.rankLater = X.RK.later; };
