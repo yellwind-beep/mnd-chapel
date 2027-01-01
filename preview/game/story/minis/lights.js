@@ -21,7 +21,7 @@
       for (const l of pv) { l.x += l.vx * dt; l.y += l.vy * dt; if (l.x < 6 || l.x > W - 6) l.vx *= -1; if (l.y < 20 || l.y > H - 8) l.vy *= -1; const on = ((t * .6 + l.ph) % 4) < 1.4; if (on) { const rg = q.createRadialGradient(l.x, l.y, 0, l.x, l.y, 10); rg.addColorStop(0, 'rgba(255,220,140,.55)'); rg.addColorStop(1, 'rgba(255,220,140,0)'); q.fillStyle = rg; q.fillRect(l.x - 10, l.y - 10, 20, 20); } P(on ? '#ffe9a8' : '#7a4a2a', l.x - 1, l.y - 1, 2, 2); }
       K.txt('빛을 전하라', W / 2, 40, 13, '#ffe2a8'); K.txt(opened ? '큰 화면에서 진행 중…' : '눌러서 큰 화면으로 시작 ▶', W / 2, 62, 8.5, '#fff4e0');
       A.hud.innerHTML = '<span>4단계 · 빛의 연쇄</span><span>세로·가로 모두</span>'; });
-    const startBtn = K.btn('▶ 큰 화면으로 시작', () => open()); startBtn.setAttribute('aria-label', '빛을 전하라 큰 화면으로 시작');
+    const startBtn = K.btn('▶ 큰 화면으로 시작', () => open()); startBtn.classList.add('wide1'); startBtn.setAttribute('aria-label', '빛을 전하라 큰 화면으로 시작');
     K.tap(() => open());
     const finishAll = (sc) => { if (closed) return; closed = true; if (A.score) A.score(Math.max(0, totalLit * 10 - misses * 50)); teardown(); window.__mgMusic = ''; setTimeout(() => A.finish(sc, true, sc >= 1 ? '땅 끝까지 빛을 전했어요. 민족들의 빛이 되라는 말씀처럼요.' : sc >= .7 ? '등잔에서 등잔으로, 빛이 멀리 퍼졌어요.' : '빛을 전하는 일은 한 등잔부터 시작돼요.'), 60); };
     window.__play.win = () => { window.__lastMiss = 0; finishAll(1); };
