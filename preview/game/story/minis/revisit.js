@@ -160,19 +160,19 @@
       /* 저녁 햇살과 가장자리 그늘 */
       { const g = q.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(255,190,110,.10)'); g.addColorStop(.5, 'rgba(255,190,110,0)'); g.addColorStop(1, 'rgba(30,20,40,.18)'); q.fillStyle = g; q.fillRect(0, 0, W, H);
         const v = q.createRadialGradient(W / 2, H * .55, H * .25, W / 2, H * .55, H * .8); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(10,6,4,.35)'); q.fillStyle = v; q.fillRect(0, 0, W, H); }
-      // 위: 진행 막대(도시 표시)
-      { const g = q.createLinearGradient(0, 0, 0, 16); g.addColorStop(0, 'rgba(14,10,8,.85)'); g.addColorStop(1, 'rgba(14,10,8,0)'); q.fillStyle = g; q.fillRect(0, 0, W, 18);
+      // 위: 진행 막대(도시 표시) — 시작 전 화면에서는 그리지 않음(제목 글자와 겹치지 않게)
+      if (state !== 'ready') { const g = q.createLinearGradient(0, 0, 0, 16); g.addColorStop(0, 'rgba(14,10,8,.85)'); g.addColorStop(1, 'rgba(14,10,8,0)'); q.fillStyle = g; q.fillRect(0, 0, W, 18);
         rr(3, 2, 29, 9, 4.5, 'rgba(255,255,255,.08)', 'rgba(255,176,176,.35)', .4); txt(`♥ ${cheered}/${TOTD}`, 17.5, 8.5, 5.6, '#ffc0c0');
         const sc = `${scoreNow()}`; rr(W - 32, 2, 29, 9, 4.5, 'rgba(255,255,255,.08)', 'rgba(255,214,120,.35)', .4); txt(sc, W - 17.5, 8.5, 5.6, '#ffe2a8');
         const x0 = 37, x1 = W - 37, pr = Math.min(1, best / END), px = x0 + (x1 - x0) * Math.min(1, -pl.y / LH / END); rr(x0, 5.4, x1 - x0, 1.4, .7, 'rgba(255,255,255,.14)'); rr(x0, 5.4, Math.max(1.4, (x1 - x0) * pr), 1.4, .7, '#e2b65c');
         TOWNS.forEach((tw, ti) => { const tx = x0 + (x1 - x0) * tw.at / END; ell(tx, 6.1, 1.9, 1.9, ti <= townShown ? '#ffd27a' : '#55505a'); ell(tx, 6.1, .8, .8, ti <= townShown ? '#fff4d0' : '#7a7480'); });
         ell(px, 6.1, 2.6, 2.6, 'rgba(255,220,140,.35)'); ell(px, 6.1, 1.4, 1.4, '#fff'); txt(TOWNS[Math.min(3, townShown + (townShown < 3 ? 1 : 0))].n.replace('피시디아 ', ''), W / 2, 15.4, 5.6, 'rgba(255,236,200,.85)', 'center', 600); }
-      if (msgT > 0) { const a = Math.min(1, msgT * 2); q.globalAlpha = a; q.font = `700 5.4px ${FONT}`; const mw = Math.min(W - 10, q.measureText(msg).width + 14); rr(W / 2 - mw / 2, H * .2, mw, 11, 5.5, 'rgba(28,18,10,.84)', 'rgba(226,182,92,.6)', .5); txt(msg, W / 2, H * .2 + 7.6, 5.4, '#ffe2a8'); q.globalAlpha = 1; }
-      if (state === 'ready') { const g = q.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(10,6,4,.55)'); g.addColorStop(1, 'rgba(10,6,4,.85)'); q.fillStyle = g; q.fillRect(0, 0, W, H);
+      if (msgT > 0 && state !== 'ready') { const a = Math.min(1, msgT * 2); q.globalAlpha = a; q.font = `700 5.4px ${FONT}`; const mw = Math.min(W - 10, q.measureText(msg).width + 14); rr(W / 2 - mw / 2, H * .2, mw, 11, 5.5, 'rgba(28,18,10,.84)', 'rgba(226,182,92,.6)', .5); txt(msg, W / 2, H * .2 + 7.6, 5.4, '#ffe2a8'); q.globalAlpha = 1; }
+      if (state === 'ready') { const g = q.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(10,6,4,.8)'); g.addColorStop(1, 'rgba(10,6,4,.92)'); q.fillStyle = g; q.fillRect(0, 0, W, H);
         txt('사도 14,21-23', W / 2, H * .34 - 1, 5.6, '#cdbb98', 'center', 500); txt('왔던 길로 다시', W / 2, H * .34 + 13, 11, '#ffe2a8', 'center', 900);
         q.fillStyle = 'rgba(226,182,92,.6)'; q.fillRect(W / 2 - 14, H * .34 + 18, 28, .5); txt('데르베 · 리스트라 · 이코니온 · 안티오키아', W / 2, H * .34 + 26, 5.6, '#e8dcc4', 'center', 500);
         rr(W / 2 - 30, H * .34 + 34, 60, 12, 6, `rgba(226,182,92,${.75 + .2 * Math.sin(tt * 4)})`); txt('눌러서 시작', W / 2, H * .34 + 42.1, 5.8, '#2a1a0a', 'center', 800); }
-      else if (cd > 0) { const by = H * .3; rr(10, by, W - 20, 56, 6, 'rgba(20,13,8,.86)', 'rgba(226,182,92,.55)', .5);
+      else if (cd > 0) { const by = H * .3; rr(10, by, W - 20, 56, 6, 'rgba(20,13,8,.97)', 'rgba(226,182,92,.55)', .5); /* 거의 불투명 — 뒤 도시 이름·인물이 안내 글자와 겹쳐 보이지 않게 */
         [['누르기', '한 칸 앞으로'], ['옆으로 밀기', '옆으로 (양끝 눌러도)'], ['피하기', '수레 · 말 · 강도 · 로마 군단'], ['강', '통나무를 밟고 건너요'], ['도시', '제자( … )에게 가서 격려']].forEach(([k, v], n) => { txt(k, 40, by + 10 + n * 7.6, 4.6, '#e2b65c', 'right', 700); txt(v, 44, by + 10 + n * 7.6, 4.6, '#f4ecdd', 'left', 500); });
         const n = cd > 2.4 ? '' : String(Math.ceil(cd)); txt(n || '머뭇거리면 화면이 밀려 와요', W / 2, by + 51, n ? 7 : 4.6, n ? '#ffe2a8' : '#cdbb98', 'center', n ? 900 : 500); }
       q.restore(); X.drawParts(dt0);
