@@ -144,4 +144,4 @@
    kind: '점수'(높을수록 위, 기본) / '시간'(빠를수록 위)  land: 가로 큰 화면  side: 큰 화면 양옆 버튼 안내  music·sfx: 시작할 때 음악·효과음
    thumb: 앨범 그림(bg/<thumb>.png)  screen·t: 앨범 태그·걸리는 시간  order: 명예의 전당 순서  fame: 명예의 전당 줄을 직접 줄 때
    새 순위 놀이는 순위 서버(Apps Script)의 점수게임_·최소초·최대점에도 총괄 창이 한 줄 넣어야 기록이 올라가요. */
-(window.PAUL_MINI_META = window.PAUL_MINI_META || {}).sound = {"name": "물 깊이 재기", "music": "tempest", "sfx": "storm", "thumb": "th_sound", "t": "약 40초", "order": 18};
+(window.PAUL_MINI_META = window.PAUL_MINI_META || {}).sound = {"name": "물 깊이 재기", "music": "tempest", "sfx": "storm", "thumb": "th_sound", "t": "약 1분 30초", "order": 18};
