@@ -7,11 +7,15 @@
         /* 다마스쿠스(사도 9,23-25): 밤에 성벽에서 바구니로 내려가기. 세로 큰 화면(휴대폰을 돌리지 않음, 계단 놀이와 같은 방식).
            버튼 없이 화면 어디든 꾹 누르면 내려가고 떼면 멈춘다. 세 구간: ① 성벽 위 순찰병 등불 ② 성벽에 난 창문들 ③ 성 밖 순찰병 횃불과 달빛.
            빛 속에서 움직이면 '눈길'이 차고, 가득 차면 들켜 줄이 끌어올려진다. 오래 꾹 누르고 있으면 줄이 삐걱거려 눈길이 찬다(끊어 누르기).
-           음악 'wall'(직접 만든 곡, tools/game-dev/music/wall.py), 위험할수록 심장 소리가 빨라진다. */
+           음악 'wall'(직접 만든 곡, tools/game-dev/music/wall.py), 위험할수록 심장 소리가 빨라진다.
+           점수 = 3000 − 걸린 초×12 − 들킴×300(최소 200) + 아슬아슬×100 + 안 들키고 지난 구간×200. */
         const W = 128, Z = 192 / W, TOP = 46, GROUND = 640, RX = 64, Y0 = TOP + 12, YEND = GROUND - 15, rnd = (a, b) => a + Math.random() * (b - a);
         let H = 112 / Z, CH = 112;
         const hh = (a, b) => { let n = (a * 374761393 + b * 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
         let lastSrc = '', state = 'ready', full = false, cd = 0, by = Y0, v = 0, holdT = 0, cam = 0, eye = 0, safe = 0, stun = 0, pull = 0, beatT = 0, sec = 0, introT = 5, landed = 0, creakCd = 0, everHeld = 0, PT = 0;
+        /* 아슬아슬: 빛이 닿기 바로 전(0.7초 안)에 손을 떼 멈춰 있으면 +100. 구간을 한 번도 안 들키고 지나면 +200. 위험을 무릅쓸 이유 */
+        const NEAR = 100, CLEAN = 200; let near = 0, clean = 0, movedAgo = 9, litBits = 0, gaPrev = '', winPrev = [], moPrev = '', nearCd = 0, missAt = 0, nearTip = 0; const fl = []; /* 바구니 곁에 잠깐 뜨는 큰 글자 */
+        const flash = (a, b, c, T) => { fl.length = 0; fl.push({ a, b, c, t: T || 1.3, T: T || 1.3 }); };
         const setFull = (on) => { full = on; X.$('ovl').classList.toggle('stfs', on); X.box.classList.toggle('stfs', on); const vw = Math.max(320, innerWidth), vh = Math.max(480, innerHeight); CH = on ? Math.round(Math.min(470, Math.max(260, 192 * vh / vw))) : 112; H = CH / Z; X.cv.height = CH * X.MS; X.q.imageSmoothingEnabled = false; };
         addEventListener('resize', function rs() { if (X.done) { removeEventListener('resize', rs); return; } if (full) setFull(true); });
         const holds = new Set(); let keyHold = false; const holding = () => (holds.size > 0 || keyHold) && !X.over && state === 'play' && cd <= 0;
@@ -37,9 +41,9 @@
           X.pop(CAUGHT[src] || ['들켰어요! 줄을 끌어올려요', '“저기 누가 있다!”', '들켰어요! 잠깐 숨어요'][X.miss % 3], 'ms', 50, 30);
           if (GA.st !== 'walk') gaNext(); for (const w of WIN) if (w.st !== 'shut') { w.st = 'shut'; w.t = rnd(2, 3.5); } if (MO.st !== 'dark') { MO.st = 'dark'; MO.t = 3; } hudUp(); };
         const left = () => Math.max(0, Math.round((YEND - by) / 5));
-        const hudUp = () => { X.hud.innerHTML = `<span style="white-space:nowrap">${landed ? '성 밖에 닿았어요' : '꾹 → 내려감 · 떼면 멈춤'}</span><span style="white-space:nowrap">높이 <b>${left()}</b> · 들킴 <b>${X.miss}</b></span>`; };
+        const hudUp = () => { X.hud.innerHTML = `<span style="white-space:nowrap">${landed ? '성 밖에 닿았어요' : '꾹 → 내려감 · 떼면 멈춤'}</span><span style="white-space:nowrap">높이 <b>${left()}</b> · 들킴 <b>${X.miss}</b>${near ? ` · 아슬 <b>${near}</b>` : ''}</span>`; };
         hudUp();
-        window.__basket = () => ({ by, v, eye, miss: X.miss, sec, GA: GA.st, win: WIN.map((w) => w.st), wy: WIN.map((w) => w.y), GP: Math.round(GP.x), RX, MO: MO.st, over: X.over, state, full });
+        window.__basket = () => ({ by, v, eye, miss: X.miss, near, clean, moving: v > 2.5, sec, GA: GA.st, gat: GA.t, wt: WIN.map((w) => w.t), mot: MO.t, GAx: GA.x, win: WIN.map((w) => w.st), wy: WIN.map((w) => w.y), GP: Math.round(GP.x), RX, MO: MO.st, over: X.over, state, full });
         const stoneCol = ['#4b4553', '#443f4c', '#504a58', '#3f3a47', '#47424f'];
         const glow = (x, y, r, rgb, a) => { const g = X.q.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); X.q.fillStyle = g; X.q.fillRect(x - r, y - r, r * 2, r * 2); };
         const flame = (x, y, tt, s) => { s = s || 1; const f = Math.sin(tt * 23 + x) * .5 + .5; X.P('#5a3a22', x - .5, y, 1.2, 5 * s); X.q.fillStyle = '#ff8a3a'; X.q.beginPath(); X.q.ellipse(x + .1, y - 1.5 * s, 1.8 * s, (2.8 + f) * s, 0, 0, 7); X.q.fill(); X.q.fillStyle = '#ffe2a0'; X.q.beginPath(); X.q.ellipse(x + .1, y - 1 * s, .9 * s, (1.5 + f * .5) * s, 0, 0, 7); X.q.fill(); };
@@ -47,7 +51,7 @@
         X.loop((dt0, tt) => {
           const play = state === 'play' && cd <= 0 && !document.hidden, dt = play ? dt0 : 0; if (state === 'play' && cd > 0) cd -= dt0;
           X.q.save(); X.q.scale(Z, Z);
-          X.T += dt; if (play && !X.over) PT += dt; introT = Math.max(0, introT - dt); safe = Math.max(0, safe - dt); stun = Math.max(0, stun - dt); creakCd = Math.max(0, creakCd - dt);
+          X.T += dt; if (play && !X.over) PT += dt; introT = Math.max(0, introT - dt); safe = Math.max(0, safe - dt); stun = Math.max(0, stun - dt); creakCd = Math.max(0, creakCd - dt); nearCd = Math.max(0, nearCd - dt);
           const hold = holding() && !landed; if (hold) everHeld = 1;
           // 움직임: 꾹 누르면 점점 빨라지고(줄이 풀림), 떼면 곧 멈춘다
           if (pull > 0) { const d = Math.min(pull, 80 * dt); pull -= d; by = Math.max(Y0, by - d); }
@@ -56,7 +60,7 @@
           if (!landed) by = Math.min(YEND, by + v * dt); if (v > 6) { ropeT = (ropeT || 0) - dt; if (ropeT <= 0) { ropeT = 1.6; window.PaulSFX && PaulSFX.play('rope', .2); } }
           const moving = v > 2.5, bx = RX + Math.sin(tt * 2.1) * Math.min(3, v * .09);
           if (holdT > 3.6 && creakCd <= 0 && !X.over) { creakCd = 2.2; eye = Math.min(.92, eye + .34); X.tone(170, .22, 'sawtooth', .025); X.tone(140, .18, 'sawtooth', .02, .12); X.pop('줄이 삐걱거려요! 잠깐 손을 떼요', 'ms', 50, 40); }
-          const ns = by >= S2 ? 2 : by >= S1 ? 1 : 0; if (ns > sec) { sec = ns; X.pop(SECN[ns] + (ns === 1 ? ' · 창이 열리면 멈춰요' : ''), 'pf', 50, 22); X.tone(587, .1); X.tone(784, .16, 'triangle', .05, .1); }
+          const ns = by >= S2 ? 2 : by >= S1 ? 1 : 0; if (ns > sec) { const cl = X.miss === missAt; missAt = X.miss; if (cl) { clean++; setTimeout(() => { if (!X.done) flash('안 들키고 지나왔어요', '+' + CLEAN, '#bfe8a0', 1.6); }, 900); } sec = ns; X.pop(SECN[ns] + (ns === 1 ? ' · 창이 열리면 멈춰요' : ''), 'pf', 50, 22); X.tone(587, .1); X.tone(784, .16, 'triangle', .05, .1); }
           // ① 순찰병
           const gaOn = by < TOP + 236 && !X.over && play;
           if (GA.st === 'walk') { const dx = GA.tx - GA.x; if (Math.abs(dx) > .8) { GA.d = Math.sign(dx); GA.x += GA.d * 20 * dt; } GA.t -= dt; if (GA.t <= 0 && Math.abs(dx) <= .8 && gaOn && safe <= 0) { GA.st = 'warn'; GA.t = 1.25; } }
@@ -77,6 +81,14 @@
           const inM = MO.st === 'lit';
           // 눈길(들킴 게이지)
           const lit = inA || inW || inC || inM;
+          if (moving) movedAgo = 0; else movedAgo += dt;
+          { /* 불이 켜지는 그 순간, 바구니가 빛 안이나 바로 곁(한 뼘)에 멈춰 있으면 아슬아슬 */
+            const dA = by - TOP, nA = GA.st === 'light' && gaPrev !== 'light' && gaOn && dA < 250 && Math.abs(bx - GA.x) < 13 + dA * .2;
+            const nW = WIN.some((w, i) => w.st === 'open' && winPrev[i] !== 'open' && Math.abs(by - w.y) < 31);
+            const nM = MO.st === 'lit' && moPrev !== 'lit' && by > S2 - 10, nC = inC && !(litBits & 4);
+            gaPrev = GA.st; WIN.forEach((w, i) => { winPrev[i] = w.st; }); moPrev = MO.st; litBits = inC ? 4 : 0;
+            if ((nA || nW || nM || nC) && play && !moving && movedAgo < .7 && safe <= 0 && stun <= 0 && !landed && !X.over && nearCd <= 0) { near++; nearCd = 1.2; flash('아슬아슬!', '+' + NEAR, '#ffe27a'); X.tone(880, .07, 'triangle', .05); X.tone(1175, .12, 'triangle', .05, .07); X.burst(bx, by - cam, '#ffe2a8', 8); hudUp(); } }
+          if (!nearTip && play && PT > 7 && !X.over && everHeld) { nearTip = 1; flash('빛이 닿기 바로 전에 멈추면', '아슬아슬 +' + NEAR, '#ffe2a8', 2.6); }
           if (safe > 0 || landed) eye = Math.max(0, eye - dt * .8); else if (lit && moving) eye += dt * (inM ? 1.3 : 1.85); else eye = Math.max(0, eye - dt * .42);
           if (lit && moving) lastSrc = inM ? 'm' : inW ? 'w' : inC ? 'c' : 'a';
           if (eye >= 1 && !X.over) caughtNow(holdT > 3.6 && !lit ? 'r' : lastSrc);
@@ -86,8 +98,8 @@
           // 도착
           if (by >= YEND && !landed && !X.over) { landed = 1; v = 0; hudUp(); X.pop('성 밖에 닿았어요!', 'pf', 50, 30); X.tone(523, .1); X.tone(659, .12, 'triangle', .05, .1); X.tone(784, .2, 'triangle', .05, .2); X.burst(bx, by - cam, '#ffe2a8', 12);
             setTimeout(() => { if (full) setFull(false); cam = Math.max(0, Math.min(GROUND + 16 - H, by - H * .5)); }, 1350);
-            { const bs = (performance.now() - bkT0) / 1000; X.rankLater(bs, X.miss, Math.max(200, Math.round(3000 - bs * 12 - X.miss * 300))); }
-            X.end(['한 번도 들키지 않고 성벽을 내려왔어요. 제자들이 어둠 속에서 사울을 받아 안아요.', '조마조마했지만 무사히 성 밖으로 나왔어요.', '여러 번 들킬 뻔했지만 끝내 성 밖으로 빠져나왔어요.']); }
+            { const bs = (performance.now() - bkT0) / 1000; if (X.miss === missAt) clean++; const pts = Math.max(200, Math.round(3000 - bs * 12 - X.miss * 300)) + near * NEAR + clean * CLEAN; window.__basketPts = { pts, near, clean, bs: Math.round(bs) }; X.rankLater(bs, X.miss, pts); }
+            X.end(['한 번도 들키지 않고 성벽을 내려왔어요. 제자들이 어둠 속에서 사울을 받아 안아요.', '조마조마했지만 무사히 성 밖으로 나왔어요.', '여러 번 들킬 뻔했지만 끝내 성 밖으로 빠져나왔어요.'].map((m) => m + (near ? ` 아슬아슬 ${near}번!` : ''))); }
           // 카메라: 바구니를 따라 내려간다(바구니는 화면 위쪽 1/3)
           const camT = Math.max(0, Math.min(GROUND + 16 - H, by - H * .36)); cam += (camT - cam) * Math.min(1, dt0 * 5 + (X.T < .1 ? 1 : 0)); const S = (y) => y - cam;
           X.q.save(); if (X.shk > 0) { X.q.translate((Math.random() - .5) * X.shk * 3, (Math.random() - .5) * X.shk * 1.5); X.shk = Math.max(0, X.shk - dt0 * 2.5); }
@@ -158,10 +170,12 @@
           if (eye > .02 && stun <= 0) { const ex = bx - 12, ey = byS - 21; X.rrW(ex - 10, ey - 3.5, 44, 8, 4); X.q.fillStyle = 'rgba(10,10,18,.75)'; X.q.fill(); X.q.fillStyle = '#e9e2d0'; X.q.beginPath(); X.q.ellipse(ex - 4.5, ey + .5, 3.6, 2.1, 0, 0, 7); X.q.fill(); X.q.fillStyle = eye > .6 ? '#c2382a' : '#3a2a20'; X.q.beginPath(); X.q.arc(ex - 4.5, ey + .5, 1.2, 0, 7); X.q.fill();
             X.P('rgba(255,255,255,.14)', ex + 1, ey - .5, 30, 2.5); X.P(eye > .6 ? '#e04a3a' : eye > .3 ? '#e2a04a' : '#c9b48a', ex + 1, ey - .5, 30 * Math.min(1, eye), 2.5); }
           if (stun > 0) txt('숨죽이고 기다려요…', W / 2, byS - 17, 6.5, '#ff8a6a');
+          for (let i = fl.length - 1; i >= 0; i--) { const f = fl[i]; f.t -= dt0; if (f.t <= 0) { fl.splice(i, 1); continue; } const k = 1 - f.t / f.T, sc = k < .08 ? .6 + k * 5 : 1, y = Math.min(H - 48, byS + 30) - k * 6; X.q.globalAlpha = Math.min(1, f.t * 3); const big = f.a.length <= 6;
+            txt(f.a, W / 2, y, (big ? 10 : 7.5) * sc, f.c); txt(f.b, W / 2, y + (big ? 11 : 10), (big ? 8 : 7.5) * sc, '#fff4e0'); X.q.globalAlpha = 1; }
           if (hold && stun <= 0 && !X.over) { X.q.globalAlpha = .5 + .5 * Math.sin(tt * 10); txt('▼', bx + 14, byS + 4, 7, '#ffe2a8'); X.q.globalAlpha = 1; }
           // 위쪽 알림 줄: 구간 · 남은 높이 · 들킴 · 진행 막대
           if (state === 'play') { const g = X.q.createLinearGradient(0, 0, 0, 18); g.addColorStop(0, 'rgba(8,8,14,.85)'); g.addColorStop(1, 'rgba(8,8,14,0)'); X.q.fillStyle = g; X.q.fillRect(0, 0, W, 18);
-            txt(SECN[sec], 4, 8, 6.5, '#ffe2a8', 'left'); txt(`높이 ${left()} · 들킴 ${X.miss}`, W - 4, 8, 6.5, '#fff4e0', 'right');
+            txt(SECN[sec], 4, 8, 6.5, '#ffe2a8', 'left'); txt(`높이 ${left()} · 들킴 ${X.miss}` + (near ? ` · 아슬 ${near}` : ''), W - 4, 8, 6.5, '#fff4e0', 'right');
             X.P('rgba(255,255,255,.14)', 4, 12, W - 8, 1.5); X.P('#e2b65c', 4, 12, (W - 8) * Math.min(1, (by - Y0) / (YEND - Y0)), 1.5); }
           // 처음 안내(버튼 대신): 화면 어디든 꾹
           if (state === 'play' && cd <= 0 && !X.over && (introT > 0 || !everHeld)) { const a = everHeld ? Math.min(1, introT) : 1; if (a > .02) { X.q.globalAlpha = a; const pw = W - 12, px = 6, py = H - 40; X.rrW(px, py, pw, 30, 6); X.q.fillStyle = 'rgba(14,12,22,.88)'; X.q.fill(); X.q.strokeStyle = 'rgba(226,182,92,.8)'; X.q.lineWidth = .8; X.q.stroke();
