@@ -21,7 +21,7 @@
   const SEAT = [[24, 72], [44, 66], [62, 72], [20, 94], [20, 116], [42, 126], [62, 118], [52, 96], [34, 108], [28, 138], [58, 140], [32, 84]];
   const CARDS = [
     { k: 'lamp', n: '밝은 등잔', d: ['빛이 더', '멀리 닿아요'], i: '#ffd27a' }, { k: 'hymn', n: '실라스의 찬미', d: ['더 잘 따라오고', '천천히 나가요'], i: '#9fe08a' }, { k: 'faith', n: '굳센 믿음', d: ['돌을 구간마다', '한 번 막아요'], i: '#bfe6ff' },
-    { k: 'feet', n: '가벼운 발', d: ['더 빨리', '움직여요'], i: '#f4a07a' }, { k: 'voice', n: '큰 목소리', d: ['멀리서도', '불러 세워요'], i: '#f59ac0' }, { k: 'ear', n: '밝은 귀', d: ['돌이 떨어질 곳을', '먼저 알아요'], i: '#d8c8ff' }];
+    { k: 'feet', n: '가벼운 발', d: ['더 빨리', '움직여요'], i: '#f4a07a' }, { k: 'voice', n: '큰 목소리', d: ['멀리서도', '불러 세워요'], i: '#f59ac0' }, { k: 'ear', n: '밝은 귀', d: ['돌 떨어질 곳을', '먼저 알아요'], i: '#d8c8ff' }];
 
   /* ---- 감옥 바닥과 벽: 한 번만 그려 둔다 (3배 촘촘하게) ---- */
   let MAP = null; function mapArt() { if (MAP) return MAP; const S = 3, c = document.createElement('canvas'); c.width = WW * S; c.height = WH * S; const g = c.getContext('2d'); g.scale(S, S); const r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); }; const rnd = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5; return v - Math.floor(v); };
@@ -69,7 +69,7 @@
       const i = line.findIndex((f) => Math.hypot(f.x - s.x, (f.y - s.y) * 1.25) < s.r); if (i >= 0) scatter(i); };
 
     /* ---- 구간 넘기기 ---- */
-    const openCards = (nx) => { joy = null; stones = []; scatterNone(); const L = shuf(CARDS.filter((c) => !S.perk[c.k]).slice()).slice(0, 3); const bw = 54, g = 7, x0 = (W - bw * 3 - g * 2) / 2; card = { t: 0, list: L, nx, sel: null, st: 0, box: L.map((_, i) => [x0 + i * (bw + g), 36, bw, 62]) }; E.tone(440, .1); E.tone(554, .12, 'triangle', .04, .1); };
+    const openCards = (nx) => { joy = null; stones = []; scatterNone(); const L = shuf(CARDS.filter((c) => !S.perk[c.k]).slice()).slice(0, 3); const bw = E.big ? 63 : 54, g = E.big ? 3 : 7, x0 = (W - bw * 3 - g * 2) / 2; card = { t: 0, list: L, nx, sel: null, st: 0, box: L.map((_, i) => [x0 + i * (bw + g), E.big ? 34 : 36, bw, E.big ? 65 : 62]) }; E.tone(440, .1); E.tone(554, .12, 'triangle', .04, .1); };
     const scatterNone = () => { me.dx = me.dy = 0; };
     const start2 = () => { S.ph = 2; S.t = 0; S.hp = 3; if (S.perk.faith) S.shield = 1; sp = 2.5; tremT = 7; me.x = 170; me.y = 112; trail = [];
       const pos = shuf(CELL.slice()); folk.forEach((f, i) => { let [x, y] = pos[i]; if (f.id === 0) { x = 186; y = 114; } else { x += R(-9, 9); y += R(-6, 6); } Object.assign(f, { x, y, tx: x, ty: y, st: 'idle', w: 0, kneel: 0 }); }); banner('2구간 · 어둠 속 여진', '사람들을 찾아 왼쪽 안쪽 방으로 · 줄이 길수록 큰 점수', 3); };
@@ -175,9 +175,9 @@
       if (cine > 0 && cine < 3) { E.rr(12, 38, W - 24, 34, 5, 'rgba(14,12,22,.86)', '#e2b65c'); E.txt('사슬이 모두 풀리고', W / 2, 52, 9.5, '#ffe2a8'); E.txt('감옥 문이 활짝 열렸어요', W / 2, 65, 9.5, '#ffe2a8'); }
       if (S.ph === 4 && call) { if (!call.done && call.wait <= 0) { E.rr(30, H - 21, W - 60, 12, 4, 'rgba(14,12,22,.86)', '#e2b65c'); const w = W - 66; P('rgba(255,214,90,.6)', 33 + w * .7, H - 18, w * .22, 6); P('#f0a050', 33, H - 18, w * call.v, 6); if (!call.on) E.txt('꾹 누르고 있다가 금빛 칸에서 떼기', W / 2, H - 27, 7.5, '#ffe27a'); else E.txt('우리가…', 92, 60, 7 + call.v * 6, '#fff4e0'); }
         if (call.done) { E.rr(16, 16, W - 32, 20, 5, 'rgba(14,12,22,.8)', '#e2b65c'); E.txt('“우리가 다 여기에 있소.”', W / 2, 29.5, 11, '#ffe9b0'); } }
-      if (ban && !card) { ban.t -= dt0; const a = Math.min(1, ban.t * 3, (ban.T - ban.t) * 6); q.globalAlpha = Math.max(0, a); E.rr(7, 24, W - 14, 27, 5, 'rgba(14,12,22,.88)', '#e2b65c'); E.txt(ban.a, W / 2, 35.5, 9, '#ffe2a8'); E.txt(ban.b, W / 2, 46, 6.6, '#fff4e0'); q.globalAlpha = 1; if (ban.t <= 0) ban = null; }
+      if (ban && !card) { ban.t -= dt0; const a = Math.min(1, ban.t * 3, (ban.T - ban.t) * 6); q.globalAlpha = Math.max(0, a); E.rr(7, 24, W - 14, E.big ? 30 : 27, 5, 'rgba(14,12,22,.88)', '#e2b65c'); E.txt(ban.a, W / 2, 35.5, 9, '#ffe2a8'); E.txt(ban.b, W / 2, E.big ? 48 : 46, 6.6, '#fff4e0'); q.globalAlpha = 1; if (ban.t <= 0) ban = null; }
       if (card) { q.fillStyle = 'rgba(8,7,16,.8)'; q.fillRect(0, 0, W, H); E.txt(card.nx === start2 ? '여진이 잠시 멎었어요' : '모두 한숨 돌려요', W / 2, 19, 9.5, '#ffe2a8'); E.txt('도움 하나를 고르세요', W / 2, 30, 7);
-        card.list.forEach((c, i) => { const [x, y, w, h] = card.box[i], on = card.sel === i; q.globalAlpha = card.sel != null && !on ? .35 : 1; E.rr(x, y, w, h, 5, on ? 'rgba(92,68,28,.98)' : 'rgba(38,32,44,.98)', on ? '#fff0b0' : '#e2b65c'); q.fillStyle = c.i; q.globalAlpha *= .22; q.beginPath(); q.arc(x + w / 2, y + 15, 11, 0, 7); q.fill(); q.globalAlpha = card.sel != null && !on ? .35 : 1; icon(c.k, x + w / 2, y + 15, c.i); E.txt(c.n, x + w / 2, y + 36, c.n.length > 6 ? 7 : 8, c.i); c.d.forEach((t, j) => E.txt(t, x + w / 2, y + 47 + j * 8.5, 6.4)); q.globalAlpha = 1; }); }
+        card.list.forEach((c, i) => { const [x, y, w, h] = card.box[i], on = card.sel === i; q.globalAlpha = card.sel != null && !on ? .35 : 1; E.rr(x, y, w, h, 5, on ? 'rgba(92,68,28,.98)' : 'rgba(38,32,44,.98)', on ? '#fff0b0' : '#e2b65c'); q.fillStyle = c.i; q.globalAlpha *= .22; q.beginPath(); q.arc(x + w / 2, y + 15, 11, 0, 7); q.fill(); q.globalAlpha = card.sel != null && !on ? .35 : 1; icon(c.k, x + w / 2, y + 15, c.i); E.txt(c.n, x + w / 2, y + 36, c.n.length > 6 ? 7 : 8, c.i); c.d.forEach((t, j) => E.txt(t, x + w / 2, y + 47 + j * (E.big ? 9.5 : 8.5), 6.4)); q.globalAlpha = 1; }); }
       if (S.ph === 0) { q.fillStyle = 'rgba(8,7,16,.74)'; q.fillRect(0, 0, W, H); E.txt('흔들리는 감옥에서 모두를 지키세요', W / 2, 21, 9.5, '#ffe2a8'); const a = tt * 1.6, jx = 96 + Math.cos(a) * 9, jy = 48 + Math.sin(a) * 9; q.strokeStyle = 'rgba(255,255,255,.5)'; q.lineWidth = 1; q.beginPath(); q.arc(96, 48, 14, 0, 7); q.stroke(); q.fillStyle = '#ffe2a8'; q.beginPath(); q.arc(jx, jy, 5.5, 0, 7); q.fill(); E.txt('화면 아무 데나 끌면 바오로가 움직여요', W / 2, 76, 7.5); E.txt('붉은 원에는 곧 돌이 떨어져요', W / 2, 87, 7.5); if (Math.floor(tt * 2) % 2 === 0 || tt < 1) E.txt('▶ 화면을 누르면 시작', W / 2, 103, 8.5, '#ffe27a'); }
       E.hud(S, prog, line.length); });
 
@@ -198,7 +198,7 @@
   /* 가로 큰 화면 + 이번 달 순위: story.js 큰 화면 틀(X)에 얹는다. 총괄 창이 목록에 'quake' 를 넣으면 쓰인다 */
   window.PaulBig = window.PaulBig || {};
   window.PaulBig.quake = (X) => { const live = () => !(X.RDY || X.cdT > 0 || X.over); let last = null; const { cv } = X;
-    const txt = (s, x, y, sz = 7, col = '#fff4e0') => { const q = X.q; q.font = `700 ${sz}px sans-serif`; q.textAlign = 'center'; q.fillStyle = 'rgba(0,0,0,.65)'; q.fillText(s, x + .6, y + .6); q.fillStyle = col; q.fillText(s, x, y); q.textAlign = 'left'; };
+    const txt = (s, x, y, sz = 7, col = '#fff4e0') => { const q = X.q; sz = Math.max(sz, 8.4); /* 큰 화면: 작은 휴대폰(360×640)에서도 글자가 12.5px 아래로 내려가지 않게 */ q.font = `700 ${sz}px sans-serif`; q.textAlign = 'center'; q.fillStyle = 'rgba(0,0,0,.65)'; q.fillText(s, x + .6, y + .6); q.fillStyle = col; q.fillText(s, x, y); q.textAlign = 'left'; };
     X.hudFS = () => (last ? { l: ['', '첫 흔들림', '어둠 속 여진', '열린 문', '간수의 등불'][last.S.ph] || '', r: `${last.S.pts}점`, p: last.p } : null);
     core({ W: X.W, H: X.H, P: X.P, q: X.q, cv, fig: X.fig, burst: X.burst, drawParts: X.drawParts, tone: X.tone, buzz: X.buzz, sfx: X.sfx, txt, rr: (x, y, w, h, r, f, s) => { X.rrW(x, y, w, h, r); if (f) { X.q.fillStyle = f; X.q.fill(); } if (s) { X.q.strokeStyle = s; X.q.lineWidth = .8; X.q.stroke(); } }, big: true,
       down: (fn) => cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (live()) { cap(cv, e); fn(X.lp(e)); } }), move: (fn) => cv.addEventListener('pointermove', (e) => { if (live()) fn(X.lp(e)); }), up: (fn) => upEv(cv, fn),
