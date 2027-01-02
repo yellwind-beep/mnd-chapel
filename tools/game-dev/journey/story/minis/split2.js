@@ -1,6 +1,6 @@
 /* 바오로의 길 새 놀이 '두 갈래 길 — 두 길의 교회' (사도 15,39-41) — 이 파일만 고치면 된다(작업 창: game/split2 브랜치). 공통 도구는 _kit.js(PaulKit).
    수박게임식: 떨어뜨려 같은 것 둘이 닿으면 한 단계 커진다(등불→사람→두 벗→가정→모임→큰 모임→교회). 그릇 둘(왼쪽 바르나바·마르코, 오른쪽 바오로·실라스)에
-   교회를 하나씩 세우면 끝. 놀이 2분 45초 + 마무리 = 3분 안. 돌은 큰 합치기 옆에서 깨지고, 3연속이면 반대쪽을 돕는다. 넘침은 한 번 지켜 준다. 화면은 이 파일이 스스로 전체 화면으로 띄운다. */
+   교회를 하나씩 세우면 끝. 놀이 2분 45초 + 마무리 = 3분 안. 돌은 큰 합치기 옆에서 깨지고, 한 번 떨어뜨려 3연속(줄줄이 합치기)이면 반대쪽을 돕는다. 넘침은 한 번 지켜 준다. 화면은 이 파일이 스스로 전체 화면으로 띄운다. */
 (function () {
   const M = window.PaulMinis; const { img } = window.PaulKit;
   /* ===== 굴러가고 합쳐지는 규칙(그림과 따로) ===== */
@@ -13,7 +13,7 @@
   function world(BW, BH) { return { BW, BH, t: 0, P: [], ev: [], sinceStone: 0, done: [false, false], over: [0, 0], saved: false, combo: [0, 0], comboT: [0, 0], score: 0, end: '', acc: 0, id: 0 }; }
   function add(w, b, t, x, y, vy = 0) { const p = { id: ++w.id, b, t, x, y, px: x, py: y - vy * H1, r: rad(t), g: 1, a: 0, age: 0, hit: 0, up: 0 }; w.P.push(p); return p; }
   const H1 = 1 / 120, GR = 1150;
-  function drop(w, b, x, t) { const r = rad(t); x = Math.max(r + .1, Math.min(w.BW - r - .1, x)); return add(w, b, t, x, -r - 14, 620); }
+  function drop(w, b, x, t) { const r = rad(t); /* 연속은 한 번 떨어뜨려 줄줄이 합쳐질 때만(01-03) — 아무 데나 빨리 마구 눌러 시간 연속을 잇던 것이 잘 두는 것보다 점수가 높았음(모의 실험: 마구 누르기 4700 > 잘 두기 3200 → 3900 > 3250, 보통 빠르기 점수는 그대로) */ w.combo[b] = 0; w.comboT[b] = 0; x = Math.max(r + .1, Math.min(w.BW - r - .1, x)); return add(w, b, t, x, -r - 14, 620); }
   function sub(w) { const P = w.P; w.t += H1; for (const p of P) { p.age += H1; if (p.g < 1) p.g = Math.min(1, p.g + H1 / .13); p.r = rad(p.t) * p.g; let vx = p.x - p.px, vy = p.y - p.py; const m = p.r * .55; vx = Math.max(-m, Math.min(m, vx * .996)); vy = Math.max(-m, Math.min(m * 1.4, vy * .999)); p.v0 = Math.hypot(vx, vy) / H1; p.px = p.x; p.py = p.y; p.x += vx; p.y += vy + GR * H1 * H1; }
     let mg = null; for (let it = 0; it < 7; it++) { for (let i = 0; i < P.length; i++) { const a = P[i]; for (let j = i + 1; j < P.length; j++) { const c = P[j]; if (a.b !== c.b) continue; const dx = c.x - a.x, dy = c.y - a.y, s = a.r + c.r; if (Math.abs(dx) > s + 1 || Math.abs(dy) > s + 1) continue; const d = Math.hypot(dx, dy) || .01; if (d > s + .5) continue; if (a.t === c.t && a.t >= 0 && a.t < TOPT && !mg) mg = [a, c]; if (d >= s) continue; if (it === 0) { land(w, a); land(w, c); } const o = (s - d) * .8, ma = a.r * a.r, mc = c.r * c.r, k = o / d / (ma + mc); a.x -= dx * k * mc; a.y -= dy * k * mc; c.x += dx * k * ma; c.y += dy * k * ma; } }
       for (const p of P) { if (p.x < p.r) p.x = p.r; else if (p.x > w.BW - p.r) p.x = w.BW - p.r; if (p.y > w.BH - p.r) { p.y = w.BH - p.r; if (it === 0) { land(w, p); p.px += (p.x - p.px) * .06; } } } }
