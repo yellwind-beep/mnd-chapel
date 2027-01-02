@@ -70,7 +70,9 @@
             X.pop(`${LEVELS[lv].who}${jo(LEVELS[lv].who, '을', '를')} 데려왔어요 ${'★'.repeat(n)}${'☆'.repeat(3 - n)}`, 'pf', 50, 24); X.tone(660, .1); X.tone(880, .12, 'triangle', .05, .1); X.tone(1175, .2, 'triangle', .05, .2); }
           hudUp(); };
         const hint = () => { if (phase !== 'play' || anim < 1) return; const sol = solve(B, st, !st.scroll && false); if (sol && sol.length) { hints++; hintSum++; hintK = sol[0]; hintT = 1.6; X.pop('반짝이는 칸으로 가 보세요 · 도움 −60점', 'gd', 50, 30); } else X.pop('이 판을 다시 해 보세요', 'ms', 50, 30); };
-        let hintK = null, hintT = 0;
+        let hintK = null, hintT = 0, dangerTold = false, dangerKey = '', dangerSet = null;
+        const dangerAt = () => { const key = [lv, st.p, st.f, st.picked, st.t].join(';'); if (key !== dangerKey) { dangerKey = key; dangerSet = new Set(); for (const k of B.nb(st.p).concat([st.p])) { const r = step(B, st, k); if (r && r.caught) dangerSet.add(k); } } return dangerSet; };
+        window.__sneakDanger = () => (caughtLv > 0 ? [...dangerAt()] : []);
         X.btnRow.style.gridTemplateColumns = '1.3fr 1fr 1fr'; X.mkBtn('⏸ 기다리기', () => move(st.p)); X.mkBtn('💡 도움', hint); X.mkBtn('↺ 다시', () => { if (phase === 'play') startLv(); });
         X.cv.addEventListener('pointerdown', (e) => { const pt = X.lp(e), mx = pt.x, my = pt.y + 4; let best = null, bd = 13; for (const k in B.nodes) { const d = Math.hypot(SX(k) - mx, SY(k) - my); if (d < bd) { bd = d; best = k; } }
           // 칸 사이를 눌렀거나 못 가는 칸 가장자리를 눌렀으면 가까운 '갈 수 있는 칸'(파랗게 빛나는 칸)으로 — 손가락이 조금 빗나가도 움직이게
@@ -109,10 +111,14 @@
           for (const g of B.guards) { const s2 = sight(B, g, curT); for (const k of s2.see) seeSet.add(k); if (s2.see.length) beams.push([s2.at, s2.see[s2.see.length - 1]]); }
           const pad = (x, y, top, side) => { X.q.fillStyle = side; X.q.beginPath(); X.q.moveTo(x - 8, y); X.q.lineTo(x - 6, y - 3); X.q.lineTo(x + 6, y - 3); X.q.lineTo(x + 8, y); X.q.lineTo(x + 8, y + 2); X.q.lineTo(x + 6, y + 4.5); X.q.lineTo(x - 6, y + 4.5); X.q.lineTo(x - 8, y + 2); X.q.closePath(); X.q.fill(); X.q.fillStyle = top; X.q.beginPath(); X.q.moveTo(x - 8, y - .5); X.q.lineTo(x - 6, y - 3.5); X.q.lineTo(x + 6, y - 3.5); X.q.lineTo(x + 8, y - .5); X.q.lineTo(x + 6, y + 2.5); X.q.lineTo(x - 6, y + 2.5); X.q.closePath(); X.q.fill(); };
           const near = new Set(phase === 'play' && anim >= 1 ? B.nb(st.p).filter((k) => !B.guards.some((g) => guardAt(g, st.t).k === k)) : []);
+          /* 이 판에서 한 번 들킨 뒤에는 다음 차례에 들킬 칸을 빨갛게 알려 준다(처음 도전은 그대로 수수께끼) — 같은 차례 동안은 한 번만 계산 */
+          const danger = caughtLv > 0 && near.size ? dangerAt() : null;
+          if (danger && danger.size && !dangerTold) { dangerTold = true; X.pop('빨간 칸은 다음 차례에 들켜요', 'gd', 50, 30); }
           for (const k of ks) { const x = SX(k), y = SY(k), n = B.nodes[k];
             pad(x, y, n.hide ? '#4a4038' : '#8a8478', n.hide ? '#2a221c' : '#4a463e'); if (!n.hide) { X.P('rgba(255,255,255,.18)', x - 5, y - 3, 10, 1); X.P('rgba(0,0,0,.18)', x - 2, y - 1, 1, 1); X.P('rgba(0,0,0,.18)', x + 3, y, 1, 1); }
             if (seeSet.has(k)) { X.q.fillStyle = `rgba(255,150,60,${.42 + .14 * Math.sin(tt * 7 + x)})`; X.q.beginPath(); X.q.ellipse(x, y - .5, 8.2, 3.8, 0, 0, 7); X.q.fill(); }
-            if (near.has(k)) { X.q.strokeStyle = `rgba(170,220,255,${.55 + .4 * Math.sin(tt * 6)})`; X.q.lineWidth = 1; X.q.beginPath(); X.q.ellipse(x, y - .5, 9.4, 4.4, 0, 0, 7); X.q.stroke(); }
+            if (danger && danger.has(k)) { X.q.strokeStyle = `rgba(255,90,70,${.6 + .35 * Math.sin(tt * 8)})`; X.q.lineWidth = 1.3; X.q.beginPath(); X.q.ellipse(x, y - .5, 9.4, 4.4, 0, 0, 7); X.q.stroke(); X.q.fillStyle = '#ff7a5c'; X.q.font = '900 7px sans-serif'; X.q.textAlign = 'center'; X.q.fillText('!', x + 9, y - 3); X.q.textAlign = 'left'; }
+            else if (near.has(k)) { X.q.strokeStyle = `rgba(170,220,255,${.55 + .4 * Math.sin(tt * 6)})`; X.q.lineWidth = 1; X.q.beginPath(); X.q.ellipse(x, y - .5, 9.4, 4.4, 0, 0, 7); X.q.stroke(); }
             if (hintT > 0 && hintK === k) { X.q.strokeStyle = `rgba(255,240,180,${hintT})`; X.q.lineWidth = 1.6; X.q.beginPath(); X.q.ellipse(x, y, 11, 5, 0, 0, 7); X.q.stroke(); }
             if (k === B.R && !st.scroll) { const by = y - 5 + Math.sin(tt * 3) * 1; const rg = X.q.createRadialGradient(x, by, 0, x, by, 8); rg.addColorStop(0, 'rgba(255,230,160,.5)'); rg.addColorStop(1, 'rgba(255,230,160,0)'); X.q.fillStyle = rg; X.q.fillRect(x - 8, by - 8, 16, 16); X.P('#2a1a10', x - 4, by - 2, 9, 4); X.P('#f4ecdd', x - 3, by - 1, 7, 2); X.P('#c9a14e', x - 4, by - 2, 1, 4); X.P('#c9a14e', x + 4, by - 2, 1, 4); X.P('#a83a2e', x, by - 1, 1, 2); } }
           // 등불 빛줄기
